@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 
 type Company = {
@@ -160,24 +160,28 @@ export default function SellerPortalPage() {
   const [currentUser, setCurrentUser] = useState<SellerPerson | null>(null);
   const [currentCompany, setCurrentCompany] = useState<Company | null>(null);
 
-  // Registered companies (persisted in localStorage if available)
+  // Registered companies
   const [companies, setCompanies] = useState<Company[]>(DEFAULT_COMPANIES);
 
-  // Register Form State
-  const [selectedCompanyId, setSelectedCompanyId] = useState<string>("bosch-home-appliances");
-  const [companyName, setCompanyName] = useState<string>("Bosch Home Appliances Distribution GmbH");
+  // Register Form State (Clean empty initial values - no prefilled text that needs deletion)
+  const [companyName, setCompanyName] = useState<string>("");
+  const [linkedCompany, setLinkedCompany] = useState<Company | null>(null);
   const [classification, setClassification] = useState<"oem" | "depot" | "refurb" | "aftermarket">("oem");
-  const [vatId, setVatId] = useState<string>("DE283910482");
-  const [phone, setPhone] = useState<string>("+49 89 4590 2810");
-  const [warehouse, setWarehouse] = useState<string>("Munich Central Depot #1 (Postal Code 81739)");
-  const [representativeName, setRepresentativeName] = useState<string>("Marcus Vance");
-  const [workEmail, setWorkEmail] = useState<string>("marcus.vance@bsh-distribution.de");
-  const [regPassword, setRegPassword] = useState<string>("SecurePassword123!");
-  const [agreedToTerms, setAgreedToTerms] = useState<boolean>(true);
+  const [vatId, setVatId] = useState<string>("");
+  const [phone, setPhone] = useState<string>("");
+  const [warehouse, setWarehouse] = useState<string>("");
+  const [representativeName, setRepresentativeName] = useState<string>("");
+  const [workEmail, setWorkEmail] = useState<string>("");
+  const [regPassword, setRegPassword] = useState<string>("");
+  const [agreedToTerms, setAgreedToTerms] = useState<boolean>(false);
 
-  // Login Form State
-  const [loginEmail, setLoginEmail] = useState<string>("marcus.vance@bsh-distribution.de");
-  const [loginPassword, setLoginPassword] = useState<string>("••••••••••••");
+  // AJAX Company Search Dropdown State
+  const [showCompanySuggestions, setShowCompanySuggestions] = useState<boolean>(false);
+  const companySearchRef = useRef<HTMLDivElement>(null);
+
+  // Login Form State (Clean empty initial values)
+  const [loginEmail, setLoginEmail] = useState<string>("");
+  const [loginPassword, setLoginPassword] = useState<string>("");
   const [rememberDevice, setRememberDevice] = useState<boolean>(true);
 
   // UI feedback and controls
@@ -191,7 +195,7 @@ export default function SellerPortalPage() {
   const [orders, setOrders] = useState<RepairOrder[]>(INITIAL_ORDERS);
   const [catalog, setCatalog] = useState<CatalogPart[]>(INITIAL_CATALOG);
 
-  // Load companies from localStorage or backend on mount
+  // Load companies from localStorage on mount
   useEffect(() => {
     const saved = localStorage.getItem("hodowo_seller_companies");
     if (saved) {
@@ -206,27 +210,50 @@ export default function SellerPortalPage() {
     }
   }, []);
 
-  // Whenever selected company changes in dropdown, autofill or clear
-  const handleCompanyDropdownChange = (companyId: string) => {
-    setSelectedCompanyId(companyId);
-
-    if (companyId === "new") {
-      // User wants to register a completely new company
-      setCompanyName("");
-      setClassification("oem");
-      setVatId("");
-      setWarehouse("");
-      setPhone("");
-    } else {
-      // Find company from list and AUTOFILL everything!
-      const found = companies.find((c) => c.id === companyId);
-      if (found) {
-        setCompanyName(found.legal_name);
-        setClassification(found.classification);
-        setVatId(found.vat_id);
-        setWarehouse(found.warehouse_location);
-        setPhone(found.phone || "+49 89 4590 2810");
+  // Close AJAX company dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        companySearchRef.current &&
+        !companySearchRef.current.contains(event.target as Node)
+      ) {
+        setShowCompanySuggestions(false);
       }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Filter companies matching user input in Company Legal Name
+  const filteredCompanies = companies.filter((comp) => {
+    if (!companyName.trim()) return false;
+    const query = companyName.toLowerCase().trim();
+    return (
+      comp.legal_name.toLowerCase().includes(query) ||
+      comp.vat_id.toLowerCase().includes(query)
+    );
+  });
+
+  // Handle selecting an existing company from the AJAX search results
+  const handleSelectCompany = (comp: Company) => {
+    setCompanyName(comp.legal_name);
+    setLinkedCompany(comp);
+    setClassification(comp.classification);
+    setVatId(comp.vat_id);
+    setWarehouse(comp.warehouse_location);
+    setPhone(comp.phone || "");
+    setShowCompanySuggestions(false);
+  };
+
+  // Handle typing in Company Legal Name
+  const handleCompanyNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setCompanyName(value);
+    setShowCompanySuggestions(true);
+
+    // If user edits text away from the linked company name, unlink it so they can create/edit new
+    if (linkedCompany && value.toLowerCase() !== linkedCompany.legal_name.toLowerCase()) {
+      setLinkedCompany(null);
     }
   };
 
@@ -238,47 +265,47 @@ export default function SellerPortalPage() {
     setTimeout(() => {
       let companyObj: Company;
 
-      if (selectedCompanyId !== "new") {
-        const existing = companies.find((c) => c.id === selectedCompanyId);
-        companyObj = existing || {
-          id: selectedCompanyId,
-          legal_name: companyName,
-          classification,
-          classification_label: getClassificationLabel(classification),
-          vat_id: vatId,
-          phone,
-          warehouse_location: warehouse,
-          partner_tier: classification === "oem" ? 1 : 2,
-          verified: true,
-        };
+      if (linkedCompany) {
+        // Linked to existing company
+        companyObj = linkedCompany;
       } else {
-        // Register a new company! It will now appear in the dropdown next time!
-        const newCompanyId = `company-${Date.now().toString(36)}`;
-        companyObj = {
-          id: newCompanyId,
-          legal_name: companyName,
-          classification,
-          classification_label: getClassificationLabel(classification),
-          vat_id: vatId,
-          phone,
-          warehouse_location: warehouse,
-          partner_tier: classification === "oem" ? 1 : 2,
-          verified: true,
-        };
+        // Check if an existing company already matches the typed name or VAT
+        const existing = companies.find(
+          (c) =>
+            c.legal_name.toLowerCase() === companyName.toLowerCase().trim() ||
+            (vatId.trim() && c.vat_id.toLowerCase() === vatId.toLowerCase().trim())
+        );
 
-        const updatedCompanies = [...companies, companyObj];
-        setCompanies(updatedCompanies);
-        localStorage.setItem("hodowo_seller_companies", JSON.stringify(updatedCompanies));
-        setSelectedCompanyId(newCompanyId);
+        if (existing) {
+          companyObj = existing;
+        } else {
+          // Create new company and add it to the registry so it appears in AJAX search next time!
+          const newCompanyId = `comp-${Date.now().toString(36)}`;
+          companyObj = {
+            id: newCompanyId,
+            legal_name: companyName.trim(),
+            classification,
+            classification_label: getClassificationLabel(classification),
+            vat_id: vatId.trim(),
+            phone: phone.trim(),
+            warehouse_location: warehouse.trim(),
+            partner_tier: classification === "oem" ? 1 : 2,
+            verified: true,
+          };
+
+          const updatedCompanies = [...companies, companyObj];
+          setCompanies(updatedCompanies);
+          localStorage.setItem("hodowo_seller_companies", JSON.stringify(updatedCompanies));
+        }
       }
 
-      // Create seller person record (an official seller works for a company)
+      // Create official seller person record
       const sellerPerson: SellerPerson = {
         id: `seller-${Date.now().toString(36)}`,
         company_id: companyObj.id,
-        full_name: representativeName,
-        email: workEmail,
-        phone,
+        full_name: representativeName.trim(),
+        email: workEmail.trim(),
+        phone: phone.trim(),
         role: "Authorized Administrator",
       };
 
@@ -288,7 +315,7 @@ export default function SellerPortalPage() {
       setSuccessToast(
         `Welcome ${representativeName}! Registered as official seller for ${companyObj.legal_name}.`
       );
-    }, 600);
+    }, 500);
   };
 
   // Submit Login
@@ -297,7 +324,7 @@ export default function SellerPortalPage() {
     setIsSubmitting(true);
 
     setTimeout(() => {
-      // Find matching company or fallback to Bosch
+      // Find matching company or fallback to first registered company
       const company =
         companies.find(
           (c) =>
@@ -306,9 +333,9 @@ export default function SellerPortalPage() {
         ) || companies[0];
 
       const seller: SellerPerson = {
-        id: "seller-bosch-001",
+        id: "seller-user-001",
         company_id: company.id,
-        full_name: "Marcus Vance",
+        full_name: "John Doe",
         email: loginEmail,
         phone: company.phone,
         role: "Authorized Administrator",
@@ -318,7 +345,7 @@ export default function SellerPortalPage() {
       setCurrentUser(seller);
       setIsSubmitting(false);
       setSuccessToast(`Signed in to ${company.legal_name}`);
-    }, 500);
+    }, 450);
   };
 
   const handleSignOut = () => {
@@ -357,12 +384,13 @@ export default function SellerPortalPage() {
     <div className="min-h-screen flex flex-col bg-surface text-on-surface font-body-md">
       {/* Toast notification */}
       {successToast && (
-        <div className="fixed top-20 right-6 z-50 bg-primary text-on-primary px-space-md py-space-sm rounded-lg shadow-xl flex items-center gap-space-sm animate-fade-in border border-primary-fixed">
+        <div className="fixed top-20 right-6 z-50 bg-primary text-on-primary px-space-md py-space-sm rounded-lg shadow-xl flex items-center gap-space-sm border border-primary-fixed">
           <span className="material-symbols-outlined text-xl">check_circle</span>
           <span className="font-label-md">{successToast}</span>
           <button
             onClick={() => setSuccessToast(null)}
             className="ml-2 text-on-primary/80 hover:text-on-primary"
+            aria-label="Dismiss message"
           >
             <span className="material-symbols-outlined text-sm">close</span>
           </button>
@@ -471,7 +499,7 @@ export default function SellerPortalPage() {
                       : "bg-surface-container hover:bg-surface-container-high text-on-surface"
                   }`}
                 >
-                  Repair Dispatch Feeds
+                  Repair Feeds
                 </button>
                 <button
                   onClick={() => setDashboardTab("catalog")}
@@ -491,7 +519,7 @@ export default function SellerPortalPage() {
                       : "bg-surface-container hover:bg-surface-container-high text-on-surface"
                   }`}
                 >
-                  Company Info
+                  Company Profile
                 </button>
               </div>
             </div>
@@ -661,13 +689,13 @@ export default function SellerPortalPage() {
               </div>
             )}
 
-            {/* Tab 3: Company & Seller Architecture Info */}
+            {/* Tab 3: Company Profile */}
             {dashboardTab === "company" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
                 <div className="bg-surface-container-lowest rounded-xl shadow-md p-space-lg border border-outline-variant/40 flex flex-col gap-space-md">
                   <div className="flex items-center gap-2 text-primary font-label-md font-bold uppercase">
                     <span className="material-symbols-outlined text-xl">domain</span>
-                    <span>Company Entity (Database Registry)</span>
+                    <span>Company Entity</span>
                   </div>
                   <div className="flex flex-col gap-3 font-body-md divide-y divide-surface-container">
                     <div className="pt-2 flex justify-between">
@@ -696,11 +724,11 @@ export default function SellerPortalPage() {
                 <div className="bg-surface-container-lowest rounded-xl shadow-md p-space-lg border border-outline-variant/40 flex flex-col gap-space-md">
                   <div className="flex items-center gap-2 text-primary font-label-md font-bold uppercase">
                     <span className="material-symbols-outlined text-xl">badge</span>
-                    <span>Official Seller Profile (User Entity)</span>
+                    <span>Official Seller Profile</span>
                   </div>
                   <div className="flex flex-col gap-3 font-body-md divide-y divide-surface-container">
                     <div className="pt-2 flex justify-between">
-                      <span className="text-secondary font-medium">Authorized Seller Person:</span>
+                      <span className="text-secondary font-medium">Authorized Seller:</span>
                       <strong className="text-on-surface">{currentUser.full_name}</strong>
                     </div>
                     <div className="pt-2 flex justify-between">
@@ -708,16 +736,12 @@ export default function SellerPortalPage() {
                       <span className="font-mono text-on-surface">{currentUser.email}</span>
                     </div>
                     <div className="pt-2 flex justify-between">
-                      <span className="text-secondary font-medium">System Role:</span>
+                      <span className="text-secondary font-medium">Role:</span>
                       <span className="font-semibold text-on-surface">{currentUser.role}</span>
                     </div>
                     <div className="pt-2 flex justify-between">
-                      <span className="text-secondary font-medium">Employer Link:</span>
+                      <span className="text-secondary font-medium">Company Association:</span>
                       <span className="text-primary font-bold">Works for {currentCompany.legal_name}</span>
-                    </div>
-                    <div className="pt-2 flex justify-between">
-                      <span className="text-secondary font-medium">App User vs Seller:</span>
-                      <span className="text-on-surface text-body-sm">Official Enterprise Partner (Distinct from mobile app users)</span>
                     </div>
                   </div>
                 </div>
@@ -731,75 +755,55 @@ export default function SellerPortalPage() {
           <div className="relative w-full max-w-7xl mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop py-space-xl lg:py-space-xl flex flex-col justify-center">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg lg:gap-space-xl items-start">
               
-              {/* Left Column: Diagnostic Ecosystem Value & Telemetry Highlights (5 cols) */}
-              <div className="lg:col-span-5 flex flex-col gap-space-lg order-2 lg:order-1 pt-space-xs">
+              {/* Left Column: Simplified & Summarized Informative Text (5 cols) */}
+              <div className="lg:col-span-5 flex flex-col gap-space-md order-2 lg:order-1 pt-space-xs">
                 <div className="flex flex-col gap-space-xs">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm font-bold uppercase tracking-wider self-start">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm font-bold uppercase tracking-wider self-start">
                     <span className="material-symbols-outlined text-sm">verified_user</span>
-                    <span>Enterprise Seller Network</span>
+                    <span>Merchant Onboarding</span>
                   </div>
-                  <h1 className="font-display-lg text-display-lg text-on-surface font-extrabold tracking-tight">
-                    Partner with Howdowo Diagnostic Ecosystem
+                  <h1 className="font-headline-lg text-headline-lg text-on-surface font-extrabold tracking-tight">
+                    Howdowo Seller Central
                   </h1>
-                  <p className="font-body-lg text-body-lg text-secondary leading-relaxed">
-                    Connect your warehouse dispatch hubs and certified parts catalog directly to tens of thousands of regional appliance repair diagnostics.
+                  <p className="font-body-md text-secondary leading-relaxed">
+                    Connect your warehouse dispatch hubs and certified parts catalog directly to real-time appliance repair diagnostics.
                   </p>
                 </div>
 
-                {/* Feature Highlights */}
-                <div className="flex flex-col gap-space-md">
-                  <div className="flex items-start gap-space-sm p-space-md rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm">
-                    <div className="w-10 h-10 rounded-lg bg-primary-fixed text-primary flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-xl">hub</span>
-                    </div>
+                {/* Simplified Highlights List */}
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/30">
+                    <span className="material-symbols-outlined text-primary text-xl">hub</span>
                     <div className="flex flex-col">
-                      <h2 className="font-title-md text-title-md font-bold text-on-surface">
-                        Automated Regional Order Feeds
-                      </h2>
-                      <p className="font-body-sm text-secondary">
-                        When technicians or homeowners diagnose a failed pump, board, or valve, our engine routes certified OEM orders directly to your closest depot.
-                      </p>
+                      <span className="font-label-md font-bold text-on-surface">Direct Telemetry Feeds</span>
+                      <span className="font-body-sm text-secondary">Automatic match from field repair diagnostics to certified OEM parts.</span>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-space-sm p-space-md rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm">
-                    <div className="w-10 h-10 rounded-lg bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-xl">precision_manufacturing</span>
-                    </div>
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/30">
+                    <span className="material-symbols-outlined text-primary text-xl">corporate_fare</span>
                     <div className="flex flex-col">
-                      <h2 className="font-title-md text-title-md font-bold text-on-surface">
-                        Multi-Representative Company Hub
-                      </h2>
-                      <p className="font-body-sm text-secondary">
-                        Register your company once (e.g. Bosch). All authorized team members can select the registered company and autofill company credentials instantly.
-                      </p>
+                      <span className="font-label-md font-bold text-on-surface">Company Registry &amp; Multi-Seller</span>
+                      <span className="font-body-sm text-secondary">Start typing your company name to autofill details, or create a new company instantly.</span>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-space-sm p-space-md rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm">
-                    <div className="w-10 h-10 rounded-lg bg-surface-variant text-primary flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-xl">verified</span>
-                    </div>
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/30">
+                    <span className="material-symbols-outlined text-primary text-xl">verified</span>
                     <div className="flex flex-col">
-                      <h2 className="font-title-md text-title-md font-bold text-on-surface">
-                        Tier 1 Genuine OEM Certification
-                      </h2>
-                      <p className="font-body-sm text-secondary">
-                        Benefit from verified partner badges, telemetry compliance audits, and prioritized placement across mobile and web marketplace channels.
-                      </p>
+                      <span className="font-label-md font-bold text-on-surface">Tier 1 Verified Dispatch</span>
+                      <span className="font-body-sm text-secondary">Certified genuine parts routed straight to regional technician depots.</span>
                     </div>
                   </div>
                 </div>
 
-                {/* Live SLA Telemetry Pill */}
-                <div className="flex items-center justify-between p-3.5 rounded-lg bg-surface-container-high text-on-surface border border-outline-variant/30">
-                  <div className="flex items-center gap-2 font-label-md font-semibold">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>Dispatch Network Live</span>
+                {/* Compact SLA status */}
+                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-surface-container-high text-on-surface border border-outline-variant/30 font-label-sm">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span>Dispatch Network Active</span>
                   </div>
-                  <span className="font-label-sm text-secondary font-mono">
-                    1,420+ Active Depot Nodes
-                  </span>
+                  <span className="text-secondary font-mono">1,420+ Regional Depots</span>
                 </div>
               </div>
 
@@ -849,30 +853,12 @@ export default function SellerPortalPage() {
                         </p>
                       </div>
 
-                      {/* Demo Quick Fill Pill */}
-                      <div className="flex items-center justify-between p-3 rounded-lg bg-surface-container-low border border-outline-variant/30">
-                        <div className="flex items-center gap-2 text-secondary text-body-sm">
-                          <span className="material-symbols-outlined text-base text-primary">bolt</span>
-                          <span>Quick Demo Access:</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setLoginEmail("marcus.vance@bsh-distribution.de");
-                            setLoginPassword("Password123!");
-                          }}
-                          className="font-label-sm text-primary font-bold hover:underline"
-                        >
-                          Use Marcus Vance (Bosch)
-                        </button>
-                      </div>
-
                       <form className="flex flex-col gap-space-md" onSubmit={handleLogin}>
                         {/* Business Email Input */}
                         <div className="flex flex-col gap-1.5">
                           <label
                             className="font-label-md text-label-md text-on-surface font-semibold flex items-center justify-between"
-                            aria-label="Business Email"
+                            htmlFor="signin-email"
                           >
                             <span>Business Email</span>
                             <span className="font-body-sm text-body-sm text-secondary">
@@ -884,9 +870,9 @@ export default function SellerPortalPage() {
                               mail
                             </span>
                             <input
-                              className="w-full h-12 pl-11 pr-space-md rounded-lg bg-surface-container-lowest border border-outline-variant/40 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
+                              className="w-full h-12 pl-11 pr-space-md rounded-lg bg-surface-container-lowest border border-outline-variant/40 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
                               id="signin-email"
-                              placeholder="name@company.com"
+                              placeholder="john.doe@company.com"
                               required
                               type="email"
                               value={loginEmail}
@@ -900,7 +886,7 @@ export default function SellerPortalPage() {
                           <div className="flex items-center justify-between">
                             <label
                               className="font-label-md text-label-md text-on-surface font-semibold"
-                              aria-label="Password"
+                              htmlFor="signin-password"
                             >
                               Password
                             </label>
@@ -916,7 +902,7 @@ export default function SellerPortalPage() {
                               lock
                             </span>
                             <input
-                              className="w-full h-12 pl-11 pr-11 rounded-lg bg-surface-container-lowest border border-outline-variant/40 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
+                              className="w-full h-12 pl-11 pr-11 rounded-lg bg-surface-container-lowest border border-outline-variant/40 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
                               id="signin-password"
                               placeholder="••••••••••••"
                               required
@@ -972,7 +958,7 @@ export default function SellerPortalPage() {
                           onClick={() => setAuthTab("register")}
                           type="button"
                         >
-                          Register new company or join existing
+                          Create seller account
                         </button>
                       </div>
                     </div>
@@ -990,99 +976,110 @@ export default function SellerPortalPage() {
                           Create your Seller Central Account
                         </h2>
                         <p className="font-body-md text-body-md text-secondary">
-                          Register your certified parts distribution company or join an existing enterprise account.
+                          Register your certified parts distribution company or join an existing company account.
                         </p>
                       </div>
 
                       <form className="flex flex-col gap-space-md" onSubmit={handleRegister}>
-                        {/* FEATURE: Company Registry Selection Dropdown */}
-                        <div className="flex flex-col gap-1.5 p-space-md rounded-xl bg-surface-container-low border border-primary-container/20">
-                          <label
-                            className="font-label-md text-label-md text-on-surface font-bold flex items-center justify-between"
-                            aria-label="Registered Company"
-                          >
-                            <span className="flex items-center gap-1.5 text-primary">
-                              <span className="material-symbols-outlined text-lg">corporate_fare</span>
-                              <span>Select Registered Company (Autofill)</span>
-                            </span>
-                            <span className="font-body-sm text-body-sm text-secondary font-normal">
-                              Existing or New Company
-                            </span>
-                          </label>
-                          <div className="relative flex items-center">
-                            <span className="material-symbols-outlined absolute left-3.5 text-secondary text-lg pointer-events-none">
-                              domain
-                            </span>
-                            <select
-                              className="w-full h-12 pl-11 pr-9 rounded-lg bg-surface-container-lowest border border-outline-variant/60 shadow-sm text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary-container appearance-none cursor-pointer font-semibold"
-                              id="reg-company-select"
-                              value={selectedCompanyId}
-                              onChange={(e) => handleCompanyDropdownChange(e.target.value)}
-                            >
-                              <optgroup label="Verified Registered Companies (Click to Autofill)">
-                                {companies.map((comp) => (
-                                  <option key={comp.id} value={comp.id}>
-                                    {comp.legal_name} ({comp.classification.toUpperCase()} Partner)
-                                  </option>
-                                ))}
-                              </optgroup>
-                              <optgroup label="New Merchant Registration">
-                                <option value="new">+ Register a New Company / Dealership</option>
-                              </optgroup>
-                            </select>
-                            <span className="material-symbols-outlined absolute right-3 text-secondary pointer-events-none">
-                              expand_more
-                            </span>
-                          </div>
-
-                          {selectedCompanyId !== "new" ? (
-                            <div className="mt-1 flex items-center gap-1.5 text-body-sm text-primary font-semibold">
-                              <span className="material-symbols-outlined text-sm">auto_awesome</span>
-                              <span>
-                                Company profile autofilled from registry! Enter your personal representative details below.
-                              </span>
-                            </div>
-                          ) : (
-                            <div className="mt-1 flex items-center gap-1.5 text-body-sm text-secondary">
-                              <span className="material-symbols-outlined text-sm">info</span>
-                              <span>
-                                Enter your company details. Once registered, it will appear in the dropdown for other sellers.
-                              </span>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Company Legal Name */}
-                        <div className="flex flex-col gap-1.5">
+                        {/* Company Legal Name with AJAX live search / autocomplete */}
+                        <div className="flex flex-col gap-1.5 relative" ref={companySearchRef}>
                           <label
                             className="font-label-md text-label-md text-on-surface font-semibold flex items-center justify-between"
-                            aria-label="Company Legal Name"
+                            htmlFor="reg-company"
                           >
                             <span>Company Legal Name</span>
-                            {selectedCompanyId !== "new" && (
-                              <span className="font-label-sm text-primary font-bold bg-primary-fixed px-2 py-0.5 rounded">
-                                Pre-filled
+                            {linkedCompany ? (
+                              <span className="font-label-sm text-primary font-bold bg-primary-fixed px-2 py-0.5 rounded flex items-center gap-1">
+                                <span className="material-symbols-outlined text-xs">check</span>
+                                Verified Company Linked
+                              </span>
+                            ) : (
+                              <span className="font-body-sm text-body-sm text-secondary">
+                                Type to find registered company
                               </span>
                             )}
                           </label>
+
                           <div className="relative flex items-center">
                             <span className="material-symbols-outlined absolute left-3.5 text-secondary text-lg pointer-events-none">
                               domain
                             </span>
                             <input
-                              className={`w-full h-12 pl-11 pr-space-md rounded-lg border shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all ${
-                                selectedCompanyId !== "new"
-                                  ? "bg-surface-container border-outline-variant/30"
-                                  : "bg-surface-container-lowest border-outline-variant/60"
-                              }`}
+                              className="w-full h-12 pl-11 pr-space-md rounded-lg border border-outline-variant/60 bg-surface-container-lowest shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
                               id="reg-company"
                               required
                               type="text"
+                              autoComplete="off"
                               value={companyName}
-                              onChange={(e) => setCompanyName(e.target.value)}
-                              placeholder="e.g. Bosch Parts Logistics EU"
+                              onChange={handleCompanyNameChange}
+                              onFocus={() => {
+                                if (companyName.trim()) setShowCompanySuggestions(true);
+                              }}
+                              placeholder="e.g. Bosch Home Appliances Distribution GmbH"
                             />
+                            {linkedCompany && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setLinkedCompany(null);
+                                  setCompanyName("");
+                                  setVatId("");
+                                  setWarehouse("");
+                                  setPhone("");
+                                }}
+                                title="Clear company selection"
+                                className="absolute right-3 text-secondary hover:text-on-surface p-1"
+                              >
+                                <span className="material-symbols-outlined text-sm">close</span>
+                              </button>
+                            )}
                           </div>
+
+                          {/* AJAX Dropdown Options: appears when typing and matches exist */}
+                          {showCompanySuggestions && companyName.trim().length > 0 && (
+                            <div className="absolute top-[100%] left-0 w-full mt-1 bg-surface-container-lowest border border-outline-variant/60 rounded-xl shadow-xl z-30 overflow-hidden max-h-60 overflow-y-auto divide-y divide-surface-container">
+                              <div className="px-3 py-1.5 bg-surface-container-low text-secondary font-label-sm uppercase font-semibold">
+                                Registered Companies in Registry (Click to Autofill)
+                              </div>
+                              {filteredCompanies.length > 0 ? (
+                                filteredCompanies.map((comp) => (
+                                  <button
+                                    key={comp.id}
+                                    type="button"
+                                    onClick={() => handleSelectCompany(comp)}
+                                    className="w-full px-4 py-2.5 text-left hover:bg-surface-container transition-colors flex items-center justify-between group"
+                                  >
+                                    <div className="flex flex-col">
+                                      <span className="font-semibold text-on-surface text-body-md group-hover:text-primary">
+                                        {comp.legal_name}
+                                      </span>
+                                      <span className="text-secondary text-body-sm font-mono">
+                                        VAT: {comp.vat_id} • {comp.warehouse_location.split("(")[0]}
+                                      </span>
+                                    </div>
+                                    <span className="font-label-sm px-2 py-0.5 rounded bg-primary-fixed text-primary font-bold">
+                                      {comp.classification.toUpperCase()}
+                                    </span>
+                                  </button>
+                                ))
+                              ) : (
+                                <div className="px-4 py-3 text-body-sm text-secondary">
+                                  No registered company matching &quot;{companyName}&quot;.
+                                </div>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setLinkedCompany(null);
+                                  setShowCompanySuggestions(false);
+                                }}
+                                className="w-full px-4 py-2 text-left bg-surface-container-low hover:bg-surface-container text-primary font-label-sm font-semibold flex items-center gap-1.5 transition-colors"
+                              >
+                                <span className="material-symbols-outlined text-sm">add</span>
+                                <span>Create &quot;{companyName}&quot; as a new company</span>
+                              </button>
+                            </div>
+                          )}
                         </div>
 
                         {/* Classification & Tax ID Row */}
@@ -1090,7 +1087,7 @@ export default function SellerPortalPage() {
                           <div className="flex flex-col gap-1.5">
                             <label
                               className="font-label-md text-label-md text-on-surface font-semibold"
-                              aria-label="Seller Classification"
+                              htmlFor="reg-classification"
                             >
                               Seller Classification / Partner Tier
                             </label>
@@ -1099,11 +1096,7 @@ export default function SellerPortalPage() {
                                 category
                               </span>
                               <select
-                                className={`w-full h-12 pl-11 pr-9 rounded-lg border shadow-sm text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary-container appearance-none cursor-pointer ${
-                                  selectedCompanyId !== "new"
-                                    ? "bg-surface-container border-outline-variant/30"
-                                    : "bg-surface-container-lowest border-outline-variant/60"
-                                }`}
+                                className="w-full h-12 pl-11 pr-9 rounded-lg border border-outline-variant/60 shadow-sm text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary-container appearance-none cursor-pointer bg-surface-container-lowest"
                                 id="reg-classification"
                                 required
                                 value={classification}
@@ -1127,13 +1120,11 @@ export default function SellerPortalPage() {
                           <div className="flex flex-col gap-1.5">
                             <label
                               className="font-label-md text-label-md text-on-surface font-semibold flex items-center justify-between"
-                              aria-label="Tax / VAT ID"
+                              htmlFor="reg-vat"
                             >
                               <span>Tax / VAT Identification Number</span>
-                              {selectedCompanyId !== "new" && (
-                                <span className="font-label-sm text-primary font-bold bg-primary-fixed px-2 py-0.5 rounded">
-                                  Pre-filled
-                                </span>
+                              {linkedCompany && (
+                                <span className="font-label-sm text-primary font-bold">Autofilled</span>
                               )}
                             </label>
                             <div className="relative flex items-center">
@@ -1141,11 +1132,7 @@ export default function SellerPortalPage() {
                                 badge
                               </span>
                               <input
-                                className={`w-full h-12 pl-11 pr-space-md rounded-lg border shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all ${
-                                  selectedCompanyId !== "new"
-                                    ? "bg-surface-container border-outline-variant/30"
-                                    : "bg-surface-container-lowest border-outline-variant/60"
-                                }`}
+                                className="w-full h-12 pl-11 pr-space-md rounded-lg border border-outline-variant/60 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all bg-surface-container-lowest"
                                 id="reg-vat"
                                 required
                                 type="text"
@@ -1158,11 +1145,11 @@ export default function SellerPortalPage() {
                         </div>
 
                         {/* Authorized Representative & Email (Seller Person details) */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-space-md pt-space-xs">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-space-md">
                           <div className="flex flex-col gap-1.5">
                             <label
                               className="font-label-md text-label-md text-on-surface font-semibold"
-                              aria-label="Authorized Representative"
+                              htmlFor="reg-contact"
                             >
                               Authorized Representative / Admin Name
                             </label>
@@ -1171,13 +1158,13 @@ export default function SellerPortalPage() {
                                 person
                               </span>
                               <input
-                                className="w-full h-12 pl-11 pr-space-md rounded-lg bg-surface-container-lowest border border-outline-variant/60 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
+                                className="w-full h-12 pl-11 pr-space-md rounded-lg bg-surface-container-lowest border border-outline-variant/60 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
                                 id="reg-contact"
                                 required
                                 type="text"
                                 value={representativeName}
                                 onChange={(e) => setRepresentativeName(e.target.value)}
-                                placeholder="e.g. Marcus Vance"
+                                placeholder="e.g. John Doe"
                               />
                             </div>
                           </div>
@@ -1185,7 +1172,7 @@ export default function SellerPortalPage() {
                           <div className="flex flex-col gap-1.5">
                             <label
                               className="font-label-md text-label-md text-on-surface font-semibold"
-                              aria-label="Business Work Email"
+                              htmlFor="reg-email"
                             >
                               Business Work Email
                             </label>
@@ -1194,13 +1181,13 @@ export default function SellerPortalPage() {
                                 alternate_email
                               </span>
                               <input
-                                className="w-full h-12 pl-11 pr-space-md rounded-lg bg-surface-container-lowest border border-outline-variant/60 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
+                                className="w-full h-12 pl-11 pr-space-md rounded-lg bg-surface-container-lowest border border-outline-variant/60 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
                                 id="reg-email"
                                 required
                                 type="email"
                                 value={workEmail}
                                 onChange={(e) => setWorkEmail(e.target.value)}
-                                placeholder="name@company.com"
+                                placeholder="e.g. john.doe@company.com"
                               />
                             </div>
                           </div>
@@ -1211,7 +1198,7 @@ export default function SellerPortalPage() {
                           <div className="flex flex-col gap-1.5">
                             <label
                               className="font-label-md text-label-md text-on-surface font-semibold"
-                              aria-label="Phone Number"
+                              htmlFor="reg-phone"
                             >
                               Phone Number
                             </label>
@@ -1220,13 +1207,13 @@ export default function SellerPortalPage() {
                                 call
                               </span>
                               <input
-                                className="w-full h-12 pl-11 pr-space-md rounded-lg bg-surface-container-lowest border border-outline-variant/60 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
+                                className="w-full h-12 pl-11 pr-space-md rounded-lg bg-surface-container-lowest border border-outline-variant/60 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
                                 id="reg-phone"
                                 required
                                 type="tel"
                                 value={phone}
                                 onChange={(e) => setPhone(e.target.value)}
-                                placeholder="+49 89 4590 2810"
+                                placeholder="e.g. +49 89 4590 2810"
                               />
                             </div>
                           </div>
@@ -1234,13 +1221,11 @@ export default function SellerPortalPage() {
                           <div className="flex flex-col gap-1.5">
                             <label
                               className="font-label-md text-label-md text-on-surface font-semibold flex items-center justify-between"
-                              aria-label="Warehouse Location"
+                              htmlFor="reg-warehouse"
                             >
                               <span>Warehouse Dispatch Location</span>
-                              {selectedCompanyId !== "new" && (
-                                <span className="font-label-sm text-primary font-bold bg-primary-fixed px-2 py-0.5 rounded">
-                                  Pre-filled
-                                </span>
+                              {linkedCompany && (
+                                <span className="font-label-sm text-primary font-bold">Autofilled</span>
                               )}
                             </label>
                             <div className="relative flex items-center">
@@ -1248,11 +1233,7 @@ export default function SellerPortalPage() {
                                 warehouse
                               </span>
                               <input
-                                className={`w-full h-12 pl-11 pr-space-md rounded-lg border shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all ${
-                                  selectedCompanyId !== "new"
-                                    ? "bg-surface-container border-outline-variant/30"
-                                    : "bg-surface-container-lowest border-outline-variant/60"
-                                }`}
+                                className="w-full h-12 pl-11 pr-space-md rounded-lg border border-outline-variant/60 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all bg-surface-container-lowest"
                                 id="reg-warehouse"
                                 required
                                 type="text"
@@ -1268,7 +1249,7 @@ export default function SellerPortalPage() {
                         <div className="flex flex-col gap-1.5">
                           <label
                             className="font-label-md text-label-md text-on-surface font-semibold flex items-center justify-between"
-                            aria-label="Create Password"
+                            htmlFor="reg-password"
                           >
                             <span>Create Secure Password</span>
                             <span className="font-body-sm text-body-sm text-secondary">
@@ -1280,7 +1261,7 @@ export default function SellerPortalPage() {
                               lock
                             </span>
                             <input
-                              className="w-full h-12 pl-11 pr-11 rounded-lg bg-surface-container-lowest border border-outline-variant/60 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/60 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
+                              className="w-full h-12 pl-11 pr-11 rounded-lg bg-surface-container-lowest border border-outline-variant/60 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
                               id="reg-password"
                               placeholder="••••••••••••••••"
                               required
@@ -1315,7 +1296,7 @@ export default function SellerPortalPage() {
                             className="font-body-sm text-body-sm text-on-surface select-none cursor-pointer"
                             htmlFor="reg-confirm-genuine"
                           >
-                            I confirm authorization to distribute certified OEM inventory under the Howdowo Partner Agreement and ISO quality standards.
+                            I confirm authorization to distribute certified OEM inventory under the Howdowo Partner Agreement.
                           </label>
                         </div>
 
