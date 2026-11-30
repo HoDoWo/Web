@@ -4,7 +4,9 @@ import arControlsScreenshot from "../../img/ar2.png";
 import chatScreenshot from "../../img/chat.png";
 import diagnosisScreenshot from "../../img/diagnosis.png";
 import homeScreenshot from "../../img/home.png";
+import logo from "../../img/logo.png";
 import marketScreenshot from "../../img/market.png";
+import partScreenshot from "../../img/part.png";
 import profileScreenshot from "../../img/profile.png";
 import suggestedPartScreenshot from "../../img/suggest-part.png";
 
@@ -22,6 +24,10 @@ type MarketplaceItem = {
 
 type HomepageData = {
   items: MarketplaceItem[];
+  counts: {
+    listings: number;
+    brands: number;
+  };
   currency: string;
 };
 
@@ -31,6 +37,28 @@ type DataResult =
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function parseHomepageCounts(value: unknown): HomepageData["counts"] {
+  if (!isRecord(value)) {
+    throw new Error("The homepage response has invalid catalogue counts.");
+  }
+
+  const listings = value.listings;
+  const brands = value.brands;
+
+  if (
+    typeof listings !== "number" ||
+    !Number.isInteger(listings) ||
+    listings < 0 ||
+    typeof brands !== "number" ||
+    !Number.isInteger(brands) ||
+    brands < 0
+  ) {
+    throw new Error("The homepage response has invalid catalogue counts.");
+  }
+
+  return { listings, brands };
 }
 
 function parseHomepageData(value: unknown): HomepageData {
@@ -45,6 +73,7 @@ function parseHomepageData(value: unknown): HomepageData {
     throw new Error("The homepage response has an invalid currency.");
   }
 
+  const counts = parseHomepageCounts(value.counts);
   const items = value.items.map((item): MarketplaceItem => {
     if (
       !isRecord(item) ||
@@ -76,7 +105,7 @@ function parseHomepageData(value: unknown): HomepageData {
     };
   });
 
-  return { items, currency: value.currency };
+  return { items, counts, currency: value.currency };
 }
 
 async function getHomepageData(): Promise<DataResult> {
@@ -300,14 +329,11 @@ function AppScreenshot({
 
 function BrandMark({ className = "" }: { className?: string }) {
   return (
-    <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-lg border-[3px] border-primary bg-surface p-1 ${className}`}
-      aria-hidden="true"
-    >
-      <span className="flex h-full w-full items-center justify-center rounded-[3px] bg-primary">
-        <span className="h-2.5 w-2.5 rounded-full border-2 border-white" />
-      </span>
-    </span>
+    <Image
+      src={logo}
+      alt=""
+      className={`block shrink-0 object-contain ${className}`}
+    />
   );
 }
 
@@ -555,8 +581,8 @@ export default async function Home() {
                   </p>
                   <div id="ai-diagnosis" className="relative mt-auto flex h-[340px] justify-center overflow-hidden rounded-2xl border-2 border-inverse-surface/10 bg-surface-container-low shadow-lg">
                     <AppScreenshot
-                      image={chatScreenshot}
-                      alt="HoDoWo AI chat screen"
+                      image={diagnosisScreenshot}
+                      alt="HoDoWo appliance diagnosis screen"
                       className="h-full w-full object-contain"
                     />
                   </div>
@@ -586,8 +612,8 @@ export default async function Home() {
                   </p>
                   <div id="ar-repair" className="relative mt-auto flex h-[340px] justify-center overflow-hidden rounded-2xl border-2 border-inverse-surface/10 bg-surface-container-low shadow-lg">
                     <AppScreenshot
-                      image={arScreenshot}
-                      alt="HoDoWo camera-assisted AR repair screen"
+                      image={arControlsScreenshot}
+                      alt="HoDoWo camera-assisted appliance controls screen"
                       className="h-full w-full object-contain"
                     />
                   </div>
@@ -616,17 +642,11 @@ export default async function Home() {
                     HoDoWo backend.
                   </p>
                   <div id="marketplace" className="relative mt-auto flex h-[340px] items-center justify-center overflow-hidden rounded-2xl border-2 border-inverse-surface/10 bg-surface-container-low p-3 shadow-lg">
-                    {result.state === "unavailable" ? (
-                      <ProductPreview result={result} item={undefined} />
-                    ) : item ? (
-                      <ProductCard
-                        item={item}
-                        currency={result.data.currency}
-                        backendUrl={result.backendUrl}
-                      />
-                    ) : (
-                      <ProductPreview result={result} item={undefined} />
-                    )}
+                    <AppScreenshot
+                      image={partScreenshot}
+                      alt="HoDoWo marketplace spare-parts screen"
+                      className="h-full w-full object-contain"
+                    />
                   </div>
                   <a
                     className="mt-5 inline-flex items-center gap-2 font-label-md text-label-md text-primary"
@@ -829,36 +849,33 @@ export default async function Home() {
                   Current catalogue details
                 </h2>
                 <p className="font-body-lg text-body-lg text-on-surface-variant">
-                  Catalogue details are requested from the HoDoWo backend.
-                  Counts and currency below reflect the response used for this
-                  page.
+                  Catalogue details and the full in-stock listing and brand
+                  counts are provided by the HoDoWo backend.
                 </p>
               </div>
               <div className="mb-12 grid grid-cols-1 gap-5 sm:grid-cols-3">
                 <article className="rounded-2xl bg-surface-container-lowest p-7 shadow-sm">
                   <Icon className="mb-4 text-3xl text-primary">inventory_2</Icon>
                   <p className="font-display-lg text-display-lg font-extrabold text-primary">
-                    {result.state === "loaded" ? items.length : "—"}
+                    {result.state === "loaded" ? result.data.counts.listings : "—"}
                   </p>
                   <h3 className="mt-2 font-title-md text-title-md text-on-surface">
-                    Listings in this page response
+                    Available marketplace listings
                   </h3>
                   <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant">
-                    This is the number of items returned for the homepage, not
-                    a claimed total inventory count.
+                    Total in-stock listings across the live catalogue.
                   </p>
                 </article>
                 <article className="rounded-2xl bg-surface-container-lowest p-7 shadow-sm">
                   <Icon className="mb-4 text-3xl text-primary">verified</Icon>
                   <p className="font-display-lg text-display-lg font-extrabold text-primary">
-                    {result.state === "loaded" ? brands.length : "—"}
+                    {result.state === "loaded" ? result.data.counts.brands : "—"}
                   </p>
                   <h3 className="mt-2 font-title-md text-title-md text-on-surface">
-                    Brands in these listings
+                    Brands in the catalogue
                   </h3>
                   <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant">
-                    Brand names are taken from the same live catalogue
-                    response.
+                    Distinct brands represented by in-stock listings.
                   </p>
                 </article>
                 <article className="rounded-2xl bg-surface-container-lowest p-7 shadow-sm">
