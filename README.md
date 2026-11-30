@@ -1,9 +1,9 @@
 # HoDoWo web
 
 The public landing page is built with Next.js and reads its live marketplace
-items and currency from the HoDoWo FastAPI backend at
-`GET /api/public/home`. It does not ship demo listings, prices, ratings, or
-marketplace totals.
+items, in-stock listing and brand counts, and configured currency from the
+HoDoWo FastAPI backend at `GET /api/public/home`. It does not ship demo
+listings, prices, ratings, or marketplace totals.
 
 ## Run locally
 
