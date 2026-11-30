@@ -380,14 +380,14 @@ export default async function Home() {
             <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="#marketplace">
               Marketplace
             </a>
-            <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="#marketplace">
+            <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/seller">
               Seller Portal
             </a>
           </nav>
           <div className="flex items-center gap-4">
             <a
               className="hidden items-center justify-center rounded-lg bg-surface-container px-4 py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-high sm:inline-flex"
-              href="#marketplace"
+              href="/seller"
             >
               Seller Login
             </a>
@@ -445,7 +445,7 @@ export default async function Home() {
                     </a>
                     <a
                       className="flex items-center justify-center gap-2 rounded-xl bg-surface-container px-6 py-4 font-label-lg text-label-lg text-on-surface shadow-sm transition-all duration-200 hover:bg-surface-container-high hover:shadow"
-                      href="#marketplace"
+                      href="/seller"
                     >
                       <Icon className="text-lg text-primary">storefront</Icon>
                       <span>Become an Official Seller</span>
@@ -1053,7 +1053,7 @@ export default async function Home() {
               </h4>
               <ul className="space-y-3 font-body-md text-body-md text-on-surface-variant">
                 <li><a className="transition-colors hover:text-primary" href="#marketplace">Marketplace listings</a></li>
-                <li><a className="transition-colors hover:text-primary" href="#marketplace">Seller portal</a></li>
+                <li><a className="transition-colors hover:text-primary" href="/seller">Seller portal</a></li>
                 <li><a className="transition-colors hover:text-primary" href="#ai-diagnosis">Appliance diagnostics</a></li>
                 <li><a className="transition-colors hover:text-primary" href="#ar-repair">Camera-assisted repair</a></li>
               </ul>
