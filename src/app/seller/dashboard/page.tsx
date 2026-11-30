@@ -42,7 +42,7 @@ type Product = {
   stock: number;
   warehouse_note: string;
   sales: number;
-  status: "Active" | "Paused" | "Low Stock" | "Out of Stock";
+  status: "Active" | "Paused" | "Low Stock" | "Out of Stock" | "Draft";
   image_url: string;
 };
 
@@ -150,6 +150,17 @@ export default function SellerDashboardPage() {
       setSeller(parsed.seller);
       setCompany(parsed.company);
       setIsReady(true);
+
+      const params = new URLSearchParams(window.location.search);
+      const viewParam = params.get("view");
+      if (viewParam === "overview" || viewParam === "inventory" || viewParam === "orders" || viewParam === "analytics") {
+        setActiveNav(viewParam);
+      }
+      const qParam = params.get("q");
+      if (qParam) {
+        setSearchQuery(qParam);
+        setActiveNav("inventory");
+      }
     } catch {
       router.replace("/seller");
     }
@@ -267,6 +278,10 @@ export default function SellerDashboardPage() {
   };
 
   const openEditModal = (product: Product) => {
+    if (product.status === "Draft") {
+      router.push(`/seller/add-product?draftId=${encodeURIComponent(product.id)}`);
+      return;
+    }
     setEditingProduct(product);
     setFormTitle(product.title);
     setFormSku(product.sku);
@@ -551,7 +566,7 @@ export default function SellerDashboardPage() {
             </button>
             <button
               type="button"
-              onClick={openAddModal}
+              onClick={() => router.push("/seller/add-product")}
               className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors text-left"
             >
               <span className="material-symbols-outlined text-xl">add_circle</span>
@@ -695,7 +710,7 @@ export default function SellerDashboardPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={openAddModal}
+                    onClick={() => router.push("/seller/add-product")}
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-all shadow-md hover:shadow-lg font-label-lg text-label-lg"
                   >
                     <span className="material-symbols-outlined text-lg">add_circle</span>
@@ -995,8 +1010,9 @@ export default function SellerDashboardPage() {
                     <tbody className="divide-y-0 text-on-surface font-body-sm text-body-sm">
                       {!isLoading &&
                         visibleProducts.map((product, idx) => {
-                          const isLowStock = product.stock > 0 && product.stock <= 10;
-                          const isOutOfStock = product.stock <= 0;
+                          const isDraft = product.status === "Draft";
+                          const isLowStock = !isDraft && product.stock > 0 && product.stock <= 10;
+                          const isOutOfStock = !isDraft && product.stock <= 0;
                           const isPaused = product.status === "Paused";
                           return (
                             <tr
@@ -1087,7 +1103,9 @@ export default function SellerDashboardPage() {
                                 <div className="flex items-center gap-2">
                                   <span
                                     className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                                      isOutOfStock
+                                      isDraft
+                                        ? "bg-secondary"
+                                        : isOutOfStock
                                         ? "bg-error"
                                         : isLowStock
                                         ? "bg-on-tertiary-container animate-pulse"
@@ -1097,14 +1115,20 @@ export default function SellerDashboardPage() {
                                   <div className="flex flex-col">
                                     <span
                                       className={`font-label-md text-label-md ${
-                                        isOutOfStock
+                                        isDraft
+                                          ? "text-secondary font-semibold"
+                                          : isOutOfStock
                                           ? "text-error font-semibold"
                                           : isLowStock
                                           ? "text-on-tertiary-container font-semibold"
                                           : "text-on-surface"
                                       }`}
                                     >
-                                      {isLowStock ? `${product.stock} left (Low)` : `${product.stock} in stock`}
+                                      {isDraft
+                                        ? "Draft (Step 1)"
+                                        : isLowStock
+                                        ? `${product.stock} left (Low)`
+                                        : `${product.stock} in stock`}
                                     </span>
                                     <span className="text-[10px] text-on-surface-variant">
                                       {product.warehouse_note}
