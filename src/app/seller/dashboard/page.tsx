@@ -604,7 +604,7 @@ export default function SellerDashboardPage() {
                   <div className="flex items-start justify-between">
                     <div className="flex flex-col">
                       <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                        In-Stock OEM Parts
+                        Total Units in Stock
                       </span>
                       <span className="font-display-lg text-display-lg text-on-surface mt-1 tracking-tight">
                         {kpis.total_stock_units.toLocaleString()}
@@ -617,7 +617,7 @@ export default function SellerDashboardPage() {
                   <div className="flex items-center gap-2 mt-4 pt-3 bg-surface-container-low/50 -mx-5 -mb-5 px-5 py-2.5 rounded-b-xl">
                     <span className="material-symbols-outlined text-on-tertiary-container text-base">warning</span>
                     <span className="font-label-sm text-label-sm text-on-tertiary-container">
-                      {kpis.low_stock_count} items below threshold
+                      {kpis.low_stock_count} {kpis.low_stock_count === 1 ? "item" : "items"} below threshold
                     </span>
                     <span className="text-on-surface-variant text-label-sm ml-auto font-body-sm">Restock ready</span>
                   </div>
@@ -628,10 +628,10 @@ export default function SellerDashboardPage() {
                   <div className="flex items-start justify-between">
                     <div className="flex flex-col">
                       <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                        Monthly Marketplace Sales
+                        Order Sales Volume
                       </span>
                       <span className="font-display-lg text-display-lg text-on-surface mt-1 tracking-tight">
-                        ${kpis.monthly_sales.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                        ${kpis.monthly_sales.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
                     <div className="w-11 h-11 rounded-xl bg-primary-fixed flex items-center justify-center text-primary">
@@ -641,7 +641,7 @@ export default function SellerDashboardPage() {
                   <div className="flex items-center gap-2 mt-4 pt-3 bg-surface-container-low/50 -mx-5 -mb-5 px-5 py-2.5 rounded-b-xl">
                     <span className="material-symbols-outlined text-primary text-base">shopping_bag</span>
                     <span className="font-label-sm text-label-sm text-primary">
-                      {(kpis.total_units_sold ?? products.reduce((acc, p) => acc + p.sales, 0)).toLocaleString()} units sold
+                      {kpis.order_count ?? orders.length} {(kpis.order_count ?? orders.length) === 1 ? "order" : "orders"} ({kpis.pending_orders_count ?? 0} pending)
                     </span>
                     <span className="text-on-surface-variant text-label-sm ml-auto font-body-sm">
                       {company.legal_name.split(" ")[0]} Store
