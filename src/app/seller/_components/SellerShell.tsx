@@ -1,0 +1,257 @@
+"use client";
+
+import Link from "next/link";
+
+export type SellerCompany = {
+  id: string;
+  legal_name: string;
+  short_name?: string;
+  display_hub?: string;
+  classification: string;
+  classification_label: string;
+  vat_id: string;
+  phone: string;
+  warehouse_location: string;
+  partner_tier: number;
+  verified: boolean;
+};
+
+export type SellerPerson = {
+  id: string;
+  company_id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  role: string;
+};
+
+export type SellerView = "overview" | "inventory" | "add-product" | "orders" | "analytics";
+
+const NAV_ITEMS: ReadonlyArray<{ view: SellerView; label: string; icon: string; href: string }> = [
+  { view: "overview", label: "Overview", icon: "dashboard", href: "/seller/dashboard?view=overview" },
+  { view: "inventory", label: "Inventory Products", icon: "inventory_2", href: "/seller/dashboard?view=inventory" },
+  { view: "add-product", label: "Add Product", icon: "add_circle", href: "/seller/add-product" },
+  { view: "orders", label: "Orders", icon: "receipt_long", href: "/seller/dashboard?view=orders" },
+  { view: "analytics", label: "Analytics", icon: "monitoring", href: "/seller/dashboard?view=analytics" },
+];
+
+const ACTIVE_NAV_CLASS =
+  "flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg shadow-[0_1px_3px_0_rgba(15,23,42,0.06)]";
+const INACTIVE_NAV_CLASS =
+  "flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors";
+
+type SellerSidebarProps = {
+  company: SellerCompany;
+  seller: SellerPerson;
+  activeView: SellerView;
+  onSelectView?: (view: SellerView) => void;
+  showBackToStore?: boolean;
+  onSignOut: () => void;
+};
+
+export function SellerSidebar({
+  company,
+  seller,
+  activeView,
+  onSelectView,
+  showBackToStore = false,
+  onSignOut,
+}: SellerSidebarProps) {
+  return (
+    <aside className="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between">
+      <div className="flex flex-col">
+        {/* Brand Header */}
+        <div className="h-16 px-6 flex items-center gap-3 bg-surface-container-low">
+          <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary text-on-primary font-headline-md text-headline-md">
+            H
+          </span>
+          <div className="flex flex-col">
+            <span className="font-title-md text-title-md text-primary tracking-tight">Howdowo</span>
+            <span className="font-label-sm text-label-sm text-secondary tracking-wider uppercase">
+              Seller Central
+            </span>
+          </div>
+        </div>
+
+        {/* Partner Tier Card */}
+        <div className="px-4 py-4">
+          <div className="px-3 py-2 rounded-lg bg-secondary-container flex items-center justify-between">
+            <div className="flex items-center gap-2 overflow-hidden">
+              <span className="material-symbols-outlined text-secondary text-sm">verified</span>
+              <div className="truncate">
+                <p className="font-label-md text-label-md text-on-secondary-fixed truncate">
+                  {company.short_name || company.legal_name}
+                </p>
+                <span className="font-label-sm text-label-sm text-on-secondary-container">
+                  Tier {company.partner_tier} Supplier
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation */}
+        <nav className="flex flex-col gap-1 px-3 mt-2">
+          {NAV_ITEMS.map((item) => {
+            const active = item.view === activeView;
+            const baseClass = active ? ACTIVE_NAV_CLASS : INACTIVE_NAV_CLASS;
+            const content = (
+              <>
+                <span className="material-symbols-outlined text-xl">{item.icon}</span>
+                {item.label}
+              </>
+            );
+
+            if (onSelectView) {
+              return (
+                <button
+                  key={item.view}
+                  type="button"
+                  onClick={() => onSelectView(item.view)}
+                  aria-current={active ? "page" : undefined}
+                  className={`${baseClass} text-left`}
+                >
+                  {content}
+                </button>
+              );
+            }
+
+            if (active) {
+              return (
+                <span key={item.view} aria-current="page" className={baseClass}>
+                  {content}
+                </span>
+              );
+            }
+
+            return (
+              <Link key={item.view} href={item.href} className={baseClass}>
+                {content}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Bottom Store Link + Company / Seller Card */}
+      <div className="p-4 flex flex-col gap-3 bg-surface-container-low">
+        {showBackToStore && (
+          <Link
+            href="/"
+            className="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-colors"
+          >
+            <span className="material-symbols-outlined text-sm">storefront</span>
+            Back to Store
+          </Link>
+        )}
+        <div className="flex items-center justify-between gap-2 px-2 pt-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-md shrink-0">
+              {company.legal_name.charAt(0)}
+            </div>
+            <div className="flex flex-col truncate">
+              <span className="font-label-md text-label-md text-on-surface truncate">
+                {company.display_hub || company.legal_name}
+              </span>
+              <span className="font-body-sm text-body-sm text-on-surface-variant truncate">
+                seller-id: #{seller.id}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onSignOut}
+            title="Sign Out"
+            className="p-1.5 rounded-lg text-secondary hover:text-error hover:bg-error-container/50 transition-colors shrink-0"
+          >
+            <span className="material-symbols-outlined text-lg">logout</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+type SellerTopBarProps = {
+  seller: SellerPerson;
+  searchValue: string;
+  onSearchChange: (value: string) => void;
+  onSearchSubmit?: () => void;
+  onNotificationsClick: () => void;
+  onQuickActionClick: () => void;
+  avatarClassName?: string;
+};
+
+export function SellerTopBar({
+  seller,
+  searchValue,
+  onSearchChange,
+  onSearchSubmit,
+  onNotificationsClick,
+  onQuickActionClick,
+  avatarClassName = "bg-primary-container text-on-primary",
+}: SellerTopBarProps) {
+  return (
+    <header className="fixed top-0 left-64 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-8">
+      <form
+        className="flex items-center w-96"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSearchSubmit?.();
+        }}
+      >
+        <div className="relative w-full flex items-center">
+          <span className="material-symbols-outlined absolute left-3 text-secondary text-lg">search</span>
+          <input
+            className="w-full pl-10 pr-4 py-2 bg-surface-container rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary"
+            placeholder="Search SKUs, order tokens, serials..."
+            type="text"
+            aria-label="Search products"
+            value={searchValue}
+            onChange={(e) => onSearchChange(e.target.value)}
+          />
+        </div>
+      </form>
+
+      <div className="flex items-center gap-4">
+        <button
+          type="button"
+          onClick={onNotificationsClick}
+          title="Notifications"
+          className="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
+        >
+          <span className="material-symbols-outlined text-xl">notifications</span>
+          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error" />
+        </button>
+        <button
+          type="button"
+          onClick={onQuickActionClick}
+          title="Quick actions"
+          className="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
+        >
+          <span className="material-symbols-outlined text-xl">tune</span>
+        </button>
+        <div className="flex items-center gap-3 pl-3">
+          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-label-md ${avatarClassName}`}>
+            {seller.full_name.charAt(0)}
+          </div>
+          <div className="hidden sm:flex flex-col text-left">
+            <span className="font-label-md text-label-md text-on-surface">{seller.full_name}</span>
+            <span className="font-label-sm text-label-sm text-on-surface-variant">{seller.role}</span>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function SellerLoadingScreen({ message }: { message: string }) {
+  return (
+    <div className="min-h-screen bg-surface flex items-center justify-center">
+      <div className="flex items-center gap-3 text-primary font-title-md">
+        <span className="material-symbols-outlined animate-spin">progress_activity</span>
+        {message}
+      </div>
+    </div>
+  );
+}
