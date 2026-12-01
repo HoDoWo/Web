@@ -3,29 +3,13 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-
-type Company = {
-  id: string;
-  legal_name: string;
-  short_name?: string;
-  display_hub?: string;
-  classification: string;
-  classification_label: string;
-  vat_id: string;
-  phone: string;
-  warehouse_location: string;
-  partner_tier: number;
-  verified: boolean;
-};
-
-type SellerPerson = {
-  id: string;
-  company_id: string;
-  full_name: string;
-  email: string;
-  phone: string;
-  role: string;
-};
+import {
+  SellerLoadingScreen,
+  SellerSidebar,
+  SellerTopBar,
+  type SellerCompany as Company,
+  type SellerPerson,
+} from "../_components/SellerShell";
 
 type ListingKind = "replacement" | "appliance" | "accessory";
 
@@ -248,176 +232,34 @@ function AddProductStep1Content() {
   };
 
   if (!isReady || !seller || !company) {
-    return (
-      <div className="min-h-screen bg-surface flex items-center justify-center">
-        <div className="flex items-center gap-3 text-primary font-title-md">
-          <span className="material-symbols-outlined animate-spin">progress_activity</span>
-          Loading Seller Studio...
-        </div>
-      </div>
-    );
+    return <SellerLoadingScreen message="Loading Seller Studio..." />;
   }
 
   return (
     <div className="bg-surface font-body-md text-on-surface min-h-screen">
-      {/* Left Fixed Sidebar */}
-      <aside className="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between">
-        <div className="flex flex-col">
-          {/* Brand Header */}
-          <div className="h-16 px-6 flex items-center gap-3 bg-surface-container-low">
-            <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary text-on-primary font-headline-md text-headline-md">
-              H
-            </span>
-            <div className="flex flex-col">
-              <span className="font-title-md text-title-md text-primary tracking-tight">Howdowo</span>
-              <span className="font-label-sm text-label-sm text-secondary tracking-wider uppercase">
-                Seller Central
-              </span>
-            </div>
-          </div>
-
-          {/* Partner Tier Card */}
-          <div className="px-4 py-4">
-            <div className="px-3 py-2 rounded-lg bg-secondary-container flex items-center justify-between">
-              <div className="flex items-center gap-2 overflow-hidden">
-                <span className="material-symbols-outlined text-secondary text-sm">verified</span>
-                <div className="truncate">
-                  <p className="font-label-md text-label-md text-on-secondary-fixed truncate">
-                    {company.short_name || company.legal_name}
-                  </p>
-                  <span className="font-label-sm text-label-sm text-on-secondary-container">
-                    Tier {company.partner_tier} Supplier
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Navigation */}
-          <nav className="flex flex-col gap-1 px-3 mt-2">
-            <Link
-              href="/seller/dashboard?view=overview"
-              className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-            >
-              <span className="material-symbols-outlined text-xl">dashboard</span>
-              Overview
-            </Link>
-            <Link
-              href="/seller/dashboard?view=inventory"
-              className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-            >
-              <span className="material-symbols-outlined text-xl">inventory_2</span>
-              Inventory Products
-            </Link>
-            <span
-              aria-current="page"
-              className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg shadow-[0_1px_3px_0_rgba(15,23,42,0.06)]"
-            >
-              <span className="material-symbols-outlined text-xl">add_circle</span>
-              Add Product
-            </span>
-            <Link
-              href="/seller/dashboard?view=orders"
-              className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-            >
-              <span className="material-symbols-outlined text-xl">receipt_long</span>
-              Orders
-            </Link>
-            <Link
-              href="/seller/dashboard?view=analytics"
-              className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-            >
-              <span className="material-symbols-outlined text-xl">monitoring</span>
-              Analytics
-            </Link>
-          </nav>
-        </div>
-
-        {/* Bottom Store Link + Company / Seller Card */}
-        <div className="p-4 flex flex-col gap-3 bg-surface-container-low">
-          <Link
-            href="/"
-            className="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-colors"
-          >
-            <span className="material-symbols-outlined text-sm">storefront</span>
-            Back to Store
-          </Link>
-          <div className="flex items-center justify-between gap-2 px-2 pt-2">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-md shrink-0">
-                {company.legal_name.charAt(0)}
-              </div>
-              <div className="flex flex-col truncate">
-                <span className="font-label-md text-label-md text-on-surface truncate">
-                  {company.display_hub || company.legal_name}
-                </span>
-                <span className="font-body-sm text-body-sm text-on-surface-variant truncate">
-                  seller-id: #{seller.id}
-                </span>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              title="Sign Out"
-              className="p-1.5 rounded-lg text-secondary hover:text-error hover:bg-error-container/50 transition-colors shrink-0"
-            >
-              <span className="material-symbols-outlined text-lg">logout</span>
-            </button>
-          </div>
-        </div>
-      </aside>
+      <SellerSidebar
+        company={company}
+        seller={seller}
+        activeView="add-product"
+        showBackToStore
+        onSignOut={handleSignOut}
+      />
 
       {/* Main Content Wrapper */}
       <div className="pl-64">
-        {/* Top Fixed Header */}
-        <header className="fixed top-0 left-64 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-8">
-          <form
-            className="flex items-center w-96"
-            onSubmit={(e) => {
-              e.preventDefault();
-              router.push(`/seller/dashboard?view=inventory&q=${encodeURIComponent(headerSearch)}`);
-            }}
-          >
-            <div className="relative w-full flex items-center">
-              <span className="material-symbols-outlined absolute left-3 text-secondary text-lg">search</span>
-              <input
-                className="w-full pl-10 pr-4 py-2 bg-surface-container rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary"
-                placeholder="Search SKUs, order tokens, serials..."
-                type="text"
-                value={headerSearch}
-                onChange={(e) => setHeaderSearch(e.target.value)}
-              />
-            </div>
-          </form>
-
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => showToast("Telemetry Online", "All warehouse and catalog sync nodes are healthy.", "info")}
-              className="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
-            >
-              <span className="material-symbols-outlined text-xl">notifications</span>
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error" />
-            </button>
-            <button
-              type="button"
-              onClick={() => router.push("/seller/dashboard?view=inventory")}
-              className="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
-            >
-              <span className="material-symbols-outlined text-xl">tune</span>
-            </button>
-            <div className="flex items-center gap-3 pl-3">
-              <div className="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-label-md">
-                {seller.full_name.charAt(0)}
-              </div>
-              <div className="hidden sm:flex flex-col text-left">
-                <span className="font-label-md text-label-md text-on-surface">{seller.full_name}</span>
-                <span className="font-label-sm text-label-sm text-on-surface-variant">{seller.role}</span>
-              </div>
-            </div>
-          </div>
-        </header>
+        <SellerTopBar
+          seller={seller}
+          searchValue={headerSearch}
+          onSearchChange={setHeaderSearch}
+          onSearchSubmit={() =>
+            router.push(`/seller/dashboard?view=inventory&q=${encodeURIComponent(headerSearch)}`)
+          }
+          onNotificationsClick={() =>
+            showToast("Telemetry Online", "All warehouse and catalog sync nodes are healthy.", "info")
+          }
+          onQuickActionClick={() => router.push("/seller/dashboard?view=inventory")}
+          avatarClassName="bg-primary-fixed text-on-primary-fixed"
+        />
 
         {/* Main Body */}
         <main className="w-full pt-16 bg-surface min-h-screen px-8 py-8">
@@ -568,7 +410,7 @@ function AddProductStep1Content() {
               className="flex flex-col w-full gap-6 items-stretch"
               onSubmit={(e) => {
                 e.preventDefault();
-                saveDraft(true);
+                void saveDraft(true);
               }}
             >
               {/* CARD 1: Basic Information */}
@@ -616,8 +458,10 @@ function AddProductStep1Content() {
                 </div>
 
                 {/* Product Classification */}
-                <div className="flex flex-col gap-2">
-                  <label className="font-label-md text-label-md text-on-surface">Product Classification</label>
+                <div className="flex flex-col gap-2" role="group" aria-labelledby="classificationLabel">
+                  <span id="classificationLabel" className="font-label-md text-label-md text-on-surface">
+                    Product Classification
+                  </span>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     {(
                       [
@@ -679,7 +523,10 @@ function AddProductStep1Content() {
 
                 {/* Detailed Diagnostic Specifications & Overview */}
                 <div className="flex flex-col gap-1.5">
-                  <label className="font-label-md text-label-md text-on-surface flex justify-between items-center">
+                  <label
+                    className="font-label-md text-label-md text-on-surface flex justify-between items-center"
+                    htmlFor="prodDescription"
+                  >
                     <span>Detailed Diagnostic Specifications &amp; Overview</span>
                     <span className="text-secondary font-body-sm">Markdown supported</span>
                   </label>
@@ -758,6 +605,7 @@ function AddProductStep1Content() {
                     </button>
                   </div>
                   <textarea
+                    id="prodDescription"
                     ref={textareaRef}
                     rows={5}
                     value={description}
@@ -790,24 +638,7 @@ function AddProductStep1Content() {
                 </div>
 
                 {/* Dropzone */}
-                <div
-                  onClick={() => fileInputRef.current?.click()}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setIsDragging(true);
-                  }}
-                  onDragLeave={() => setIsDragging(false)}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setIsDragging(false);
-                    handleFiles(e.dataTransfer.files);
-                  }}
-                  className={`flex flex-col items-center justify-center p-8 rounded-xl text-center transition-colors cursor-pointer group border-2 border-dashed ${
-                    isDragging
-                      ? "bg-primary-fixed/40 border-primary"
-                      : "bg-surface-container-low hover:bg-surface-container border-outline-variant/60"
-                  }`}
-                >
+                <div className="flex flex-col">
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -819,16 +650,36 @@ function AddProductStep1Content() {
                       e.target.value = "";
                     }}
                   />
-                  <div className="w-14 h-14 rounded-full bg-surface-container-high group-hover:scale-110 transition-transform flex items-center justify-center text-primary mb-3">
-                    <span className="material-symbols-outlined text-2xl">cloud_upload</span>
-                  </div>
-                  <p className="font-title-md text-title-md text-on-surface mb-1">
-                    Drag and drop technical media here, or{" "}
-                    <span className="text-primary underline font-medium">browse</span>
-                  </p>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant max-w-sm">
-                    Supports WebP, PNG, SVG isometric schematics, and high-bitrate MP4 installation clips up to 25MB.
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDragging(false);
+                      handleFiles(e.dataTransfer.files);
+                    }}
+                    className={`w-full flex flex-col items-center justify-center p-8 rounded-xl text-center transition-colors cursor-pointer group border-2 border-dashed ${
+                      isDragging
+                        ? "bg-primary-fixed/40 border-primary"
+                        : "bg-surface-container-low hover:bg-surface-container border-outline-variant/60"
+                    }`}
+                  >
+                    <span className="w-14 h-14 rounded-full bg-surface-container-high group-hover:scale-110 transition-transform flex items-center justify-center text-primary mb-3">
+                      <span className="material-symbols-outlined text-2xl">cloud_upload</span>
+                    </span>
+                    <span className="font-title-md text-title-md text-on-surface mb-1">
+                      Drag and drop technical media here, or{" "}
+                      <span className="text-primary underline font-medium">browse</span>
+                    </span>
+                    <span className="font-body-sm text-body-sm text-on-surface-variant max-w-sm">
+                      Supports WebP, PNG, SVG isometric schematics, and high-bitrate MP4 installation clips up to 25MB.
+                    </span>
+                  </button>
                 </div>
 
                 {/* Uploaded Media Grid */}
@@ -926,14 +777,14 @@ function AddProductStep1Content() {
 
       {/* Media Preview Modal */}
       {previewItem && (
-        <div
-          className="fixed inset-0 bg-on-surface/70 backdrop-blur-sm z-50 flex items-center justify-center p-6"
-          onClick={() => setPreviewItem(null)}
-        >
-          <div
-            className="bg-surface-container-lowest rounded-2xl max-w-2xl w-full p-4 shadow-2xl flex flex-col gap-3"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+          <button
+            type="button"
+            aria-label="Close preview"
+            onClick={() => setPreviewItem(null)}
+            className="absolute inset-0 bg-on-surface/70 backdrop-blur-sm"
+          />
+          <div className="relative bg-surface-container-lowest rounded-2xl max-w-2xl w-full p-4 shadow-2xl flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <span className="font-title-md text-title-md text-on-surface">
                 {previewItem.is_primary ? "Primary Photo" : previewItem.label}
@@ -983,16 +834,7 @@ function AddProductStep1Content() {
 
 export default function AddProductPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-surface flex items-center justify-center">
-          <div className="flex items-center gap-3 text-primary font-title-md">
-            <span className="material-symbols-outlined animate-spin">progress_activity</span>
-            Loading Add Product Studio...
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<SellerLoadingScreen message="Loading Add Product Studio..." />}>
       <AddProductStep1Content />
     </Suspense>
   );
