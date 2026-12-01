@@ -21,7 +21,37 @@ type MediaItem = {
   is_primary: boolean;
 };
 
-function AddProductStep1Content() {
+type ErrorCodeItem = {
+  code: string;
+  description: string;
+};
+
+type ManualPdfItem = {
+  name: string;
+  size_label: string;
+  url: string;
+};
+
+const DEVICE_CATEGORIES = [
+  "Front-Load Washing Machine",
+  "Washer-Dryer Combo",
+  "Top-Load Washing Machine",
+  "Slimline Compact Washer",
+  "Dishwasher",
+  "Refrigerator / Freezer",
+  "Oven / Induction Hob",
+  "Tumble Dryer",
+];
+
+const MODEL_SERIES_OPTIONS = [
+  "Serie 4, Serie 6, Maxx, Logixx",
+  "Serie 8 & Home Connect Line",
+  "Serie 2 / Classixx Entry",
+  "iQ300 / iQ500 iSensoric",
+  "Universal / Multi-Series",
+];
+
+function AddProductWizardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialDraftId = searchParams.get("draftId");
@@ -34,6 +64,11 @@ function AddProductStep1Content() {
   // Header search
   const [headerSearch, setHeaderSearch] = useState("");
 
+  // Wizard step state (Step 1 & Step 2 implemented)
+  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  const [step1Completed, setStep1Completed] = useState(false);
+  const [step2Completed, setStep2Completed] = useState(false);
+
   // Step 1 state
   const [draftId, setDraftId] = useState<string | null>(initialDraftId);
   const [title, setTitle] = useState("");
@@ -42,22 +77,38 @@ function AddProductStep1Content() {
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [isDragging, setIsDragging] = useState(false);
 
+  // Step 2 state
+  const [availableBrands, setAvailableBrands] = useState<string[]>([]);
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [newBrandInput, setNewBrandInput] = useState("");
+  const [isAddingBrand, setIsAddingBrand] = useState(false);
+  const [deviceCategory, setDeviceCategory] = useState(DEVICE_CATEGORIES[0]);
+  const [modelSeries, setModelSeries] = useState(MODEL_SERIES_OPTIONS[0]);
+  const [compatibleModels, setCompatibleModels] = useState<string[]>([]);
+  const [newModelInput, setNewModelInput] = useState("");
+  const [errorCodes, setErrorCodes] = useState<ErrorCodeItem[]>([]);
+  const [newErrorCode, setNewErrorCode] = useState("");
+  const [newErrorDesc, setNewErrorDesc] = useState("");
+  const [manualPdf, setManualPdf] = useState<ManualPdfItem | null>(null);
+  const [isDraggingPdf, setIsDraggingPdf] = useState(false);
+
   // UI state
   const [titleError, setTitleError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [step1Completed, setStep1Completed] = useState(false);
   const [previewItem, setPreviewItem] = useState<MediaItem | null>(null);
+  const [previewPdfOpen, setPreviewPdfOpen] = useState(false);
   const [toast, setToast] = useState<{ title: string; subtitle: string; type: "success" | "error" | "info" } | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
 
   const showToast = useCallback((titleText: string, subtitle = "", type: "success" | "error" | "info" = "success") => {
     setToast({ title: titleText, subtitle, type });
     setTimeout(() => setToast(null), 4000);
   }, []);
 
-  // Load session & optional draft
+  // Load session, saved brands, and optional draft
   useEffect(() => {
     const raw = localStorage.getItem("hodowo_seller_session");
     if (!raw) {
@@ -74,6 +125,16 @@ function AddProductStep1Content() {
       setCompany(parsed.company);
       setIsReady(true);
 
+      // Load user-created compatibility brands for this company
+      fetch(`/api/sellers/brands?company_id=${encodeURIComponent(parsed.company.id)}`, { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (Array.isArray(data?.brands)) {
+            setAvailableBrands(data.brands);
+          }
+        })
+        .catch(() => {});
+
       if (initialDraftId) {
         fetch(`/api/sellers/products/${encodeURIComponent(initialDraftId)}?company_id=${encodeURIComponent(parsed.company.id)}`)
           .then((res) => (res.ok ? res.json() : null))
@@ -85,9 +146,15 @@ function AddProductStep1Content() {
                 setListingKind(p.listing_kind);
               }
               setDescription(p.description || "");
-              if (Array.isArray(p.media)) {
-                setMedia(p.media);
-              }
+              if (Array.isArray(p.media)) setMedia(p.media);
+              if (Array.isArray(p.selected_brands)) setSelectedBrands(p.selected_brands);
+              if (p.device_category) setDeviceCategory(p.device_category);
+              if (p.model_series) setModelSeries(p.model_series);
+              if (Array.isArray(p.compatible_models)) setCompatibleModels(p.compatible_models);
+              if (Array.isArray(p.error_codes)) setErrorCodes(p.error_codes);
+              if (p.manual_pdf) setManualPdf(p.manual_pdf);
+              if (p.step_completed >= 1) setStep1Completed(true);
+              if (p.step_completed >= 2) setStep2Completed(true);
             }
           })
           .catch(() => {});
@@ -119,7 +186,7 @@ function AddProductStep1Content() {
     });
   };
 
-  // File upload handling (drag & drop or file picker)
+  // Step 1 media upload handling
   const handleFiles = (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const remainingSlots = 8 - media.length;
@@ -177,35 +244,145 @@ function AddProductStep1Content() {
     });
   };
 
-  // Save Step 1 draft to backend
-  const saveDraft = async (advanceStep = false) => {
+  // Step 2: Brand creation & selection
+  const toggleBrand = (brand: string) => {
+    setSelectedBrands((prev) =>
+      prev.includes(brand) ? prev.filter((b) => b !== brand) : [...prev, brand]
+    );
+  };
+
+  const handleAddBrand = async () => {
     if (!company) return;
+    const clean = newBrandInput.trim();
+    if (!clean) return;
+    setIsAddingBrand(true);
+    try {
+      const res = await fetch("/api/sellers/brands", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ company_id: company.id, name: clean }),
+      });
+      const data = await res.json();
+      if (res.ok && data.brand) {
+        if (Array.isArray(data.brands)) {
+          setAvailableBrands(data.brands);
+        } else if (!availableBrands.includes(data.brand)) {
+          setAvailableBrands((prev) => [...prev, data.brand]);
+        }
+        setSelectedBrands((prev) => (prev.includes(data.brand) ? prev : [...prev, data.brand]));
+        setNewBrandInput("");
+        showToast("Brand Saved", `${data.brand} added to your company's compatibility list.`, "success");
+      } else {
+        showToast("Could not add brand", data.detail || "Please try again.", "error");
+      }
+    } catch {
+      showToast("Network Error", "Could not save brand to backend.", "error");
+    } finally {
+      setIsAddingBrand(false);
+    }
+  };
+
+  // Step 2: E-Nr / Model numbers
+  const handleAddModel = () => {
+    const clean = newModelInput.trim().toUpperCase();
+    if (!clean) return;
+    if (!compatibleModels.some((m) => m.toUpperCase() === clean)) {
+      setCompatibleModels((prev) => [...prev, clean]);
+    }
+    setNewModelInput("");
+  };
+
+  const handleRemoveModel = (model: string) => {
+    setCompatibleModels((prev) => prev.filter((m) => m !== model));
+  };
+
+  // Step 2: Error codes & faults
+  const handleAddErrorCode = () => {
+    const codeClean = newErrorCode.trim().toUpperCase();
+    const descClean = newErrorDesc.trim();
+    if (!codeClean || !descClean) {
+      showToast("Error code & description required", "Enter both an error code (e.g. E23) and a brief description.", "error");
+      return;
+    }
+    setErrorCodes((prev) => [...prev, { code: codeClean, description: descClean }]);
+    setNewErrorCode("");
+    setNewErrorDesc("");
+  };
+
+  const handleRemoveErrorCode = (index: number) => {
+    setErrorCodes((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  // Step 2: PDF Manual upload
+  const handlePdfFiles = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const file = files[0];
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      showToast("PDF required", "Please upload a valid .pdf repair manual or schematic.", "error");
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      showToast("File too large", `${file.name} exceeds the 25MB limit.`, "error");
+      return;
+    }
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+    const sizeLabel = Number(sizeMb) < 0.1 ? `${Math.max(1, Math.round(file.size / 1024))} KB` : `${sizeMb} MB`;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const url = typeof reader.result === "string" ? reader.result : "";
+      if (!url) return;
+      setManualPdf({
+        name: file.name,
+        size_label: `${sizeLabel} • Verified OEM Technical Document`,
+        url,
+      });
+      showToast("PDF Attached", `${file.name} ready to save.`, "success");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Save Draft (Step 1 + Step 2)
+  const saveDraft = async (options?: { nextStep?: 2 | 3; silentSuccess?: boolean }) => {
+    if (!company) return false;
     const trimmedTitle = title.trim();
     if (trimmedTitle.length < 3) {
       setTitleError("Please enter a product title (at least 3 characters).");
+      setCurrentStep(1);
       showToast("Title required", "Enter a product title of at least 3 characters before saving.", "error");
-      return;
+      return false;
     }
     setTitleError(null);
     setIsSaving(true);
 
+    const stepCompletedToSave = currentStep === 2 || options?.nextStep === 3 ? 2 : 1;
+
     try {
+      const payload: Record<string, unknown> = {
+        company_id: company.id,
+        draft_id: draftId,
+        title: trimmedTitle,
+        listing_kind: listingKind,
+        description: description.trim(),
+        media,
+        step_completed: stepCompletedToSave,
+        selected_brands: listingKind === "replacement" ? selectedBrands : [],
+        device_category: listingKind === "replacement" ? deviceCategory : "",
+        model_series: listingKind === "replacement" ? modelSeries : "",
+        compatible_models: listingKind === "replacement" ? compatibleModels : [],
+        error_codes: listingKind !== "accessory" ? errorCodes : [],
+        manual_pdf: manualPdf,
+        clear_manual_pdf: manualPdf === null,
+      };
+
       const res = await fetch("/api/sellers/products/draft", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          company_id: company.id,
-          draft_id: draftId,
-          title: trimmedTitle,
-          listing_kind: listingKind,
-          description: description.trim(),
-          media,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) {
         showToast("Save failed", data.detail || "Could not save product draft.", "error");
-        return;
+        return false;
       }
 
       const savedId = data.draft?.id;
@@ -214,18 +391,29 @@ function AddProductStep1Content() {
         router.replace(`/seller/add-product?draftId=${encodeURIComponent(savedId)}`);
       }
       setStep1Completed(true);
+      if (stepCompletedToSave >= 2) {
+        setStep2Completed(true);
+      }
 
-      if (advanceStep) {
+      if (options?.nextStep === 2) {
+        setCurrentStep(2);
+        window.scrollTo({ top: 100, behavior: "smooth" });
+        if (!options.silentSuccess) {
+          showToast("Step 1 Saved", "Configure compatibility, error codes, and manuals in Step 2.", "success");
+        }
+      } else if (options?.nextStep === 3) {
         showToast(
-          "Step 1 Saved to Drafts",
-          "Basics & media persisted to backend. Step 2 (Compatibility & AI) is coming next.",
+          "Step 2 Saved to Drafts",
+          "Compatibility & AI telemetry persisted. Step 3 (Pricing & Logistics) is coming next.",
           "success"
         );
-      } else {
+      } else if (!options?.silentSuccess) {
         showToast("Draft Saved Successfully", `Draft #${savedId} saved to your company inventory.`, "success");
       }
+      return true;
     } catch {
       showToast("Network Error", "Could not reach backend server.", "error");
+      return false;
     } finally {
       setIsSaving(false);
     }
@@ -282,10 +470,6 @@ function AddProductStep1Content() {
                   <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight">
                     Add New Product or OEM Part
                   </h1>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-fixed text-label-sm font-label-sm uppercase tracking-wider">
-                    <span className="material-symbols-outlined text-xs">verified</span>
-                    Verified Catalog
-                  </span>
                   {draftId && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-label-sm font-label-sm uppercase tracking-wider">
                       Draft #{draftId}
@@ -309,7 +493,7 @@ function AddProductStep1Content() {
                 <button
                   type="button"
                   disabled={isSaving}
-                  onClick={() => saveDraft(false)}
+                  onClick={() => saveDraft()}
                   className="px-4 py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-lg text-label-lg transition-colors shadow-sm flex items-center gap-1.5 disabled:opacity-60"
                 >
                   <span className="material-symbols-outlined text-sm">save</span>
@@ -320,7 +504,7 @@ function AddProductStep1Content() {
                   onClick={() =>
                     showToast(
                       "Complete All 3 Steps First",
-                      "Save Step 1 and complete Compatibility & Pricing before publishing.",
+                      "Complete Step 1, Step 2, and Step 3 (Pricing & Logistics) before publishing.",
                       "info"
                     )
                   }
@@ -336,16 +520,49 @@ function AddProductStep1Content() {
             {/* 3-Step Wizard Progress Bar */}
             <div className="mb-8 p-4 bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/30">
               <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+                {/* Step 1 Tab */}
                 <button
                   type="button"
-                  className="flex-1 flex items-center gap-3 p-3 rounded-lg bg-primary text-on-primary shadow-sm text-left transition-all"
+                  onClick={() => setCurrentStep(1)}
+                  className={`flex-1 flex items-center gap-3 p-3 rounded-lg text-left transition-all ${
+                    currentStep === 1
+                      ? "bg-primary text-on-primary shadow-sm"
+                      : "bg-secondary-container/40 hover:bg-secondary-container/70 text-on-secondary-fixed"
+                  }`}
                 >
-                  <span className="w-8 h-8 rounded-full bg-surface-container-lowest text-primary font-title-md flex items-center justify-center shrink-0">
-                    {step1Completed ? <span className="material-symbols-outlined text-sm">check</span> : "1"}
+                  <span
+                    className={`w-8 h-8 rounded-full font-title-md flex items-center justify-center shrink-0 ${
+                      currentStep === 1
+                        ? "bg-surface-container-lowest text-primary"
+                        : "bg-primary text-on-primary"
+                    }`}
+                  >
+                    {currentStep > 1 || step1Completed ? (
+                      <span className="material-symbols-outlined text-sm">check</span>
+                    ) : (
+                      "1"
+                    )}
                   </span>
                   <div className="flex flex-col min-w-0">
-                    <span className="font-label-lg text-label-lg font-semibold truncate">Step 1: Basics &amp; Media</span>
-                    <span className="font-body-sm text-body-sm opacity-80 truncate">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`font-label-lg text-label-lg font-semibold truncate ${
+                          currentStep === 1 ? "text-on-primary" : "text-on-surface"
+                        }`}
+                      >
+                        Step 1: Basics &amp; Media
+                      </span>
+                      {(currentStep > 1 || step1Completed) && currentStep !== 1 && (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider bg-surface-container-highest text-secondary">
+                          Done
+                        </span>
+                      )}
+                    </div>
+                    <span
+                      className={`font-body-sm text-body-sm truncate ${
+                        currentStep === 1 ? "opacity-80 text-on-primary" : "text-on-surface-variant"
+                      }`}
+                    >
                       Classification, Specs &amp; Schematics
                     </span>
                   </div>
@@ -353,25 +570,50 @@ function AddProductStep1Content() {
 
                 <div className="hidden md:block w-8 h-0.5 bg-outline-variant shrink-0" />
 
+                {/* Step 2 Tab */}
                 <button
                   type="button"
-                  onClick={() =>
-                    showToast(
-                      "Step 2: Compatibility & AI",
-                      "Save Step 1 first — Step 2 (Brand, E-Nr Models & Diagnostics) will be enabled next.",
-                      "info"
-                    )
-                  }
-                  className="flex-1 flex items-center gap-3 p-3 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface text-left transition-all"
+                  onClick={() => {
+                    if (currentStep === 1) {
+                      void saveDraft({ nextStep: 2, silentSuccess: true });
+                    } else {
+                      setCurrentStep(2);
+                    }
+                  }}
+                  className={`flex-1 flex items-center gap-3 p-3 rounded-lg text-left transition-all ${
+                    currentStep === 2
+                      ? "bg-primary text-on-primary shadow-sm"
+                      : "bg-surface-container-low hover:bg-surface-container text-on-surface"
+                  }`}
                 >
-                  <span className="w-8 h-8 rounded-full bg-surface-container-high text-secondary font-title-md flex items-center justify-center shrink-0">
-                    2
+                  <span
+                    className={`w-8 h-8 rounded-full font-title-md flex items-center justify-center shrink-0 ${
+                      currentStep === 2
+                        ? "bg-surface-container-lowest text-primary"
+                        : step2Completed
+                        ? "bg-primary text-on-primary"
+                        : "bg-surface-container-high text-secondary"
+                    }`}
+                  >
+                    {step2Completed && currentStep !== 2 ? (
+                      <span className="material-symbols-outlined text-sm">check</span>
+                    ) : (
+                      "2"
+                    )}
                   </span>
                   <div className="flex flex-col min-w-0">
-                    <span className="font-label-lg text-label-lg font-semibold text-on-surface truncate">
+                    <span
+                      className={`font-label-lg text-label-lg font-semibold truncate ${
+                        currentStep === 2 ? "text-on-primary" : "text-on-surface"
+                      }`}
+                    >
                       Step 2: Compatibility &amp; AI
                     </span>
-                    <span className="font-body-sm text-body-sm text-on-surface-variant truncate">
+                    <span
+                      className={`font-body-sm text-body-sm truncate ${
+                        currentStep === 2 ? "opacity-80 text-on-primary" : "text-on-surface-variant"
+                      }`}
+                    >
                       Brand, E-Nr Models &amp; Diagnostics
                     </span>
                   </div>
@@ -379,6 +621,7 @@ function AddProductStep1Content() {
 
                 <div className="hidden md:block w-8 h-0.5 bg-outline-variant shrink-0" />
 
+                {/* Step 3 Tab */}
                 <button
                   type="button"
                   onClick={() =>
@@ -394,7 +637,7 @@ function AddProductStep1Content() {
                     3
                   </span>
                   <div className="flex flex-col min-w-0">
-                    <span className="font-label-lg text-label-lg font-semibold text-on-surface truncate">
+                    <span className="font-label-lg text-label-lg font-semibold truncate text-on-surface">
                       Step 3: Pricing &amp; Logistics
                     </span>
                     <span className="font-body-sm text-body-sm text-on-surface-variant truncate">
@@ -405,371 +648,813 @@ function AddProductStep1Content() {
               </div>
             </div>
 
-            {/* STEP 1 FORM */}
+            {/* WIZARD FORM */}
             <form
               className="flex flex-col w-full gap-6 items-stretch"
               onSubmit={(e) => {
                 e.preventDefault();
-                void saveDraft(true);
+                if (currentStep === 1) {
+                  void saveDraft({ nextStep: 2 });
+                } else {
+                  void saveDraft({ nextStep: 3 });
+                }
               }}
             >
-              {/* CARD 1: Basic Information */}
-              <section className="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col gap-5 border border-outline-variant/20">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
-                      <span className="material-symbols-outlined text-base">info</span>
+              {/* ================= STEP 1 CONTAINER ================= */}
+              {currentStep === 1 && (
+                <div className="w-full flex flex-col gap-6">
+                  {/* CARD 1: Basic Information */}
+                  <section className="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col gap-5 border border-outline-variant/20">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
+                          <span className="material-symbols-outlined text-base">info</span>
+                        </div>
+                        <div>
+                          <h2 className="font-title-lg text-title-lg text-on-surface">Basic Information</h2>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">
+                            Core item metadata, categorization, and warranty status.
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-label-sm font-label-sm text-primary uppercase bg-primary-fixed px-2 py-0.5 rounded font-semibold">
+                        Step 1 of 3
+                      </span>
                     </div>
-                    <div>
-                      <h2 className="font-title-lg text-title-lg text-on-surface">Basic Information</h2>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant">
-                        Core item metadata, categorization, and warranty status.
-                      </p>
+
+                    {/* Product Title */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="font-label-md text-label-md text-on-surface flex justify-between" htmlFor="prodTitle">
+                        <span>Product Title / Name</span>
+                        <span className={`font-body-sm ${title.length >= 110 ? "text-error" : "text-secondary"}`}>
+                          {title.length} / 120 chars
+                        </span>
+                      </label>
+                      <input
+                        id="prodTitle"
+                        type="text"
+                        maxLength={120}
+                        value={title}
+                        onChange={(e) => {
+                          setTitle(e.target.value);
+                          if (titleError) setTitleError(null);
+                        }}
+                        placeholder="e.g. Bosch Genuine Drain Pump Motor for Serie 4 & 6 Front-Load Washers"
+                        className={`w-full px-4 py-3 bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:bg-surface-container focus:ring-2 shadow-inner ${
+                          titleError ? "ring-2 ring-error" : "focus:ring-primary"
+                        }`}
+                      />
+                      {titleError && <p className="text-body-sm text-error font-medium">{titleError}</p>}
                     </div>
-                  </div>
-                  <span className="text-label-sm font-label-sm text-primary uppercase bg-primary-fixed px-2 py-0.5 rounded font-semibold">
-                    Step 1 of 3
-                  </span>
-                </div>
 
-                {/* Product Title */}
-                <div className="flex flex-col gap-1.5">
-                  <label className="font-label-md text-label-md text-on-surface flex justify-between" htmlFor="prodTitle">
-                    <span>Product Title / Name</span>
-                    <span className={`font-body-sm ${title.length >= 110 ? "text-error" : "text-secondary"}`}>
-                      {title.length} / 120 chars
-                    </span>
-                  </label>
-                  <input
-                    id="prodTitle"
-                    type="text"
-                    maxLength={120}
-                    value={title}
-                    onChange={(e) => {
-                      setTitle(e.target.value);
-                      if (titleError) setTitleError(null);
-                    }}
-                    placeholder="e.g. Bosch Genuine Drain Pump Motor for Serie 4 & 6 Front-Load Washers"
-                    className={`w-full px-4 py-3 bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:bg-surface-container focus:ring-2 shadow-inner ${
-                      titleError ? "ring-2 ring-error" : "focus:ring-primary"
-                    }`}
-                  />
-                  {titleError && <p className="text-body-sm text-error font-medium">{titleError}</p>}
-                </div>
-
-                {/* Product Classification */}
-                <div className="flex flex-col gap-2" role="group" aria-labelledby="classificationLabel">
-                  <span id="classificationLabel" className="font-label-md text-label-md text-on-surface">
-                    Product Classification
-                  </span>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    {(
-                      [
-                        {
-                          value: "replacement",
-                          icon: "build_circle",
-                          title: "Replacement Part",
-                          desc: "OEM or certified modular replacement",
-                        },
-                        {
-                          value: "appliance",
-                          icon: "local_laundry_service",
-                          title: "Brand New Appliance",
-                          desc: "Complete factory assembled unit",
-                        },
-                        {
-                          value: "accessory",
-                          icon: "tune",
-                          title: "Accessory / Tool",
-                          desc: "Descalers, hoses, install kits",
-                        },
-                      ] as const
-                    ).map((opt) => {
-                      const active = listingKind === opt.value;
-                      return (
-                        <label
-                          key={opt.value}
-                          className={`cursor-pointer relative flex flex-col p-3.5 rounded-lg transition-colors shadow-sm border ${
-                            active
-                              ? "bg-primary-fixed text-on-primary-fixed border-primary/30"
-                              : "bg-surface-container-low hover:bg-surface-container border-outline-variant/30"
-                          }`}
-                        >
-                          <input
-                            className="sr-only"
-                            name="productCategory"
-                            type="radio"
-                            value={opt.value}
-                            checked={active}
-                            onChange={() => setListingKind(opt.value)}
-                          />
-                          <div className="flex items-center justify-between mb-1">
-                            <span
-                              className={`material-symbols-outlined text-xl ${
-                                active ? "text-on-primary-fixed" : "text-secondary"
+                    {/* Product Classification */}
+                    <div className="flex flex-col gap-2" role="group" aria-labelledby="classificationLabel">
+                      <span id="classificationLabel" className="font-label-md text-label-md text-on-surface">
+                        Product Classification
+                      </span>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        {(
+                          [
+                            {
+                              value: "replacement",
+                              icon: "build_circle",
+                              title: "Replacement Part",
+                              desc: "OEM or certified modular replacement",
+                            },
+                            {
+                              value: "appliance",
+                              icon: "local_laundry_service",
+                              title: "Brand New Appliance",
+                              desc: "Complete factory assembled unit",
+                            },
+                            {
+                              value: "accessory",
+                              icon: "tune",
+                              title: "Accessory / Tool",
+                              desc: "Descalers, hoses, install kits",
+                            },
+                          ] as const
+                        ).map((opt) => {
+                          const active = listingKind === opt.value;
+                          return (
+                            <label
+                              key={opt.value}
+                              className={`cursor-pointer relative flex flex-col p-3.5 rounded-lg transition-colors shadow-sm border ${
+                                active
+                                  ? "bg-primary-fixed text-on-primary-fixed border-primary/30"
+                                  : "bg-surface-container-low hover:bg-surface-container border-outline-variant/30"
                               }`}
                             >
-                              {opt.icon}
-                            </span>
-                            {active && <span className="material-symbols-outlined text-sm">check_circle</span>}
-                          </div>
-                          <span className="font-label-lg text-label-lg font-semibold">{opt.title}</span>
-                          <span className="font-body-sm text-body-sm opacity-80 mt-0.5">{opt.desc}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Detailed Diagnostic Specifications & Overview */}
-                <div className="flex flex-col gap-1.5">
-                  <label
-                    className="font-label-md text-label-md text-on-surface flex justify-between items-center"
-                    htmlFor="prodDescription"
-                  >
-                    <span>Detailed Diagnostic Specifications &amp; Overview</span>
-                    <span className="text-secondary font-body-sm">Markdown supported</span>
-                  </label>
-                  <div className="flex items-center gap-1 p-2 bg-surface-container rounded-t-lg flex-wrap">
-                    <button
-                      type="button"
-                      title="Bold"
-                      onClick={() => applyMarkdown("**", "**", "bold text")}
-                      className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
-                    >
-                      <span className="material-symbols-outlined text-base">format_bold</span>
-                    </button>
-                    <button
-                      type="button"
-                      title="Italic"
-                      onClick={() => applyMarkdown("*", "*", "italic text")}
-                      className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
-                    >
-                      <span className="material-symbols-outlined text-base">format_italic</span>
-                    </button>
-                    <button
-                      type="button"
-                      title="Underline"
-                      onClick={() => applyMarkdown("<u>", "</u>", "underlined text")}
-                      className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
-                    >
-                      <span className="material-symbols-outlined text-base">format_underlined</span>
-                    </button>
-                    <span className="w-px h-4 bg-outline-variant mx-1" />
-                    <button
-                      type="button"
-                      title="Bullet list"
-                      onClick={() => applyMarkdown("\n- ", "", "Error code or spec item")}
-                      className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
-                    >
-                      <span className="material-symbols-outlined text-base">format_list_bulleted</span>
-                    </button>
-                    <button
-                      type="button"
-                      title="Numbered list"
-                      onClick={() => applyMarkdown("\n1. ", "", "Step description")}
-                      className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
-                    >
-                      <span className="material-symbols-outlined text-base">format_list_numbered</span>
-                    </button>
-                    <button
-                      type="button"
-                      title="Inline code / Part number"
-                      onClick={() => applyMarkdown("`", "`", "PART-SKU")}
-                      className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
-                    >
-                      <span className="material-symbols-outlined text-base">terminal</span>
-                    </button>
-                    <span className="w-px h-4 bg-outline-variant mx-1" />
-                    <button
-                      type="button"
-                      title="Insert link"
-                      onClick={() => applyMarkdown("[", "](https://)", "Manual reference")}
-                      className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
-                    >
-                      <span className="material-symbols-outlined text-base">link</span>
-                    </button>
-                    <button
-                      type="button"
-                      title="Insert diagnostic spec template"
-                      onClick={() =>
-                        applyMarkdown(
-                          "\nDirectly cures:\n- Error E18 / F18: Drain pump timeout\n\nElectrical: ",
-                          "",
-                          "220-240V ~ 50Hz, 30W"
-                        )
-                      }
-                      className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
-                    >
-                      <span className="material-symbols-outlined text-base">schema</span>
-                    </button>
-                  </div>
-                  <textarea
-                    id="prodDescription"
-                    ref={textareaRef}
-                    rows={5}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Detail functional specifications, diagnostic voltage, cured error codes, and repair steps..."
-                    className="w-full p-4 bg-surface-container-low rounded-b-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:bg-surface-container focus:ring-2 focus:ring-primary shadow-inner resize-y"
-                  />
-                </div>
-              </section>
-
-              {/* CARD 2: Media & Schematics */}
-              <section className="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col gap-5 border border-outline-variant/20">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-secondary-container flex items-center justify-center text-on-secondary-fixed">
-                      <span className="material-symbols-outlined text-base">photo_library</span>
+                              <input
+                                className="sr-only"
+                                name="productCategory"
+                                type="radio"
+                                value={opt.value}
+                                checked={active}
+                                onChange={() => setListingKind(opt.value)}
+                              />
+                              <div className="flex items-center justify-between mb-1">
+                                <span
+                                  className={`material-symbols-outlined text-xl ${
+                                    active ? "text-on-primary-fixed" : "text-secondary"
+                                  }`}
+                                >
+                                  {opt.icon}
+                                </span>
+                                {active && <span className="material-symbols-outlined text-sm">check_circle</span>}
+                              </div>
+                              <span className="font-label-lg text-label-lg font-semibold">{opt.title}</span>
+                              <span className="font-body-sm text-body-sm opacity-80 mt-0.5">{opt.desc}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div>
-                      <h2 className="font-title-lg text-title-lg text-on-surface">
-                        High-Res Media &amp; Exploded Schematics
-                      </h2>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant">
-                        Upload minimum 1200x1200px clear studio photos and isometric vector diagrams.
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-label-sm font-label-sm text-secondary font-medium">
-                    {media.length} of 8 uploaded
-                  </span>
-                </div>
 
-                {/* Dropzone */}
-                <div className="flex flex-col">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    multiple
-                    accept="image/*,.svg,video/mp4"
-                    className="hidden"
-                    onChange={(e) => {
-                      handleFiles(e.target.files);
-                      e.target.value = "";
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setIsDragging(true);
-                    }}
-                    onDragLeave={() => setIsDragging(false)}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setIsDragging(false);
-                      handleFiles(e.dataTransfer.files);
-                    }}
-                    className={`w-full flex flex-col items-center justify-center p-8 rounded-xl text-center transition-colors cursor-pointer group border-2 border-dashed ${
-                      isDragging
-                        ? "bg-primary-fixed/40 border-primary"
-                        : "bg-surface-container-low hover:bg-surface-container border-outline-variant/60"
-                    }`}
-                  >
-                    <span className="w-14 h-14 rounded-full bg-surface-container-high group-hover:scale-110 transition-transform flex items-center justify-center text-primary mb-3">
-                      <span className="material-symbols-outlined text-2xl">cloud_upload</span>
-                    </span>
-                    <span className="font-title-md text-title-md text-on-surface mb-1">
-                      Drag and drop technical media here, or{" "}
-                      <span className="text-primary underline font-medium">browse</span>
-                    </span>
-                    <span className="font-body-sm text-body-sm text-on-surface-variant max-w-sm">
-                      Supports WebP, PNG, SVG isometric schematics, and high-bitrate MP4 installation clips up to 25MB.
-                    </span>
-                  </button>
-                </div>
-
-                {/* Uploaded Media Grid */}
-                {media.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                    {media.map((item) => (
-                      <div
-                        key={item.id}
-                        className="relative group rounded-xl overflow-hidden bg-surface-container aspect-square shadow-sm flex flex-col border border-outline-variant/20"
+                    {/* Detailed Diagnostic Specifications & Overview */}
+                    <div className="flex flex-col gap-1.5">
+                      <label
+                        className="font-label-md text-label-md text-on-surface flex justify-between items-center"
+                        htmlFor="prodDescription"
                       >
-                        {item.media_type === "video" ? (
-                          <video src={item.url} className="w-full h-full object-cover" muted />
-                        ) : (
-                          <img
-                            src={item.url}
-                            alt={item.label}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                        )}
-                        <div
-                          className={`absolute top-2 left-2 px-2 py-0.5 rounded font-label-sm text-label-sm shadow ${
-                            item.is_primary
-                              ? "bg-primary text-on-primary"
-                              : "bg-surface-container-highest text-on-surface"
-                          }`}
+                        <span>Detailed Diagnostic Specifications &amp; Overview</span>
+                        <span className="text-secondary font-body-sm">Markdown supported</span>
+                      </label>
+                      <div className="flex items-center gap-1 p-2 bg-surface-container rounded-t-lg flex-wrap">
+                        <button
+                          type="button"
+                          title="Bold"
+                          onClick={() => applyMarkdown("**", "**", "bold text")}
+                          className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
-                          {item.is_primary ? "Primary Photo" : item.label}
+                          <span className="material-symbols-outlined text-base">format_bold</span>
+                        </button>
+                        <button
+                          type="button"
+                          title="Italic"
+                          onClick={() => applyMarkdown("*", "*", "italic text")}
+                          className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
+                        >
+                          <span className="material-symbols-outlined text-base">format_italic</span>
+                        </button>
+                        <button
+                          type="button"
+                          title="Underline"
+                          onClick={() => applyMarkdown("<u>", "</u>", "underlined text")}
+                          className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
+                        >
+                          <span className="material-symbols-outlined text-base">format_underlined</span>
+                        </button>
+                        <span className="w-px h-4 bg-outline-variant mx-1" />
+                        <button
+                          type="button"
+                          title="Bullet list"
+                          onClick={() => applyMarkdown("\n- ", "", "Error code or spec item")}
+                          className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
+                        >
+                          <span className="material-symbols-outlined text-base">format_list_bulleted</span>
+                        </button>
+                        <button
+                          type="button"
+                          title="Numbered list"
+                          onClick={() => applyMarkdown("\n1. ", "", "Step description")}
+                          className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
+                        >
+                          <span className="material-symbols-outlined text-base">format_list_numbered</span>
+                        </button>
+                        <button
+                          type="button"
+                          title="Inline code / Part number"
+                          onClick={() => applyMarkdown("`", "`", "PART-SKU")}
+                          className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
+                        >
+                          <span className="material-symbols-outlined text-base">terminal</span>
+                        </button>
+                        <span className="w-px h-4 bg-outline-variant mx-1" />
+                        <button
+                          type="button"
+                          title="Insert link"
+                          onClick={() => applyMarkdown("[", "](https://)", "Manual reference")}
+                          className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
+                        >
+                          <span className="material-symbols-outlined text-base">link</span>
+                        </button>
+                        <button
+                          type="button"
+                          title="Insert diagnostic spec template"
+                          onClick={() =>
+                            applyMarkdown(
+                              "\nDirectly cures:\n- Error E18 / F18: Drain pump timeout\n\nElectrical: ",
+                              "",
+                              "220-240V ~ 50Hz, 30W"
+                            )
+                          }
+                          className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
+                        >
+                          <span className="material-symbols-outlined text-base">schema</span>
+                        </button>
+                      </div>
+                      <textarea
+                        id="prodDescription"
+                        ref={textareaRef}
+                        rows={5}
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        placeholder="Detail functional specifications, diagnostic voltage, cured error codes, and repair steps..."
+                        className="w-full p-4 bg-surface-container-low rounded-b-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:bg-surface-container focus:ring-2 focus:ring-primary shadow-inner resize-y"
+                      />
+                    </div>
+                  </section>
+
+                  {/* CARD 2: Media & Schematics */}
+                  <section className="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col gap-5 border border-outline-variant/20">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-secondary-container flex items-center justify-center text-on-secondary-fixed">
+                          <span className="material-symbols-outlined text-base">photo_library</span>
                         </div>
-                        <div className="absolute inset-0 bg-inverse-surface/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                          <button
-                            type="button"
-                            title="Preview"
-                            onClick={() => setPreviewItem(item)}
-                            className="p-2 rounded-full bg-surface-container-lowest text-on-surface hover:text-primary shadow"
+                        <div>
+                          <h2 className="font-title-lg text-title-lg text-on-surface">
+                            High-Res Media &amp; Exploded Schematics
+                          </h2>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">
+                            Upload minimum 1200x1200px clear studio photos and isometric vector diagrams.
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-label-sm font-label-sm text-secondary font-medium">
+                        {media.length} of 8 uploaded
+                      </span>
+                    </div>
+
+                    {/* Dropzone */}
+                    <div className="flex flex-col">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        accept="image/*,.svg,video/mp4"
+                        className="hidden"
+                        onChange={(e) => {
+                          handleFiles(e.target.files);
+                          e.target.value = "";
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setIsDragging(true);
+                        }}
+                        onDragLeave={() => setIsDragging(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setIsDragging(false);
+                          handleFiles(e.dataTransfer.files);
+                        }}
+                        className={`w-full flex flex-col items-center justify-center p-8 rounded-xl text-center transition-colors cursor-pointer group border-2 border-dashed ${
+                          isDragging
+                            ? "bg-primary-fixed/40 border-primary"
+                            : "bg-surface-container-low hover:bg-surface-container border-outline-variant/60"
+                        }`}
+                      >
+                        <span className="w-14 h-14 rounded-full bg-surface-container-high group-hover:scale-110 transition-transform flex items-center justify-center text-primary mb-3">
+                          <span className="material-symbols-outlined text-2xl">cloud_upload</span>
+                        </span>
+                        <span className="font-title-md text-title-md text-on-surface mb-1">
+                          Drag and drop technical media here, or{" "}
+                          <span className="text-primary underline font-medium">browse</span>
+                        </span>
+                        <span className="font-body-sm text-body-sm text-on-surface-variant max-w-sm">
+                          Supports WebP, PNG, SVG isometric schematics, and high-bitrate MP4 installation clips up to 25MB.
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* Uploaded Media Grid */}
+                    {media.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                        {media.map((item) => (
+                          <div
+                            key={item.id}
+                            className="relative group rounded-xl overflow-hidden bg-surface-container aspect-square shadow-sm flex flex-col border border-outline-variant/20"
                           >
-                            <span className="material-symbols-outlined text-sm">visibility</span>
-                          </button>
-                          {!item.is_primary && (
-                            <button
-                              type="button"
-                              title="Set as Primary Photo"
-                              onClick={() => setPrimaryMedia(item.id)}
-                              className="p-2 rounded-full bg-surface-container-lowest text-on-surface hover:text-primary shadow"
+                            {item.media_type === "video" ? (
+                              <video src={item.url} className="w-full h-full object-cover" muted />
+                            ) : (
+                              <img
+                                src={item.url}
+                                alt={item.label}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              />
+                            )}
+                            <div
+                              className={`absolute top-2 left-2 px-2 py-0.5 rounded font-label-sm text-label-sm shadow ${
+                                item.is_primary
+                                  ? "bg-primary text-on-primary"
+                                  : "bg-surface-container-highest text-on-surface"
+                              }`}
                             >
-                              <span className="material-symbols-outlined text-sm">star</span>
-                            </button>
-                          )}
+                              {item.is_primary ? "Primary Photo" : item.label}
+                            </div>
+                            <div className="absolute inset-0 bg-inverse-surface/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                              <button
+                                type="button"
+                                title="Preview"
+                                onClick={() => setPreviewItem(item)}
+                                className="p-2 rounded-full bg-surface-container-lowest text-on-surface hover:text-primary shadow"
+                              >
+                                <span className="material-symbols-outlined text-sm">visibility</span>
+                              </button>
+                              {!item.is_primary && (
+                                <button
+                                  type="button"
+                                  title="Set as Primary Photo"
+                                  onClick={() => setPrimaryMedia(item.id)}
+                                  className="p-2 rounded-full bg-surface-container-lowest text-on-surface hover:text-primary shadow"
+                                >
+                                  <span className="material-symbols-outlined text-sm">star</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                title="Delete"
+                                onClick={() => removeMedia(item.id)}
+                                className="p-2 rounded-full bg-surface-container-lowest text-on-surface hover:text-error shadow"
+                              >
+                                <span className="material-symbols-outlined text-sm">delete</span>
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Bottom Controls for Step 1 */}
+                  <div className="p-5 bg-surface-container-lowest rounded-xl shadow-sm flex items-center justify-between border border-outline-variant/30">
+                    <button
+                      type="button"
+                      disabled
+                      className="px-4 py-2.5 rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md opacity-60 cursor-not-allowed flex items-center gap-2"
+                    >
+                      <span className="material-symbols-outlined text-sm">arrow_back</span> Previous Step
+                    </button>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => saveDraft()}
+                        className="px-4 py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-md text-label-md transition-colors disabled:opacity-60"
+                      >
+                        {isSaving ? "Saving..." : "Save Draft"}
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isSaving}
+                        className="px-6 py-2.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-all shadow flex items-center gap-2 disabled:opacity-60"
+                      >
+                        <span>Next: Compatibility &amp; AI</span>
+                        <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ================= STEP 2 CONTAINER ================= */}
+              {currentStep === 2 && (
+                <div className="w-full flex flex-col gap-6">
+                  {/* CARD 1: Target Appliance & Brand Compatibility (ONLY when Replacement Part selected in Step 1) */}
+                  {listingKind === "replacement" && (
+                    <section className="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col gap-5 border border-outline-variant/20">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
+                            <span className="material-symbols-outlined text-base">precision_manufacturing</span>
+                          </div>
+                          <div>
+                            <h2 className="font-title-lg text-title-lg text-on-surface">
+                              Target Appliance &amp; Brand Compatibility
+                            </h2>
+                            <p className="font-body-sm text-body-sm text-on-surface-variant">
+                              Define manufacturer ecosystems, appliance families, and verified factory E-Nr numbers.
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-label-sm font-label-sm text-primary uppercase bg-primary-fixed px-2 py-0.5 rounded font-semibold">
+                          Step 2 of 3
+                        </span>
+                      </div>
+
+                      {/* Brand Selection Pills + Create Brand */}
+                      <div className="flex flex-col gap-2.5">
+                        <label className="font-label-md text-label-md text-on-surface flex items-center justify-between">
+                          <span>Select Brand / Manufacturer Ecosystem</span>
+                          <span className="text-secondary font-body-sm">
+                            {selectedBrands.length} selected
+                          </span>
+                        </label>
+
+                        {availableBrands.length > 0 ? (
+                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                            {availableBrands.map((brand) => {
+                              const isSelected = selectedBrands.includes(brand);
+                              return (
+                                <button
+                                  key={brand}
+                                  type="button"
+                                  onClick={() => toggleBrand(brand)}
+                                  className={`flex items-center justify-center gap-2 p-3 rounded-lg font-label-md text-label-md transition-all ${
+                                    isSelected
+                                      ? "bg-primary text-on-primary font-semibold shadow-sm"
+                                      : "bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant/30"
+                                  }`}
+                                >
+                                  <span
+                                    className={`material-symbols-outlined text-base ${
+                                      isSelected ? "text-on-primary" : "text-secondary"
+                                    }`}
+                                  >
+                                    {isSelected ? "verified" : "check_circle"}
+                                  </span>
+                                  <span className="truncate">{brand}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="font-body-sm text-body-sm text-on-surface-variant bg-surface-container-low px-3.5 py-2.5 rounded-lg border border-outline-variant/30">
+                            No compatibility brands saved yet. Create your first brand below and it will appear here automatically next time.
+                          </p>
+                        )}
+
+                        {/* Inline Add Brand Input */}
+                        <div className="flex items-center gap-2 pt-1">
+                          <div className="flex-1 flex items-center gap-2 bg-surface-container-low px-3 py-2 rounded-lg border border-outline-variant/30 focus-within:ring-2 focus-within:ring-primary">
+                            <span className="material-symbols-outlined text-secondary text-sm">add_business</span>
+                            <input
+                              type="text"
+                              value={newBrandInput}
+                              onChange={(e) => setNewBrandInput(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  void handleAddBrand();
+                                }
+                              }}
+                              placeholder="Create new compatibility brand (e.g. Bosch, Siemens, Neff)"
+                              className="w-full bg-transparent font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none"
+                            />
+                          </div>
                           <button
                             type="button"
-                            title="Delete"
-                            onClick={() => removeMedia(item.id)}
-                            className="p-2 rounded-full bg-surface-container-lowest text-on-surface hover:text-error shadow"
+                            disabled={isAddingBrand || !newBrandInput.trim()}
+                            onClick={handleAddBrand}
+                            className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-colors flex items-center gap-1.5 disabled:opacity-50 shadow-sm shrink-0"
                           >
-                            <span className="material-symbols-outlined text-sm">delete</span>
+                            <span className="material-symbols-outlined text-sm">add</span>
+                            <span>{isAddingBrand ? "Adding..." : "Add Brand"}</span>
                           </button>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </section>
 
-              {/* Bottom Controls for Step 1 */}
-              <div className="p-5 bg-surface-container-lowest rounded-xl shadow-sm flex items-center justify-between border border-outline-variant/30">
-                <button
-                  type="button"
-                  disabled
-                  className="px-4 py-2.5 rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md opacity-60 cursor-not-allowed flex items-center gap-2"
-                >
-                  <span className="material-symbols-outlined text-sm">arrow_back</span> Previous Step
-                </button>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    disabled={isSaving}
-                    onClick={() => saveDraft(false)}
-                    className="px-4 py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-md text-label-md transition-colors disabled:opacity-60"
-                  >
-                    {isSaving ? "Saving..." : "Save Draft"}
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSaving}
-                    className="px-6 py-2.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-all shadow flex items-center gap-2 disabled:opacity-60"
-                  >
-                    <span>Next: Compatibility &amp; AI</span>
-                    <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                  </button>
+                      {/* Device Category & Model Series Dropdowns */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="flex flex-col gap-1.5">
+                          <label className="font-label-md text-label-md text-on-surface" htmlFor="deviceCategory">
+                            Device Category
+                          </label>
+                          <div className="relative">
+                            <select
+                              id="deviceCategory"
+                              value={deviceCategory}
+                              onChange={(e) => setDeviceCategory(e.target.value)}
+                              className="w-full px-4 py-3 bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface appearance-none focus:outline-none focus:bg-surface-container focus:ring-2 focus:ring-primary shadow-inner"
+                            >
+                              {DEVICE_CATEGORIES.map((cat) => (
+                                <option key={cat} value={cat}>
+                                  {cat}
+                                </option>
+                              ))}
+                            </select>
+                            <span className="material-symbols-outlined absolute right-3 top-3.5 text-secondary pointer-events-none text-base">
+                              expand_more
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                          <label className="font-label-md text-label-md text-on-surface" htmlFor="modelSeries">
+                            Model Series &amp; Sub-series
+                          </label>
+                          <div className="relative">
+                            <select
+                              id="modelSeries"
+                              value={modelSeries}
+                              onChange={(e) => setModelSeries(e.target.value)}
+                              className="w-full px-4 py-3 bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface appearance-none focus:outline-none focus:bg-surface-container focus:ring-2 focus:ring-primary shadow-inner"
+                            >
+                              {MODEL_SERIES_OPTIONS.map((series) => (
+                                <option key={series} value={series}>
+                                  {series}
+                                </option>
+                              ))}
+                            </select>
+                            <span className="material-symbols-outlined absolute right-3 top-3.5 text-secondary pointer-events-none text-base">
+                              expand_more
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Verified E-Nr / Model Numbers */}
+                      <div className="flex flex-col gap-2">
+                        <label className="font-label-md text-label-md text-on-surface flex justify-between items-center">
+                          <span>Model Numbers (Exact Factory Fit)</span>
+                          <span className="text-secondary font-body-sm">{compatibleModels.length} model(s)</span>
+                        </label>
+                        <div className="p-3 bg-surface-container-low rounded-lg shadow-inner border border-outline-variant/30 flex flex-wrap items-center gap-2">
+                          {compatibleModels.map((model) => (
+                            <span
+                              key={model}
+                              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-highest text-on-surface font-body-sm text-body-sm font-semibold shadow-sm"
+                            >
+                              <span className="material-symbols-outlined text-xs text-primary">verified</span>
+                              <span>{model}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveModel(model)}
+                                className="hover:text-error transition-colors ml-0.5"
+                              >
+                                <span className="material-symbols-outlined text-sm">close</span>
+                              </button>
+                            </span>
+                          ))}
+                          <div className="flex-1 min-w-[220px] flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-lg border border-outline-variant/30">
+                            <span className="material-symbols-outlined text-secondary text-sm">search</span>
+                            <input
+                              type="text"
+                              value={newModelInput}
+                              onChange={(e) => setNewModelInput(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  handleAddModel();
+                                }
+                              }}
+                              placeholder="Add E-Nr + (e.g. WAU28T64GB/03)"
+                              className="w-full bg-transparent font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none uppercase tracking-wider"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleAddModel}
+                              className="px-2.5 py-0.5 bg-primary text-on-primary text-label-sm font-label-sm rounded hover:bg-primary-container font-semibold transition-colors"
+                            >
+                              Add
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+                  )}
+
+                  {/* CARD 2: Compatible Error Codes & Faults (ALWAYS shown unless Accessory / Tool is chosen) */}
+                  {listingKind !== "accessory" && (
+                    <section className="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col gap-5 border border-outline-variant/20">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+                            <span className="material-symbols-outlined text-base">error</span>
+                          </div>
+                          <div>
+                            <h2 className="font-title-lg text-title-lg text-on-surface">
+                              Compatible Error Codes &amp; Faults
+                            </h2>
+                            <p className="font-body-sm text-body-sm text-on-surface-variant">
+                              {listingKind === "replacement"
+                                ? "Specify the error codes this part resolves and a brief description."
+                                : "Specify diagnostic error codes supported or documented for this appliance."}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm font-semibold">
+                          {errorCodes.length} {errorCodes.length === 1 ? "Code" : "Codes"} Linked
+                        </span>
+                      </div>
+
+                      {errorCodes.length > 0 && (
+                        <div className="flex flex-col gap-2.5">
+                          {errorCodes.map((item, idx) => (
+                            <div
+                              key={`${item.code}-${idx}`}
+                              className="flex items-center justify-between p-3.5 rounded-lg bg-surface-container-low border border-outline-variant/30 gap-4"
+                            >
+                              <div className="flex items-center gap-3 min-w-0 flex-1">
+                                <span
+                                  className={`px-2.5 py-1 rounded font-label-md text-label-md font-bold shrink-0 ${
+                                    idx === 0
+                                      ? "bg-error-container text-on-error-container"
+                                      : "bg-secondary-container text-on-secondary-container"
+                                  }`}
+                                >
+                                  {item.code}
+                                </span>
+                                <p className="font-body-md text-body-md text-on-surface truncate">
+                                  {item.description}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                title="Remove error code"
+                                onClick={() => handleRemoveErrorCode(idx)}
+                                className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-error transition-colors shrink-0"
+                              >
+                                <span className="material-symbols-outlined text-base">delete</span>
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="p-3.5 rounded-lg bg-surface-container-low/60 border border-dashed border-outline-variant/60 flex flex-col md:flex-row items-stretch md:items-center gap-3">
+                        <div className="w-full md:w-40 shrink-0">
+                          <input
+                            type="text"
+                            value={newErrorCode}
+                            onChange={(e) => setNewErrorCode(e.target.value)}
+                            placeholder="Code (e.g. E23)"
+                            className="w-full px-3 py-2 bg-surface-container-lowest rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary border border-outline-variant/30 uppercase font-semibold"
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <input
+                            type="text"
+                            value={newErrorDesc}
+                            onChange={(e) => setNewErrorDesc(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                handleAddErrorCode();
+                              }
+                            }}
+                            placeholder="Description (e.g. Aquastop base tray leak detection)"
+                            className="w-full px-3 py-2 bg-surface-container-lowest rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary border border-outline-variant/30"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleAddErrorCode}
+                          className="px-4 py-2 bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md rounded-lg transition-colors flex items-center justify-center gap-1.5 font-semibold shrink-0 shadow-sm"
+                        >
+                          <span className="material-symbols-outlined text-sm">add</span>
+                          <span>Add Code</span>
+                        </button>
+                      </div>
+                    </section>
+                  )}
+
+                  {/* CARD 3: Installation & Repair Manual (PDF) */}
+                  <section className="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col gap-5 border border-outline-variant/20">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
+                          <span className="material-symbols-outlined text-base">picture_as_pdf</span>
+                        </div>
+                        <div>
+                          <h2 className="font-title-lg text-title-lg text-on-surface">
+                            Installation &amp; Repair Manual (PDF)
+                          </h2>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">
+                            Upload official OEM repair manual, technical service bulletins, or installation schematics (PDF format).
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col">
+                      <input
+                        ref={pdfInputRef}
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        className="hidden"
+                        onChange={(e) => {
+                          handlePdfFiles(e.target.files);
+                          e.target.value = "";
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => pdfInputRef.current?.click()}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setIsDraggingPdf(true);
+                        }}
+                        onDragLeave={() => setIsDraggingPdf(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setIsDraggingPdf(false);
+                          handlePdfFiles(e.dataTransfer.files);
+                        }}
+                        className={`w-full flex flex-col items-center justify-center p-8 rounded-xl text-center transition-colors cursor-pointer group border-2 border-dashed ${
+                          isDraggingPdf
+                            ? "bg-primary-fixed/40 border-primary"
+                            : "bg-surface-container-low hover:bg-surface-container border-outline-variant/60"
+                        }`}
+                      >
+                        <span className="w-14 h-14 rounded-full bg-surface-container-high group-hover:scale-110 transition-transform flex items-center justify-center text-primary mb-3">
+                          <span className="material-symbols-outlined text-2xl">upload_file</span>
+                        </span>
+                        <span className="font-title-md text-title-md text-on-surface mb-1">
+                          Drag and drop your PDF manual here, or{" "}
+                          <span className="text-primary underline font-medium">browse files</span>
+                        </span>
+                        <span className="font-body-sm text-body-sm text-on-surface-variant max-w-sm">
+                          PDF up to 25MB • Schematics, service bulletins, or customer repair guides
+                        </span>
+                      </button>
+                    </div>
+
+                    {manualPdf && (
+                      <div className="flex flex-col gap-2">
+                        <span className="font-label-md text-label-md text-on-surface">Attached Documentation</span>
+                        <div className="p-3.5 bg-surface-container-low rounded-lg border border-outline-variant/30 flex items-center justify-between hover:bg-surface-container transition-colors group">
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <div className="w-12 h-12 rounded-lg bg-error-container text-on-error-container flex items-center justify-center shrink-0">
+                              <span className="material-symbols-outlined text-2xl">picture_as_pdf</span>
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="font-label-md text-label-md text-on-surface font-semibold truncate">
+                                  {manualPdf.name}
+                                </span>
+                                <span className="px-1.5 py-0.5 rounded text-[10px] bg-secondary-container text-on-secondary-fixed font-bold uppercase shrink-0">
+                                  Uploaded
+                                </span>
+                              </div>
+                              <span className="font-body-sm text-body-sm text-on-surface-variant truncate">
+                                {manualPdf.size_label}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 pl-3 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewPdfOpen(true)}
+                              className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-sm hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-1.5"
+                            >
+                              <span className="material-symbols-outlined text-sm">visibility</span>
+                              <span>Preview PDF</span>
+                            </button>
+                            <button
+                              type="button"
+                              title="Remove file"
+                              onClick={() => setManualPdf(null)}
+                              className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-error transition-colors"
+                            >
+                              <span className="material-symbols-outlined text-base">delete</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Bottom Controls for Step 2 */}
+                  <div className="p-5 bg-surface-container-lowest rounded-xl shadow-sm flex items-center justify-between border border-outline-variant/30">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentStep(1);
+                        window.scrollTo({ top: 100, behavior: "smooth" });
+                      }}
+                      className="px-4 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-colors flex items-center gap-2 font-medium"
+                    >
+                      <span className="material-symbols-outlined text-sm">arrow_back</span>
+                      <span>Previous: Basics &amp; Media</span>
+                    </button>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => saveDraft()}
+                        className="px-4 py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-md text-label-md transition-colors disabled:opacity-60"
+                      >
+                        {isSaving ? "Saving..." : "Save Draft"}
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isSaving}
+                        className="px-6 py-2.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-all shadow-md hover:shadow-lg flex items-center gap-2 disabled:opacity-60"
+                      >
+                        <span>Next: Pricing &amp; Logistics</span>
+                        <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              )}
             </form>
           </div>
         </main>
@@ -808,6 +1493,35 @@ function AddProductStep1Content() {
         </div>
       )}
 
+      {/* PDF Preview Modal */}
+      {previewPdfOpen && manualPdf && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+          <button
+            type="button"
+            aria-label="Close PDF preview"
+            onClick={() => setPreviewPdfOpen(false)}
+            className="absolute inset-0 bg-on-surface/70 backdrop-blur-sm"
+          />
+          <div className="relative bg-surface-container-lowest rounded-2xl max-w-4xl w-full h-[85vh] p-4 shadow-2xl flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <span className="font-title-md text-title-md text-on-surface truncate">{manualPdf.name}</span>
+              <button
+                type="button"
+                onClick={() => setPreviewPdfOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+            <iframe
+              src={manualPdf.url}
+              title={manualPdf.name}
+              className="w-full flex-1 rounded-xl border border-outline-variant/30 bg-surface-container"
+            />
+          </div>
+        </div>
+      )}
+
       {/* Toast Notification */}
       {toast && (
         <div className="fixed bottom-6 right-8 bg-inverse-surface text-inverse-on-surface px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3 z-50">
@@ -835,7 +1549,7 @@ function AddProductStep1Content() {
 export default function AddProductPage() {
   return (
     <Suspense fallback={<SellerLoadingScreen message="Loading Add Product Studio..." />}>
-      <AddProductStep1Content />
+      <AddProductWizardContent />
     </Suspense>
   );
 }
