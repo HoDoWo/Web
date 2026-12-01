@@ -673,7 +673,7 @@ export default function SellerDashboardPage() {
                     <span className="material-symbols-outlined text-secondary text-base">reviews</span>
                     <span className="font-label-sm text-label-sm text-on-surface-variant">
                       {kpis.review_count > 0
-                        ? `${kpis.review_count.toLocaleString()} verified buyer reviews`
+                        ? `${kpis.review_count.toLocaleString()} verified buyer ${kpis.review_count === 1 ? "review" : "reviews"}`
                         : "No buyer reviews yet"}
                     </span>
                     <span className="font-label-sm text-label-sm text-primary ml-auto font-semibold">
