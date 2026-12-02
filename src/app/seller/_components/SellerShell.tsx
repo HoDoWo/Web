@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandMark } from "../../_components/BrandMark";
 
 export type SellerCompany = {
   id: string;
@@ -62,9 +63,7 @@ export function SellerSidebar({
       <div className="flex flex-col">
         {/* Brand Header */}
         <div className="h-16 px-6 flex items-center gap-3 bg-surface-container-low">
-          <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary text-on-primary font-headline-md text-headline-md">
-            H
-          </span>
+          <BrandMark className="h-8 w-8" />
           <div className="flex flex-col">
             <span className="font-title-md text-title-md text-primary tracking-tight">Howdowo</span>
             <span className="font-label-sm text-label-sm text-secondary tracking-wider uppercase">
