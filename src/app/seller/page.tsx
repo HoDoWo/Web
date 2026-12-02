@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { BrandMark } from "../_components/BrandMark";
 
 type Company = {
   id: string;
@@ -210,9 +211,7 @@ export default function SellerPortalPage() {
         <div className="h-16 max-w-7xl mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop flex items-center justify-between">
           <div className="flex items-center gap-space-md">
             <Link href="/" className="flex items-center gap-space-sm group">
-              <div className="w-9 h-9 rounded-lg bg-primary-container flex items-center justify-center text-on-primary font-headline-md text-headline-md shadow-sm group-hover:bg-primary transition-colors">
-                H
-              </div>
+              <BrandMark className="h-9 w-9" />
               <div className="flex flex-col">
                 <span className="font-title-md text-title-md tracking-tight text-on-surface leading-none">
                   Howdowo

@@ -1,10 +1,10 @@
 import Image, { type StaticImageData } from "next/image";
+import { BrandMark } from "./_components/BrandMark";
 import arScreenshot from "../../img/ar.png";
 import arControlsScreenshot from "../../img/ar2.png";
 import chatScreenshot from "../../img/chat.png";
 import diagnosisScreenshot from "../../img/diagnosis.png";
 import homeScreenshot from "../../img/home.png";
-import logo from "../../img/logo.png";
 import marketScreenshot from "../../img/market.png";
 import partScreenshot from "../../img/part.png";
 import profileScreenshot from "../../img/profile.png";
@@ -323,16 +323,6 @@ function AppScreenshot({
       alt={alt}
       sizes="(max-width: 640px) 80vw, (max-width: 1024px) 40vw, 220px"
       className={`block ${className}`}
-    />
-  );
-}
-
-function BrandMark({ className = "" }: { className?: string }) {
-  return (
-    <Image
-      src={logo}
-      alt=""
-      className={`block shrink-0 object-contain ${className}`}
     />
   );
 }
