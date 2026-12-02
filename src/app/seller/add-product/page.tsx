@@ -3,29 +3,13 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-
-type Company = {
-  id: string;
-  legal_name: string;
-  short_name?: string;
-  display_hub?: string;
-  classification: string;
-  classification_label: string;
-  vat_id: string;
-  phone: string;
-  warehouse_location: string;
-  partner_tier: number;
-  verified: boolean;
-};
-
-type SellerPerson = {
-  id: string;
-  company_id: string;
-  full_name: string;
-  email: string;
-  phone: string;
-  role: string;
-};
+import {
+  SellerLoadingScreen,
+  SellerSidebar,
+  SellerTopBar,
+  type SellerCompany as Company,
+  type SellerPerson,
+} from "../_components/SellerShell";
 
 type ListingKind = "replacement" | "appliance" | "accessory";
 
@@ -80,8 +64,8 @@ function AddProductWizardContent() {
   // Header search
   const [headerSearch, setHeaderSearch] = useState("");
 
-  // Wizard step state (Step 1 & Step 2 implemented)
-  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  // Wizard step state (Steps 1, 2, and 3)
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
   const [step1Completed, setStep1Completed] = useState(false);
   const [step2Completed, setStep2Completed] = useState(false);
 
@@ -108,9 +92,23 @@ function AddProductWizardContent() {
   const [manualPdf, setManualPdf] = useState<ManualPdfItem | null>(null);
   const [isDraggingPdf, setIsDraggingPdf] = useState(false);
 
+  // Step 3 state
+  const [price, setPrice] = useState("");
+  const [currency, setCurrency] = useState<"USD" | "EUR">("USD");
+  const [sku, setSku] = useState("");
+  const [gtin, setGtin] = useState("");
+  const [stock, setStock] = useState("");
+  const [lowStockThreshold, setLowStockThreshold] = useState("15");
+  const [warehouseBin, setWarehouseBin] = useState("");
+  const [fulfillmentChannel, setFulfillmentChannel] = useState<"hodowo_direct" | "self_ship">("hodowo_direct");
+  const [weightKg, setWeightKg] = useState("0.45");
+  const [dimensionsCm, setDimensionsCm] = useState("18 × 14 × 12 cm");
+
   // UI state
   const [titleError, setTitleError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [publishSuccess, setPublishSuccess] = useState(false);
   const [previewItem, setPreviewItem] = useState<MediaItem | null>(null);
   const [previewPdfOpen, setPreviewPdfOpen] = useState(false);
   const [toast, setToast] = useState<{ title: string; subtitle: string; type: "success" | "error" | "info" } | null>(null);
@@ -169,6 +167,20 @@ function AddProductWizardContent() {
               if (Array.isArray(p.compatible_models)) setCompatibleModels(p.compatible_models);
               if (Array.isArray(p.error_codes)) setErrorCodes(p.error_codes);
               if (p.manual_pdf) setManualPdf(p.manual_pdf);
+              if (p.price && Number(p.price) > 0) setPrice(String(p.price));
+              if (p.currency === "USD" || p.currency === "EUR") setCurrency(p.currency);
+              if (p.sku && !String(p.sku).startsWith("DRAFT-")) setSku(p.sku);
+              if (p.gtin) setGtin(p.gtin);
+              if (p.stock !== undefined && p.stock !== null && (p.status !== "Draft" || Number(p.stock) > 0)) {
+                setStock(String(p.stock));
+              }
+              if (p.low_stock_threshold !== undefined) setLowStockThreshold(String(p.low_stock_threshold));
+              if (p.warehouse_bin) setWarehouseBin(p.warehouse_bin);
+              if (p.fulfillment_channel === "hodowo_direct" || p.fulfillment_channel === "self_ship") {
+                setFulfillmentChannel(p.fulfillment_channel);
+              }
+              if (p.weight_kg) setWeightKg(String(p.weight_kg));
+              if (p.dimensions_cm) setDimensionsCm(p.dimensions_cm);
               if (p.step_completed >= 1) setStep1Completed(true);
               if (p.step_completed >= 2) setStep2Completed(true);
             }
@@ -370,7 +382,7 @@ function AddProductWizardContent() {
     setTitleError(null);
     setIsSaving(true);
 
-    const stepCompletedToSave = currentStep === 2 || options?.nextStep === 3 ? 2 : 1;
+    const stepCompletedToSave = currentStep === 3 ? 3 : currentStep === 2 || options?.nextStep === 3 ? 2 : 1;
 
     try {
       const payload: Record<string, unknown> = {
@@ -388,6 +400,16 @@ function AddProductWizardContent() {
         error_codes: listingKind !== "accessory" ? errorCodes : [],
         manual_pdf: manualPdf,
         clear_manual_pdf: manualPdf === null,
+        price: price !== "" ? Number(price) : undefined,
+        currency,
+        sku: sku.trim() || undefined,
+        gtin: gtin.trim() || undefined,
+        stock: stock !== "" ? Number(stock) : undefined,
+        low_stock_threshold: Number(lowStockThreshold) || 15,
+        warehouse_bin: warehouseBin.trim() || undefined,
+        fulfillment_channel: fulfillmentChannel,
+        weight_kg: weightKg !== "" ? Number(weightKg) : undefined,
+        dimensions_cm: dimensionsCm.trim() || undefined,
       };
 
       const res = await fetch("/api/sellers/products/draft", {
@@ -418,11 +440,12 @@ function AddProductWizardContent() {
           showToast("Step 1 Saved", "Configure compatibility, error codes, and manuals in Step 2.", "success");
         }
       } else if (options?.nextStep === 3) {
-        showToast(
-          "Step 2 Saved to Drafts",
-          "Compatibility & AI telemetry persisted. Step 3 (Pricing & Logistics) is coming next.",
-          "success"
-        );
+        setStep2Completed(true);
+        setCurrentStep(3);
+        window.scrollTo({ top: 100, behavior: "smooth" });
+        if (!options.silentSuccess) {
+          showToast("Step 2 Saved", "Set pricing, stock, and fulfillment SLA in Step 3.", "success");
+        }
       } else if (!options?.silentSuccess) {
         showToast("Draft Saved Successfully", `Draft #${savedId} saved to your company inventory.`, "success");
       }
@@ -435,177 +458,114 @@ function AddProductWizardContent() {
     }
   };
 
+  // Publish Product (Step 3 Final Action)
+  const handlePublish = async () => {
+    if (!company) return;
+    const trimmedTitle = title.trim();
+    if (trimmedTitle.length < 3) {
+      setTitleError("Please enter a product title (at least 3 characters).");
+      setCurrentStep(1);
+      showToast("Title required", "Enter a product title in Step 1 before publishing.", "error");
+      return;
+    }
+    const priceNum = Number(price);
+    if (!price || Number.isNaN(priceNum) || priceNum <= 0) {
+      setCurrentStep(3);
+      showToast("Valid Price Required", "Enter a List Price / MSRP greater than 0 in Step 3.", "error");
+      return;
+    }
+    const skuClean = sku.trim();
+    if (skuClean.length < 2) {
+      setCurrentStep(3);
+      showToast("Merchant SKU Required", "Enter a Merchant SKU (at least 2 characters) in Step 3.", "error");
+      return;
+    }
+    const stockNum = stock === "" ? 0 : Number(stock);
+    if (Number.isNaN(stockNum) || stockNum < 0) {
+      setCurrentStep(3);
+      showToast("Valid Stock Required", "Available stock cannot be negative.", "error");
+      return;
+    }
+
+    setIsPublishing(true);
+    try {
+      const res = await fetch("/api/sellers/products/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          company_id: company.id,
+          draft_id: draftId,
+          title: trimmedTitle,
+          listing_kind: listingKind,
+          description: description.trim(),
+          media,
+          step_completed: 3,
+          selected_brands: listingKind === "replacement" ? selectedBrands : [],
+          device_category: listingKind === "replacement" ? deviceCategory : "",
+          model_series: listingKind === "replacement" ? modelSeries : "",
+          compatible_models: listingKind === "replacement" ? compatibleModels : [],
+          error_codes: listingKind !== "accessory" ? errorCodes : [],
+          manual_pdf: manualPdf,
+          clear_manual_pdf: manualPdf === null,
+          price: priceNum,
+          currency,
+          sku: skuClean,
+          gtin: gtin.trim() || undefined,
+          stock: stockNum,
+          low_stock_threshold: Number(lowStockThreshold) || 15,
+          warehouse_bin: warehouseBin.trim() || undefined,
+          fulfillment_channel: fulfillmentChannel,
+          weight_kg: weightKg !== "" ? Number(weightKg) : undefined,
+          dimensions_cm: dimensionsCm.trim() || undefined,
+          publish: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast("Publish failed", data.detail || "Could not publish product.", "error");
+        return;
+      }
+      setPublishSuccess(true);
+      showToast("Live on Howdowo!", `${trimmedTitle} (${skuClean}) published to your catalog.`, "success");
+      setTimeout(() => {
+        router.push("/seller/dashboard?view=inventory");
+      }, 1100);
+    } catch {
+      showToast("Network Error", "Could not reach backend server.", "error");
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
   if (!isReady || !seller || !company) {
-    return (
-      <div className="min-h-screen bg-surface flex items-center justify-center">
-        <div className="flex items-center gap-3 text-primary font-title-md">
-          <span className="material-symbols-outlined animate-spin">progress_activity</span>
-          Loading Seller Studio...
-        </div>
-      </div>
-    );
+    return <SellerLoadingScreen message="Loading Seller Studio..." />;
   }
 
   return (
     <div className="bg-surface font-body-md text-on-surface min-h-screen">
-      {/* Left Fixed Sidebar */}
-      <aside className="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between">
-        <div className="flex flex-col">
-          {/* Brand Header */}
-          <div className="h-16 px-6 flex items-center gap-3 bg-surface-container-low">
-            <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary text-on-primary font-headline-md text-headline-md">
-              H
-            </span>
-            <div className="flex flex-col">
-              <span className="font-title-md text-title-md text-primary tracking-tight">Howdowo</span>
-              <span className="font-label-sm text-label-sm text-secondary tracking-wider uppercase">
-                Seller Central
-              </span>
-            </div>
-          </div>
-
-          {/* Partner Tier Card */}
-          <div className="px-4 py-4">
-            <div className="px-3 py-2 rounded-lg bg-secondary-container flex items-center justify-between">
-              <div className="flex items-center gap-2 overflow-hidden">
-                <span className="material-symbols-outlined text-secondary text-sm">verified</span>
-                <div className="truncate">
-                  <p className="font-label-md text-label-md text-on-secondary-fixed truncate">
-                    {company.short_name || company.legal_name}
-                  </p>
-                  <span className="font-label-sm text-label-sm text-on-secondary-container">
-                    Tier {company.partner_tier} Supplier
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Navigation */}
-          <nav className="flex flex-col gap-1 px-3 mt-2">
-            <Link
-              href="/seller/dashboard?view=overview"
-              className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-            >
-              <span className="material-symbols-outlined text-xl">dashboard</span>
-              Overview
-            </Link>
-            <Link
-              href="/seller/dashboard?view=inventory"
-              className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-            >
-              <span className="material-symbols-outlined text-xl">inventory_2</span>
-              Inventory Products
-            </Link>
-            <span
-              aria-current="page"
-              className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg shadow-[0_1px_3px_0_rgba(15,23,42,0.06)]"
-            >
-              <span className="material-symbols-outlined text-xl">add_circle</span>
-              Add Product
-            </span>
-            <Link
-              href="/seller/dashboard?view=orders"
-              className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-            >
-              <span className="material-symbols-outlined text-xl">receipt_long</span>
-              Orders
-            </Link>
-            <Link
-              href="/seller/dashboard?view=analytics"
-              className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-            >
-              <span className="material-symbols-outlined text-xl">monitoring</span>
-              Analytics
-            </Link>
-          </nav>
-        </div>
-
-        {/* Bottom Store Link + Company / Seller Card */}
-        <div className="p-4 flex flex-col gap-3 bg-surface-container-low">
-          <Link
-            href="/"
-            className="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-colors"
-          >
-            <span className="material-symbols-outlined text-sm">storefront</span>
-            Back to Store
-          </Link>
-          <div className="flex items-center justify-between gap-2 px-2 pt-2">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-md shrink-0">
-                {company.legal_name.charAt(0)}
-              </div>
-              <div className="flex flex-col truncate">
-                <span className="font-label-md text-label-md text-on-surface truncate">
-                  {company.display_hub || company.legal_name}
-                </span>
-                <span className="font-body-sm text-body-sm text-on-surface-variant truncate">
-                  seller-id: #{seller.id}
-                </span>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              title="Sign Out"
-              className="p-1.5 rounded-lg text-secondary hover:text-error hover:bg-error-container/50 transition-colors shrink-0"
-            >
-              <span className="material-symbols-outlined text-lg">logout</span>
-            </button>
-          </div>
-        </div>
-      </aside>
+      <SellerSidebar
+        company={company}
+        seller={seller}
+        activeView="add-product"
+        showBackToStore
+        onSignOut={handleSignOut}
+      />
 
       {/* Main Content Wrapper */}
       <div className="pl-64">
-        {/* Top Fixed Header */}
-        <header className="fixed top-0 left-64 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-8">
-          <form
-            className="flex items-center w-96"
-            onSubmit={(e) => {
-              e.preventDefault();
-              router.push(`/seller/dashboard?view=inventory&q=${encodeURIComponent(headerSearch)}`);
-            }}
-          >
-            <div className="relative w-full flex items-center">
-              <span className="material-symbols-outlined absolute left-3 text-secondary text-lg">search</span>
-              <input
-                className="w-full pl-10 pr-4 py-2 bg-surface-container rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary"
-                placeholder="Search SKUs, order tokens, serials..."
-                type="text"
-                value={headerSearch}
-                onChange={(e) => setHeaderSearch(e.target.value)}
-              />
-            </div>
-          </form>
-
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => showToast("Telemetry Online", "All warehouse and catalog sync nodes are healthy.", "info")}
-              className="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
-            >
-              <span className="material-symbols-outlined text-xl">notifications</span>
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error" />
-            </button>
-            <button
-              type="button"
-              onClick={() => router.push("/seller/dashboard?view=inventory")}
-              className="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
-            >
-              <span className="material-symbols-outlined text-xl">tune</span>
-            </button>
-            <div className="flex items-center gap-3 pl-3">
-              <div className="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-label-md">
-                {seller.full_name.charAt(0)}
-              </div>
-              <div className="hidden sm:flex flex-col text-left">
-                <span className="font-label-md text-label-md text-on-surface">{seller.full_name}</span>
-                <span className="font-label-sm text-label-sm text-on-surface-variant">{seller.role}</span>
-              </div>
-            </div>
-          </div>
-        </header>
+        <SellerTopBar
+          seller={seller}
+          searchValue={headerSearch}
+          onSearchChange={setHeaderSearch}
+          onSearchSubmit={() =>
+            router.push(`/seller/dashboard?view=inventory&q=${encodeURIComponent(headerSearch)}`)
+          }
+          onNotificationsClick={() =>
+            showToast("Telemetry Online", "All warehouse and catalog sync nodes are healthy.", "info")
+          }
+          onQuickActionClick={() => router.push("/seller/dashboard?view=inventory")}
+          avatarClassName="bg-primary-fixed text-on-primary-fixed"
+        />
 
         {/* Main Body */}
         <main className="w-full pt-16 bg-surface min-h-screen px-8 py-8">
@@ -659,18 +619,14 @@ function AddProductWizardContent() {
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    showToast(
-                      "Complete All 3 Steps First",
-                      "Complete Step 1, Step 2, and Step 3 (Pricing & Logistics) before publishing.",
-                      "info"
-                    )
-                  }
-                  className="px-5 py-2.5 rounded-lg bg-primary/50 text-on-primary font-label-lg text-label-lg transition-all flex items-center gap-2 cursor-not-allowed"
-                  title="Complete Steps 1, 2, and 3 to publish"
+                  disabled={isPublishing || publishSuccess}
+                  onClick={() => void handlePublish()}
+                  className="px-5 py-2.5 rounded-lg bg-primary-container hover:opacity-95 text-on-primary font-label-lg text-label-lg transition-all shadow-sm flex items-center gap-2 disabled:opacity-60"
                 >
-                  <span className="material-symbols-outlined text-sm">rocket_launch</span>
-                  Publish Product
+                  <span className={`material-symbols-outlined text-lg ${isPublishing ? "animate-spin" : ""}`}>
+                    {publishSuccess ? "check_circle" : isPublishing ? "refresh" : "rocket_launch"}
+                  </span>
+                  {publishSuccess ? "Live on Howdowo!" : isPublishing ? "Publishing..." : "Publish Product"}
                 </button>
               </div>
             </div>
@@ -733,7 +689,7 @@ function AddProductWizardContent() {
                   type="button"
                   onClick={() => {
                     if (currentStep === 1) {
-                      saveDraft({ nextStep: 2, silentSuccess: true });
+                      void saveDraft({ nextStep: 2, silentSuccess: true });
                     } else {
                       setCurrentStep(2);
                     }
@@ -782,23 +738,39 @@ function AddProductWizardContent() {
                 {/* Step 3 Tab */}
                 <button
                   type="button"
-                  onClick={() =>
-                    showToast(
-                      "Step 3: Pricing & Logistics",
-                      "Complete Steps 1 & 2 first to configure MSRP, stock, barcodes & SLA.",
-                      "info"
-                    )
-                  }
-                  className="flex-1 flex items-center gap-3 p-3 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface text-left transition-all"
+                  onClick={() => {
+                    if (currentStep !== 3) {
+                      void saveDraft({ nextStep: 3, silentSuccess: true });
+                    }
+                  }}
+                  className={`flex-1 flex items-center gap-3 p-3 rounded-lg text-left transition-all ${
+                    currentStep === 3
+                      ? "bg-primary-container text-on-primary shadow-sm"
+                      : "bg-surface-container-low hover:bg-surface-container text-on-surface"
+                  }`}
                 >
-                  <span className="w-8 h-8 rounded-full bg-surface-container-high text-secondary font-title-md flex items-center justify-center shrink-0">
+                  <span
+                    className={`w-8 h-8 rounded-full font-title-md flex items-center justify-center shrink-0 ${
+                      currentStep === 3
+                        ? "bg-on-primary text-primary-container font-bold"
+                        : "bg-surface-container-high text-secondary"
+                    }`}
+                  >
                     3
                   </span>
                   <div className="flex flex-col min-w-0">
-                    <span className="font-label-lg text-label-lg font-semibold truncate text-on-surface">
+                    <span
+                      className={`font-label-lg text-label-lg font-semibold truncate ${
+                        currentStep === 3 ? "text-on-primary" : "text-on-surface"
+                      }`}
+                    >
                       Step 3: Pricing &amp; Logistics
                     </span>
-                    <span className="font-body-sm text-body-sm text-on-surface-variant truncate">
+                    <span
+                      className={`font-body-sm text-body-sm truncate ${
+                        currentStep === 3 ? "opacity-80 text-on-primary" : "text-on-surface-variant"
+                      }`}
+                    >
                       MSRP, Stock, Barcodes &amp; SLA
                     </span>
                   </div>
@@ -812,9 +784,11 @@ function AddProductWizardContent() {
               onSubmit={(e) => {
                 e.preventDefault();
                 if (currentStep === 1) {
-                  saveDraft({ nextStep: 2 });
+                  void saveDraft({ nextStep: 2 });
+                } else if (currentStep === 2) {
+                  void saveDraft({ nextStep: 3 });
                 } else {
-                  saveDraft({ nextStep: 3 });
+                  void handlePublish();
                 }
               }}
             >
@@ -866,8 +840,10 @@ function AddProductWizardContent() {
                     </div>
 
                     {/* Product Classification */}
-                    <div className="flex flex-col gap-2">
-                      <label className="font-label-md text-label-md text-on-surface">Product Classification</label>
+                    <div className="flex flex-col gap-2" role="group" aria-labelledby="classificationLabel">
+                      <span id="classificationLabel" className="font-label-md text-label-md text-on-surface">
+                        Product Classification
+                      </span>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         {(
                           [
@@ -929,7 +905,10 @@ function AddProductWizardContent() {
 
                     {/* Detailed Diagnostic Specifications & Overview */}
                     <div className="flex flex-col gap-1.5">
-                      <label className="font-label-md text-label-md text-on-surface flex justify-between items-center">
+                      <label
+                        className="font-label-md text-label-md text-on-surface flex justify-between items-center"
+                        htmlFor="prodDescription"
+                      >
                         <span>Detailed Diagnostic Specifications &amp; Overview</span>
                         <span className="text-secondary font-body-sm">Markdown supported</span>
                       </label>
@@ -1008,6 +987,7 @@ function AddProductWizardContent() {
                         </button>
                       </div>
                       <textarea
+                        id="prodDescription"
                         ref={textareaRef}
                         rows={5}
                         value={description}
@@ -1040,24 +1020,7 @@ function AddProductWizardContent() {
                     </div>
 
                     {/* Dropzone */}
-                    <div
-                      onClick={() => fileInputRef.current?.click()}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        setIsDragging(true);
-                      }}
-                      onDragLeave={() => setIsDragging(false)}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        setIsDragging(false);
-                        handleFiles(e.dataTransfer.files);
-                      }}
-                      className={`flex flex-col items-center justify-center p-8 rounded-xl text-center transition-colors cursor-pointer group border-2 border-dashed ${
-                        isDragging
-                          ? "bg-primary-fixed/40 border-primary"
-                          : "bg-surface-container-low hover:bg-surface-container border-outline-variant/60"
-                      }`}
-                    >
+                    <div className="flex flex-col">
                       <input
                         ref={fileInputRef}
                         type="file"
@@ -1069,16 +1032,36 @@ function AddProductWizardContent() {
                           e.target.value = "";
                         }}
                       />
-                      <div className="w-14 h-14 rounded-full bg-surface-container-high group-hover:scale-110 transition-transform flex items-center justify-center text-primary mb-3">
-                        <span className="material-symbols-outlined text-2xl">cloud_upload</span>
-                      </div>
-                      <p className="font-title-md text-title-md text-on-surface mb-1">
-                        Drag and drop technical media here, or{" "}
-                        <span className="text-primary underline font-medium">browse</span>
-                      </p>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant max-w-sm">
-                        Supports WebP, PNG, SVG isometric schematics, and high-bitrate MP4 installation clips up to 25MB.
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setIsDragging(true);
+                        }}
+                        onDragLeave={() => setIsDragging(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setIsDragging(false);
+                          handleFiles(e.dataTransfer.files);
+                        }}
+                        className={`w-full flex flex-col items-center justify-center p-8 rounded-xl text-center transition-colors cursor-pointer group border-2 border-dashed ${
+                          isDragging
+                            ? "bg-primary-fixed/40 border-primary"
+                            : "bg-surface-container-low hover:bg-surface-container border-outline-variant/60"
+                        }`}
+                      >
+                        <span className="w-14 h-14 rounded-full bg-surface-container-high group-hover:scale-110 transition-transform flex items-center justify-center text-primary mb-3">
+                          <span className="material-symbols-outlined text-2xl">cloud_upload</span>
+                        </span>
+                        <span className="font-title-md text-title-md text-on-surface mb-1">
+                          Drag and drop technical media here, or{" "}
+                          <span className="text-primary underline font-medium">browse</span>
+                        </span>
+                        <span className="font-body-sm text-body-sm text-on-surface-variant max-w-sm">
+                          Supports WebP, PNG, SVG isometric schematics, and high-bitrate MP4 installation clips up to 25MB.
+                        </span>
+                      </button>
                     </div>
 
                     {/* Uploaded Media Grid */}
@@ -1250,7 +1233,7 @@ function AddProductWizardContent() {
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") {
                                   e.preventDefault();
-                                  handleAddBrand();
+                                  void handleAddBrand();
                                 }
                               }}
                               placeholder="Create new compatibility brand (e.g. Bosch, Siemens, Neff)"
@@ -1272,9 +1255,12 @@ function AddProductWizardContent() {
                       {/* Device Category & Model Series Dropdowns */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="flex flex-col gap-1.5">
-                          <label className="font-label-md text-label-md text-on-surface">Device Category</label>
+                          <label className="font-label-md text-label-md text-on-surface" htmlFor="deviceCategory">
+                            Device Category
+                          </label>
                           <div className="relative">
                             <select
+                              id="deviceCategory"
                               value={deviceCategory}
                               onChange={(e) => setDeviceCategory(e.target.value)}
                               className="w-full px-4 py-3 bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface appearance-none focus:outline-none focus:bg-surface-container focus:ring-2 focus:ring-primary shadow-inner"
@@ -1292,9 +1278,12 @@ function AddProductWizardContent() {
                         </div>
 
                         <div className="flex flex-col gap-1.5">
-                          <label className="font-label-md text-label-md text-on-surface">Model Series &amp; Sub-series</label>
+                          <label className="font-label-md text-label-md text-on-surface" htmlFor="modelSeries">
+                            Model Series &amp; Sub-series
+                          </label>
                           <div className="relative">
                             <select
+                              id="modelSeries"
                               value={modelSeries}
                               onChange={(e) => setModelSeries(e.target.value)}
                               className="w-full px-4 py-3 bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface appearance-none focus:outline-none focus:bg-surface-container focus:ring-2 focus:ring-primary shadow-inner"
@@ -1476,24 +1465,7 @@ function AddProductWizardContent() {
                       </div>
                     </div>
 
-                    <div
-                      onClick={() => pdfInputRef.current?.click()}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        setIsDraggingPdf(true);
-                      }}
-                      onDragLeave={() => setIsDraggingPdf(false)}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        setIsDraggingPdf(false);
-                        handlePdfFiles(e.dataTransfer.files);
-                      }}
-                      className={`flex flex-col items-center justify-center p-8 rounded-xl text-center transition-colors cursor-pointer group border-2 border-dashed ${
-                        isDraggingPdf
-                          ? "bg-primary-fixed/40 border-primary"
-                          : "bg-surface-container-low hover:bg-surface-container border-outline-variant/60"
-                      }`}
-                    >
+                    <div className="flex flex-col">
                       <input
                         ref={pdfInputRef}
                         type="file"
@@ -1504,21 +1476,41 @@ function AddProductWizardContent() {
                           e.target.value = "";
                         }}
                       />
-                      <div className="w-14 h-14 rounded-full bg-surface-container-high group-hover:scale-110 transition-transform flex items-center justify-center text-primary mb-3">
-                        <span className="material-symbols-outlined text-2xl">upload_file</span>
-                      </div>
-                      <p className="font-title-md text-title-md text-on-surface mb-1">
-                        Drag and drop your PDF manual here, or{" "}
-                        <span className="text-primary underline font-medium">browse files</span>
-                      </p>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant max-w-sm">
-                        PDF up to 25MB • Schematics, service bulletins, or customer repair guides
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() => pdfInputRef.current?.click()}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setIsDraggingPdf(true);
+                        }}
+                        onDragLeave={() => setIsDraggingPdf(false)}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setIsDraggingPdf(false);
+                          handlePdfFiles(e.dataTransfer.files);
+                        }}
+                        className={`w-full flex flex-col items-center justify-center p-8 rounded-xl text-center transition-colors cursor-pointer group border-2 border-dashed ${
+                          isDraggingPdf
+                            ? "bg-primary-fixed/40 border-primary"
+                            : "bg-surface-container-low hover:bg-surface-container border-outline-variant/60"
+                        }`}
+                      >
+                        <span className="w-14 h-14 rounded-full bg-surface-container-high group-hover:scale-110 transition-transform flex items-center justify-center text-primary mb-3">
+                          <span className="material-symbols-outlined text-2xl">upload_file</span>
+                        </span>
+                        <span className="font-title-md text-title-md text-on-surface mb-1">
+                          Drag and drop your PDF manual here, or{" "}
+                          <span className="text-primary underline font-medium">browse files</span>
+                        </span>
+                        <span className="font-body-sm text-body-sm text-on-surface-variant max-w-sm">
+                          PDF up to 25MB • Schematics, service bulletins, or customer repair guides
+                        </span>
+                      </button>
                     </div>
 
                     {manualPdf && (
                       <div className="flex flex-col gap-2">
-                        <label className="font-label-md text-label-md text-on-surface">Attached Documentation</label>
+                        <span className="font-label-md text-label-md text-on-surface">Attached Documentation</span>
                         <div className="p-3.5 bg-surface-container-low rounded-lg border border-outline-variant/30 flex items-center justify-between hover:bg-surface-container transition-colors group">
                           <div className="flex items-center gap-3.5 min-w-0">
                             <div className="w-12 h-12 rounded-lg bg-error-container text-on-error-container flex items-center justify-center shrink-0">
@@ -1595,6 +1587,489 @@ function AddProductWizardContent() {
                   </div>
                 </div>
               )}
+
+              {/* ================= STEP 3 CONTAINER ================= */}
+              {currentStep === 3 && (
+                <div className="w-full flex flex-col gap-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-4">
+                    {/* Left Column (8 cols): Pricing & Warehouse Details */}
+                    <div className="lg:col-span-8 flex flex-col gap-8">
+                      {/* Panel 1: Pricing & Marketplace Margin */}
+                      <section className="bg-surface-container-lowest rounded-xl shadow-sm p-6 flex flex-col gap-6 border border-outline-variant/20">
+                        <div className="flex items-center justify-between pb-2">
+                          <div className="flex items-center gap-3">
+                            <span className="w-10 h-10 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
+                              <span className="material-symbols-outlined text-xl">payments</span>
+                            </span>
+                            <div>
+                              <h2 className="font-title-lg text-title-lg text-on-surface font-semibold">
+                                Pricing &amp; Marketplace Margin
+                              </h2>
+                              <p className="font-body-sm text-body-sm text-secondary">
+                                Set customer retail price, evaluate fee splits, and configure payout currency.
+                              </p>
+                            </div>
+                          </div>
+                          <span className="text-label-sm font-label-sm text-primary uppercase bg-primary-fixed px-2 py-0.5 rounded font-semibold">
+                            Step 3 of 3
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                          {/* MSRP Input */}
+                          <div className="flex flex-col gap-1.5">
+                            <label
+                              htmlFor="price-input"
+                              className="font-label-md text-label-md text-on-surface-variant flex items-center justify-between"
+                            >
+                              <span>List Price / MSRP</span>
+                              <span className="text-secondary font-body-sm">Incl. VAT</span>
+                            </label>
+                            <div className="flex rounded-lg shadow-sm border border-outline-variant/30 overflow-hidden">
+                              <span className="inline-flex items-center px-3.5 bg-surface-container-high text-on-surface-variant font-label-md text-label-md select-none">
+                                {currency === "USD" ? "USD ($)" : "EUR (€)"}
+                              </span>
+                              <input
+                                id="price-input"
+                                type="number"
+                                step="0.50"
+                                min="0.01"
+                                value={price}
+                                onChange={(e) => setPrice(e.target.value)}
+                                placeholder="42.00"
+                                className="w-full px-4 py-2.5 bg-surface-container-lowest font-title-md text-title-md text-on-surface focus:outline-none focus:bg-surface-container-low transition-colors"
+                              />
+                            </div>
+                            <span className="font-body-sm text-body-sm text-secondary">
+                              Enter unit retail price for marketplace buyers
+                            </span>
+                          </div>
+
+                          {/* Currency Selector */}
+                          <div className="flex flex-col gap-1.5">
+                            <span className="font-label-md text-label-md text-on-surface-variant">Payout Currency</span>
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setCurrency("USD")}
+                                className={`py-2.5 px-3 rounded-lg font-label-md text-label-md flex items-center justify-center gap-2 transition-colors ${
+                                  currency === "USD"
+                                    ? "bg-primary-container text-on-primary"
+                                    : "bg-surface-container hover:bg-surface-container-high text-on-surface"
+                                }`}
+                              >
+                                <span className="material-symbols-outlined text-sm">attach_money</span>
+                                USD (US Dollar)
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setCurrency("EUR")}
+                                className={`py-2.5 px-3 rounded-lg font-label-md text-label-md flex items-center justify-center gap-2 transition-colors ${
+                                  currency === "EUR"
+                                    ? "bg-primary-container text-on-primary"
+                                    : "bg-surface-container hover:bg-surface-container-high text-on-surface"
+                                }`}
+                              >
+                                <span className="material-symbols-outlined text-sm">euro</span>
+                                EUR (Eurozone)
+                              </button>
+                            </div>
+                            <span className="font-body-sm text-body-sm text-secondary">
+                              Settlement via Stripe Direct Depot
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Dynamic Calculation Card */}
+                        {(() => {
+                          const sym = currency === "USD" ? "$" : "€";
+                          const priceNum = Number(price) || 0;
+                          const feeRate = company.partner_tier === 1 ? 0.08 : 0.1;
+                          const feeAmt = priceNum * feeRate;
+                          const netAmt = Math.max(0, priceNum - feeAmt);
+                          return (
+                            <div className="p-4 rounded-xl bg-surface-container-low flex flex-col md:flex-row items-center justify-between gap-4">
+                              <div className="flex items-center gap-4">
+                                <div className="w-12 h-12 rounded-xl bg-secondary-container flex items-center justify-center text-primary">
+                                  <span className="material-symbols-outlined text-2xl">account_balance_wallet</span>
+                                </div>
+                                <div className="flex flex-col">
+                                  <span className="font-label-sm text-label-sm text-secondary uppercase tracking-wider">
+                                    Estimated Net Seller Payout
+                                  </span>
+                                  <div className="flex items-baseline gap-2">
+                                    <span className="font-headline-lg text-headline-lg text-primary font-bold">
+                                      {sym}
+                                      {netAmt.toFixed(2)}
+                                    </span>
+                                    <span className="font-label-sm text-label-sm text-secondary">per unit sold</span>
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="flex flex-col text-right text-secondary font-body-sm text-body-sm bg-surface-container-lowest/80 px-4 py-2.5 rounded-lg shadow-sm">
+                                <div className="flex justify-between md:justify-end gap-3">
+                                  <span className="text-on-surface-variant">Base MSRP:</span>
+                                  <span className="font-semibold text-on-surface">
+                                    {sym}
+                                    {priceNum.toFixed(2)}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between md:justify-end gap-3">
+                                  <span className="text-on-surface-variant">
+                                    Howdowo Fee ({Math.round(feeRate * 100)}%):
+                                  </span>
+                                  <span className="text-error">
+                                    -{sym}
+                                    {feeAmt.toFixed(2)}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between md:justify-end gap-3">
+                                  <span className="text-on-surface-variant">Payment Processing:</span>
+                                  <span className="text-secondary">
+                                    {company.partner_tier === 1 ? "Waived (Tier 1 Partner)" : "Included"}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </section>
+
+                      {/* Panel 2: Inventory Allocation & Warehouse Stock */}
+                      <section className="bg-surface-container-lowest rounded-xl shadow-sm p-6 flex flex-col gap-6 border border-outline-variant/20">
+                        <div className="flex items-center gap-3 pb-2">
+                          <span className="w-10 h-10 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
+                            <span className="material-symbols-outlined text-xl">inventory</span>
+                          </span>
+                          <div>
+                            <h2 className="font-title-lg text-title-lg text-on-surface font-semibold">
+                              Inventory Allocation &amp; Warehouse Stock
+                            </h2>
+                            <p className="font-body-sm text-body-sm text-secondary">
+                              Keep OEM stock levels accurate to prevent backorders and protect fulfillment score.
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                          <div className="flex flex-col gap-1.5">
+                            <label
+                              htmlFor="sku-input"
+                              className="font-label-md text-label-md text-on-surface-variant flex items-center justify-between"
+                            >
+                              <span>Merchant SKU</span>
+                              <span className="font-label-sm text-label-sm text-secondary">Internal ID</span>
+                            </label>
+                            <div className="relative">
+                              <input
+                                id="sku-input"
+                                type="text"
+                                value={sku}
+                                onChange={(e) => setSku(e.target.value)}
+                                placeholder="e.g. BOS-DRN-8209"
+                                className="w-full px-4 py-2.5 bg-surface-container rounded-lg font-title-md text-title-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-mono uppercase"
+                              />
+                              <span className="material-symbols-outlined absolute right-3 top-2.5 text-secondary text-lg">
+                                tag
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-col gap-1.5">
+                            <label htmlFor="gtin-input" className="font-label-md text-label-md text-on-surface-variant">
+                              Barcode / GTIN / EAN
+                            </label>
+                            <div className="relative">
+                              <input
+                                id="gtin-input"
+                                type="text"
+                                value={gtin}
+                                onChange={(e) => setGtin(e.target.value)}
+                                placeholder="e.g. 4242005128934"
+                                className="w-full pl-10 pr-10 py-2.5 bg-surface-container rounded-lg font-title-md text-title-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-mono"
+                              />
+                              <span className="material-symbols-outlined absolute left-3 top-2.5 text-secondary text-lg">
+                                barcode
+                              </span>
+                              <span className="material-symbols-outlined absolute right-3 top-2.5 text-secondary text-lg">
+                                qr_code_scanner
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                          <div className="flex flex-col gap-1.5">
+                            <label htmlFor="stock-input" className="font-label-md text-label-md text-on-surface-variant">
+                              Available On-Hand Stock
+                            </label>
+                            <div className="relative">
+                              <input
+                                id="stock-input"
+                                type="number"
+                                min="0"
+                                value={stock}
+                                onChange={(e) => setStock(e.target.value)}
+                                placeholder="0"
+                                className="w-full px-4 py-2.5 pr-14 bg-surface-container rounded-lg font-title-md text-title-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+                              />
+                              <span className="absolute right-3 top-3 font-label-sm text-label-sm text-secondary">
+                                units
+                              </span>
+                            </div>
+                            <span className="font-body-sm text-body-sm text-secondary">Allocated in central depot</span>
+                          </div>
+
+                          <div className="flex flex-col gap-1.5">
+                            <label
+                              htmlFor="threshold-input"
+                              className="font-label-md text-label-md text-on-surface-variant"
+                            >
+                              Low Stock Notification
+                            </label>
+                            <div className="relative">
+                              <input
+                                id="threshold-input"
+                                type="number"
+                                min="0"
+                                value={lowStockThreshold}
+                                onChange={(e) => setLowStockThreshold(e.target.value)}
+                                className="w-full px-4 py-2.5 pr-20 bg-surface-container rounded-lg font-title-md text-title-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+                              />
+                              <span className="absolute right-3 top-3 font-label-sm text-label-sm text-secondary">
+                                threshold
+                              </span>
+                            </div>
+                            <span className="font-body-sm text-body-sm text-secondary">Alert dispatch team when hit</span>
+                          </div>
+
+                          <div className="flex flex-col gap-1.5">
+                            <label htmlFor="bin-input" className="font-label-md text-label-md text-on-surface-variant">
+                              Warehouse Location Bin
+                            </label>
+                            <div className="relative">
+                              <input
+                                id="bin-input"
+                                type="text"
+                                value={warehouseBin}
+                                onChange={(e) => setWarehouseBin(e.target.value)}
+                                placeholder="e.g. Zone B, Rack 04, Bin 12"
+                                className="w-full px-4 py-2.5 pr-10 bg-surface-container rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+                              />
+                              <span className="material-symbols-outlined absolute right-3 top-2.5 text-secondary text-lg">
+                                warehouse
+                              </span>
+                            </div>
+                            <span className="font-body-sm text-body-sm text-secondary truncate">
+                              {company.warehouse_location}
+                            </span>
+                          </div>
+                        </div>
+                      </section>
+                    </div>
+
+                    {/* Right Column (4 cols): Fulfillment & Catalog Preview */}
+                    <div className="lg:col-span-4 flex flex-col gap-8">
+                      {/* Panel 3: Fulfillment & Shipping SLA */}
+                      <section className="bg-surface-container-lowest rounded-xl shadow-sm p-6 flex flex-col gap-5 border border-outline-variant/20">
+                        <div className="flex items-center gap-3">
+                          <span className="w-10 h-10 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
+                            <span className="material-symbols-outlined text-xl">local_shipping</span>
+                          </span>
+                          <div>
+                            <h2 className="font-title-lg text-title-lg text-on-surface font-semibold">Fulfillment</h2>
+                            <p className="font-body-sm text-body-sm text-secondary">Select partner dispatch channel</p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col gap-3">
+                          <label
+                            className={`p-3.5 rounded-xl cursor-pointer flex items-start gap-3 transition-colors ${
+                              fulfillmentChannel === "hodowo_direct"
+                                ? "bg-surface-container-high/60 border border-primary/30"
+                                : "bg-surface-container-low hover:bg-surface-container"
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="shipping_method"
+                              checked={fulfillmentChannel === "hodowo_direct"}
+                              onChange={() => setFulfillmentChannel("hodowo_direct")}
+                              className="mt-1 accent-primary"
+                            />
+                            <div className="flex flex-col gap-0.5">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-label-md text-label-md text-on-surface font-bold">
+                                  Howdowo Direct Fulfillment
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm font-semibold">
+                                  24h Express
+                                </span>
+                              </div>
+                              <p className="font-body-sm text-body-sm text-on-surface-variant">
+                                Stored and dispatched via Howdowo.
+                              </p>
+                            </div>
+                          </label>
+
+                          <label
+                            className={`p-3.5 rounded-xl cursor-pointer flex items-start gap-3 transition-colors ${
+                              fulfillmentChannel === "self_ship"
+                                ? "bg-surface-container-high/60 border border-primary/30"
+                                : "bg-surface-container-low hover:bg-surface-container"
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="shipping_method"
+                              checked={fulfillmentChannel === "self_ship"}
+                              onChange={() => setFulfillmentChannel("self_ship")}
+                              className="mt-1 accent-primary"
+                            />
+                            <div className="flex flex-col gap-0.5">
+                              <span className="font-label-md text-label-md text-on-surface font-semibold">
+                                Seller Self-Shipment
+                              </span>
+                              <p className="font-body-sm text-body-sm text-secondary">
+                                You handle label printing, boxing, and SLA courier delivery (48–72 hrs).
+                              </p>
+                            </div>
+                          </label>
+                        </div>
+
+                        {/* Weight & Package Metrics */}
+                        <div className="grid grid-cols-2 gap-3 pt-2">
+                          <div className="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1">
+                            <label htmlFor="weight-input" className="font-label-sm text-label-sm text-secondary uppercase">
+                              Gross Weight (kg)
+                            </label>
+                            <input
+                              id="weight-input"
+                              type="number"
+                              step="0.05"
+                              min="0"
+                              value={weightKg}
+                              onChange={(e) => setWeightKg(e.target.value)}
+                              className="w-full bg-transparent font-title-md text-title-md text-on-surface font-semibold focus:outline-none"
+                            />
+                            <span className="font-body-sm text-body-sm text-secondary">Parcel weight</span>
+                          </div>
+                          <div className="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1">
+                            <label htmlFor="dims-input" className="font-label-sm text-label-sm text-secondary uppercase">
+                              Dimensions
+                            </label>
+                            <input
+                              id="dims-input"
+                              type="text"
+                              value={dimensionsCm}
+                              onChange={(e) => setDimensionsCm(e.target.value)}
+                              className="w-full bg-transparent font-title-md text-title-md text-on-surface font-semibold focus:outline-none"
+                            />
+                            <span className="font-body-sm text-body-sm text-secondary">L × W × H</span>
+                          </div>
+                        </div>
+
+                        {/* Applied Buyer Guarantees */}
+                        <div className="flex flex-col gap-2 pt-1">
+                          <span className="font-label-sm text-label-sm text-secondary uppercase tracking-wider">
+                            Applied Buyer Guarantees
+                          </span>
+                          <div className="flex flex-wrap gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container font-label-md text-label-md text-on-surface">
+                              <span className="material-symbols-outlined text-sm text-primary">
+                                published_with_changes
+                              </span>
+                              30-Day Hassle-Free Return
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container font-label-md text-label-md text-on-surface">
+                              <span className="material-symbols-outlined text-sm text-primary">verified_user</span>
+                              12-Mo Official OEM Warranty
+                            </span>
+                          </div>
+                        </div>
+                      </section>
+
+                      {/* Catalog Ready Preview Card */}
+                      <section className="bg-surface-container-lowest rounded-xl shadow-sm p-5 flex flex-col gap-4 border border-outline-variant/20">
+                        <span className="font-label-sm text-label-sm text-secondary uppercase tracking-wider">
+                          Catalog Ready Preview
+                        </span>
+                        <div className="flex items-center gap-3">
+                          <div className="w-16 h-16 rounded-lg bg-surface-container flex items-center justify-center overflow-hidden shrink-0">
+                            {(() => {
+                              const primaryImg = media.find((m) => m.is_primary) || media[0];
+                              return primaryImg ? (
+                                <img src={primaryImg.url} alt={title || "Product"} className="w-full h-full object-cover" />
+                              ) : (
+                                <span className="material-symbols-outlined text-2xl text-secondary">inventory_2</span>
+                              );
+                            })()}
+                          </div>
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-label-sm text-label-sm text-primary font-bold truncate">
+                              {(selectedBrands[0] || company.short_name || company.legal_name).toUpperCase()} -{" "}
+                              {listingKind.toUpperCase()}
+                            </span>
+                            <span className="font-title-md text-title-md text-on-surface font-semibold truncate">
+                              {title || "Untitled Product"}
+                            </span>
+                            <span className="font-body-sm text-body-sm text-secondary font-mono truncate">
+                              {sku.trim().toUpperCase() || "SKU-PENDING"} •{" "}
+                              {currency === "USD" ? "$" : "€"}
+                              {(Number(price) || 0).toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
+                      </section>
+                    </div>
+                  </div>
+
+                  {/* Bottom Navigation & Action Bar */}
+                  <div className="w-full bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-col sm:flex-row items-center justify-between gap-4 sticky bottom-4 z-20 backdrop-blur-md bg-opacity-95 border border-outline-variant/30">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentStep(2);
+                        window.scrollTo({ top: 100, behavior: "smooth" });
+                      }}
+                      className="w-full sm:w-auto px-5 py-2.5 rounded-lg font-label-lg text-label-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors flex items-center justify-center gap-2"
+                    >
+                      <span className="material-symbols-outlined text-lg">arrow_back</span>
+                      Previous: Compatibility &amp; AI
+                    </button>
+                    <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => void saveDraft()}
+                        className="px-5 py-2.5 rounded-lg font-label-lg text-label-lg bg-surface-container-low text-secondary hover:text-on-surface hover:bg-surface-container transition-colors disabled:opacity-60"
+                      >
+                        {isSaving ? "Saving..." : "Save Draft"}
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isPublishing || publishSuccess}
+                        className={`flex-1 sm:flex-initial px-8 py-3 rounded-lg font-label-lg text-label-lg text-on-primary hover:opacity-95 transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-70 ${
+                          publishSuccess ? "bg-primary" : "bg-primary-container"
+                        }`}
+                      >
+                        <span>
+                          {publishSuccess
+                            ? "Live on Howdowo!"
+                            : isPublishing
+                            ? "Publishing to Catalog..."
+                            : "Publish to Marketplace"}
+                        </span>
+                        <span
+                          className={`material-symbols-outlined text-xl ${isPublishing ? "animate-spin" : ""}`}
+                        >
+                          {publishSuccess ? "check_circle" : isPublishing ? "refresh" : "rocket_launch"}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </form>
           </div>
         </main>
@@ -1602,14 +2077,14 @@ function AddProductWizardContent() {
 
       {/* Media Preview Modal */}
       {previewItem && (
-        <div
-          className="fixed inset-0 bg-on-surface/70 backdrop-blur-sm z-50 flex items-center justify-center p-6"
-          onClick={() => setPreviewItem(null)}
-        >
-          <div
-            className="bg-surface-container-lowest rounded-2xl max-w-2xl w-full p-4 shadow-2xl flex flex-col gap-3"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+          <button
+            type="button"
+            aria-label="Close preview"
+            onClick={() => setPreviewItem(null)}
+            className="absolute inset-0 bg-on-surface/70 backdrop-blur-sm"
+          />
+          <div className="relative bg-surface-container-lowest rounded-2xl max-w-2xl w-full p-4 shadow-2xl flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <span className="font-title-md text-title-md text-on-surface">
                 {previewItem.is_primary ? "Primary Photo" : previewItem.label}
@@ -1635,14 +2110,14 @@ function AddProductWizardContent() {
 
       {/* PDF Preview Modal */}
       {previewPdfOpen && manualPdf && (
-        <div
-          className="fixed inset-0 bg-on-surface/70 backdrop-blur-sm z-50 flex items-center justify-center p-6"
-          onClick={() => setPreviewPdfOpen(false)}
-        >
-          <div
-            className="bg-surface-container-lowest rounded-2xl max-w-4xl w-full h-[85vh] p-4 shadow-2xl flex flex-col gap-3"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+          <button
+            type="button"
+            aria-label="Close PDF preview"
+            onClick={() => setPreviewPdfOpen(false)}
+            className="absolute inset-0 bg-on-surface/70 backdrop-blur-sm"
+          />
+          <div className="relative bg-surface-container-lowest rounded-2xl max-w-4xl w-full h-[85vh] p-4 shadow-2xl flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <span className="font-title-md text-title-md text-on-surface truncate">{manualPdf.name}</span>
               <button
@@ -1688,16 +2163,7 @@ function AddProductWizardContent() {
 
 export default function AddProductPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-surface flex items-center justify-center">
-          <div className="flex items-center gap-3 text-primary font-title-md">
-            <span className="material-symbols-outlined animate-spin">progress_activity</span>
-            Loading Add Product Studio...
-          </div>
-        </div>
-      }
-    >
+    <Suspense fallback={<SellerLoadingScreen message="Loading Add Product Studio..." />}>
       <AddProductWizardContent />
     </Suspense>
   );
