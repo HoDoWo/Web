@@ -33,10 +33,14 @@ type Product = {
 type KPIs = {
   total_listings: number;
   active_count: number;
+  draft_count?: number;
   low_stock_count: number;
   out_of_stock_count: number;
   total_stock_units: number;
+  total_units_sold?: number;
   monthly_sales: number;
+  pending_orders_count?: number;
+  order_count?: number;
   store_rating: number;
   review_count: number;
 };
@@ -70,14 +74,19 @@ export default function SellerDashboardPage() {
   const [kpis, setKpis] = useState<KPIs>({
     total_listings: 0,
     active_count: 0,
+    draft_count: 0,
     low_stock_count: 0,
     out_of_stock_count: 0,
     total_stock_units: 0,
+    total_units_sold: 0,
     monthly_sales: 0,
-    store_rating: 4.9,
-    review_count: 1248,
+    pending_orders_count: 0,
+    order_count: 0,
+    store_rating: 0,
+    review_count: 0,
   });
   const [categories, setCategories] = useState<string[]>([]);
+  const [conditions, setConditions] = useState<string[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -86,7 +95,7 @@ export default function SellerDashboardPage() {
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
   const [selectedCondition, setSelectedCondition] = useState("All Conditions");
   const [sortBy, setSortBy] = useState<"recent" | "price-asc" | "price-desc" | "stock-asc">("recent");
-  const [statusFilter, setStatusFilter] = useState<"All Items" | "Active" | "Low Stock" | "Out of Stock">("All Items");
+  const [statusFilter, setStatusFilter] = useState<"All Items" | "Active" | "Draft" | "Low Stock" | "Out of Stock">("All Items");
   const [rowsPerPage, setRowsPerPage] = useState<number>(10);
 
   // Selection state
@@ -162,6 +171,7 @@ export default function SellerDashboardPage() {
         setProducts(data.products || []);
         if (data.kpis) setKpis(data.kpis);
         if (data.categories) setCategories(data.categories);
+        if (data.conditions) setConditions(data.conditions);
       }
     } catch {
       showToast("Could not reach backend inventory service.", "error");
@@ -216,8 +226,17 @@ export default function SellerDashboardPage() {
         return false;
       }
       if (statusFilter === "Active" && p.status !== "Active") return false;
-      if (statusFilter === "Low Stock" && p.status !== "Low Stock" && !(p.stock > 0 && p.stock <= 10)) return false;
-      if (statusFilter === "Out of Stock" && p.stock > 0 && p.status !== "Out of Stock") return false;
+      if (statusFilter === "Draft" && p.status !== "Draft") return false;
+      if (
+        statusFilter === "Low Stock" &&
+        (p.status === "Draft" || (p.status !== "Low Stock" && !(p.stock > 0 && p.stock <= 10)))
+      )
+        return false;
+      if (
+        statusFilter === "Out of Stock" &&
+        (p.status === "Draft" || (p.stock > 0 && p.status !== "Out of Stock"))
+      )
+        return false;
       return true;
     })
     .sort((a, b) => {
@@ -585,7 +604,7 @@ export default function SellerDashboardPage() {
                   <div className="flex items-start justify-between">
                     <div className="flex flex-col">
                       <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                        In-Stock OEM Parts
+                        Total Units in Stock
                       </span>
                       <span className="font-display-lg text-display-lg text-on-surface mt-1 tracking-tight">
                         {kpis.total_stock_units.toLocaleString()}
@@ -598,7 +617,7 @@ export default function SellerDashboardPage() {
                   <div className="flex items-center gap-2 mt-4 pt-3 bg-surface-container-low/50 -mx-5 -mb-5 px-5 py-2.5 rounded-b-xl">
                     <span className="material-symbols-outlined text-on-tertiary-container text-base">warning</span>
                     <span className="font-label-sm text-label-sm text-on-tertiary-container">
-                      {kpis.low_stock_count} items below threshold
+                      {kpis.low_stock_count} {kpis.low_stock_count === 1 ? "item" : "items"} below threshold
                     </span>
                     <span className="text-on-surface-variant text-label-sm ml-auto font-body-sm">Restock ready</span>
                   </div>
@@ -609,10 +628,10 @@ export default function SellerDashboardPage() {
                   <div className="flex items-start justify-between">
                     <div className="flex flex-col">
                       <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                        Monthly Marketplace Sales
+                        Order Sales Volume
                       </span>
                       <span className="font-display-lg text-display-lg text-on-surface mt-1 tracking-tight">
-                        ${kpis.monthly_sales.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                        ${kpis.monthly_sales.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     </div>
                     <div className="w-11 h-11 rounded-xl bg-primary-fixed flex items-center justify-center text-primary">
@@ -620,8 +639,10 @@ export default function SellerDashboardPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 mt-4 pt-3 bg-surface-container-low/50 -mx-5 -mb-5 px-5 py-2.5 rounded-b-xl">
-                    <span className="material-symbols-outlined text-primary text-base">arrow_upward</span>
-                    <span className="font-label-sm text-label-sm text-primary">+18.4% vs last month</span>
+                    <span className="material-symbols-outlined text-primary text-base">shopping_bag</span>
+                    <span className="font-label-sm text-label-sm text-primary">
+                      {kpis.order_count ?? orders.length} {(kpis.order_count ?? orders.length) === 1 ? "order" : "orders"} ({kpis.pending_orders_count ?? 0} pending)
+                    </span>
                     <span className="text-on-surface-variant text-label-sm ml-auto font-body-sm">
                       {company.legal_name.split(" ")[0]} Store
                     </span>
@@ -637,9 +658,11 @@ export default function SellerDashboardPage() {
                       </span>
                       <div className="flex items-baseline gap-1.5 mt-1">
                         <span className="font-display-lg text-display-lg text-on-surface tracking-tight">
-                          {kpis.store_rating}
+                          {kpis.review_count > 0 ? kpis.store_rating.toFixed(1) : "—"}
                         </span>
-                        <span className="text-on-tertiary-container font-title-lg">★</span>
+                        {kpis.review_count > 0 && (
+                          <span className="text-on-tertiary-container font-title-lg">★</span>
+                        )}
                       </div>
                     </div>
                     <div className="w-11 h-11 rounded-xl bg-tertiary-fixed flex items-center justify-center text-tertiary">
@@ -649,10 +672,12 @@ export default function SellerDashboardPage() {
                   <div className="flex items-center gap-2 mt-4 pt-3 bg-surface-container-low/50 -mx-5 -mb-5 px-5 py-2.5 rounded-b-xl">
                     <span className="material-symbols-outlined text-secondary text-base">reviews</span>
                     <span className="font-label-sm text-label-sm text-on-surface-variant">
-                      {kpis.review_count.toLocaleString()} verified buyer reviews
+                      {kpis.review_count > 0
+                        ? `${kpis.review_count.toLocaleString()} verified buyer ${kpis.review_count === 1 ? "review" : "reviews"}`
+                        : "No buyer reviews yet"}
                     </span>
                     <span className="font-label-sm text-label-sm text-primary ml-auto font-semibold">
-                      Tier {company.partner_tier} Elite
+                      Tier {company.partner_tier}
                     </span>
                   </div>
                 </div>
@@ -706,8 +731,11 @@ export default function SellerDashboardPage() {
                       className="px-3 py-2 bg-surface-container-low text-on-surface rounded-lg font-label-md text-label-md hover:bg-surface-container-high transition-colors focus:outline-none cursor-pointer"
                     >
                       <option value="All Conditions">All Conditions</option>
-                      <option value="Brand New OEM">Brand New OEM</option>
-                      <option value="Factory Boxed">Factory Boxed</option>
+                      {conditions.map((cond) => (
+                        <option key={cond} value={cond}>
+                          {cond}
+                        </option>
+                      ))}
                     </select>
 
                     <select
@@ -753,6 +781,19 @@ export default function SellerDashboardPage() {
                     <span className="w-2 h-2 rounded-full bg-primary" />
                     <span>Active</span>
                     <span className="text-[11px] font-normal">({kpis.active_count})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("Draft")}
+                    className={`px-3.5 py-1.5 rounded-full font-label-sm text-label-sm flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                      statusFilter === "Draft"
+                        ? "bg-primary text-on-primary shadow-sm"
+                        : "bg-surface-container text-on-surface hover:bg-surface-container-high"
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-secondary" />
+                    <span>Drafts</span>
+                    <span className="text-[11px] font-normal">({kpis.draft_count ?? 0})</span>
                   </button>
                   <button
                     type="button"
@@ -1130,35 +1171,43 @@ export default function SellerDashboardPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-surface-container font-body-sm">
-                    {orders.map((ord) => (
-                      <tr key={ord.id} className="hover:bg-surface-container-low/50">
-                        <td className="py-4 px-4 font-mono font-bold">{ord.id}</td>
-                        <td className="py-4 px-4">
-                          <div className="font-semibold">{ord.part_needed}</div>
-                          <div className="text-on-surface-variant text-xs">{ord.appliance} ({ord.sku})</div>
-                        </td>
-                        <td className="py-4 px-4">{ord.customer}</td>
-                        <td className="py-4 px-4 font-semibold">${ord.total.toFixed(2)}</td>
-                        <td className="py-4 px-4">
-                          <span className="px-2.5 py-1 rounded-full bg-primary-fixed text-primary font-label-sm">
-                            {ord.status}
-                          </span>
-                        </td>
-                        <td className="py-4 px-4 text-right">
-                          {ord.status !== "Dispatched" ? (
-                            <button
-                              type="button"
-                              onClick={() => handleDispatchOrder(ord.id)}
-                              className="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm hover:bg-primary-container"
-                            >
-                              Dispatch
-                            </button>
-                          ) : (
-                            <span className="text-secondary text-xs">Sent</span>
-                          )}
+                    {orders.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-12 text-center text-on-surface-variant">
+                          No repair orders placed for {company.legal_name} yet.
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      orders.map((ord) => (
+                        <tr key={ord.id} className="hover:bg-surface-container-low/50">
+                          <td className="py-4 px-4 font-mono font-bold">{ord.id}</td>
+                          <td className="py-4 px-4">
+                            <div className="font-semibold">{ord.part_needed}</div>
+                            <div className="text-on-surface-variant text-xs">{ord.appliance} ({ord.sku})</div>
+                          </td>
+                          <td className="py-4 px-4">{ord.customer}</td>
+                          <td className="py-4 px-4 font-semibold">${ord.total.toFixed(2)}</td>
+                          <td className="py-4 px-4">
+                            <span className="px-2.5 py-1 rounded-full bg-primary-fixed text-primary font-label-sm">
+                              {ord.status}
+                            </span>
+                          </td>
+                          <td className="py-4 px-4 text-right">
+                            {ord.status !== "Dispatched" ? (
+                              <button
+                                type="button"
+                                onClick={() => handleDispatchOrder(ord.id)}
+                                className="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm hover:bg-primary-container"
+                              >
+                                Dispatch
+                              </button>
+                            ) : (
+                              <span className="text-secondary text-xs">Sent</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
