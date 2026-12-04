@@ -56,7 +56,255 @@ type Order = {
   created_at: string;
 };
 
+type OverviewRange = "7d" | "30d" | "90d" | "12m";
+
+type OverviewSeriesPoint = {
+  label: string;
+  revenue: number;
+  orders: number;
+};
+
+type OverviewRecentOrder = Order & {
+  created_at_label: string;
+};
+
+type OverviewLowStock = {
+  id: string;
+  title: string;
+  sku: string;
+  stock: number;
+  status: string;
+  price: number;
+  image_url: string;
+};
+
+type OverviewDemand = {
+  label: string;
+  code: string;
+  sku: string;
+  count: number;
+  share: number;
+};
+
+type OverviewData = {
+  range: {
+    key: OverviewRange;
+    label: string;
+    start: string;
+    end: string;
+  };
+  kpis: {
+    revenue: number;
+    orders: number;
+    fulfilled_orders: number;
+    pending_orders: number;
+    fulfillment_rate: number;
+    average_order_value: number;
+    revenue_delta_pct: number | null;
+    orders_delta_pct: number | null;
+    total_listings: number;
+    active_count: number;
+    draft_count: number;
+    low_stock_count: number;
+    out_of_stock_count: number;
+    total_stock_units: number;
+    store_rating: number;
+    review_count: number;
+  };
+  series: OverviewSeriesPoint[];
+  recent_orders: OverviewRecentOrder[];
+  low_stock: OverviewLowStock[];
+  diagnostic_demand: OverviewDemand[];
+};
+
 type NavView = "overview" | "inventory" | "orders" | "analytics";
+
+const OVERVIEW_RANGE_OPTIONS: ReadonlyArray<{ value: OverviewRange; label: string }> = [
+  { value: "7d", label: "Last 7 days" },
+  { value: "30d", label: "Last 30 days" },
+  { value: "90d", label: "Last 90 days" },
+  { value: "12m", label: "Last 12 months" },
+];
+
+function formatCurrency(value: number): string {
+  return `$${value.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function formatCompactCurrency(value: number): string {
+  if (value >= 1000) {
+    return `$${(value / 1000).toLocaleString("en-US", {
+      maximumFractionDigits: 1,
+    })}k`;
+  }
+  return `$${value.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+}
+
+function niceMax(value: number): number {
+  if (value <= 0) return 1;
+  if (value <= 10) return Math.ceil(value);
+  const step = 10 ** Math.floor(Math.log10(value));
+  return Math.ceil(value / step) * step;
+}
+
+function formatOrderStatus(status: string): string {
+  return status
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+function deltaLabel(value: number | null): string {
+  if (value === null) return "No previous period data";
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${value.toFixed(1)}% vs previous period`;
+}
+
+function orderStatusClass(status: string): string {
+  const normalized = status.trim().toLowerCase();
+  if (normalized.includes("dispatch") || normalized.includes("deliver") || normalized.includes("paid")) {
+    return "bg-secondary-container text-primary";
+  }
+  if (normalized.includes("cancel") || normalized.includes("refund")) {
+    return "bg-error-container text-on-error-container";
+  }
+  return "bg-tertiary-fixed text-on-tertiary-fixed";
+}
+
+function RevenueOrdersChart({ series }: { series: OverviewSeriesPoint[] }) {
+  if (
+    series.length === 0 ||
+    !series.some((point) => point.revenue > 0 || point.orders > 0)
+  ) {
+    return (
+      <div className="h-64 flex items-center justify-center text-on-surface-variant font-body-md">
+        No orders recorded for this period.
+      </div>
+    );
+  }
+
+  const width = 760;
+  const height = 300;
+  const padding = { top: 24, right: 24, bottom: 44, left: 64 };
+  const plotWidth = width - padding.left - padding.right;
+  const plotHeight = height - padding.top - padding.bottom;
+  const maxRevenue = niceMax(Math.max(...series.map((point) => point.revenue), 1));
+  const maxOrders = Math.max(...series.map((point) => point.orders), 1);
+  const step = plotWidth / series.length;
+  const barWidth = Math.min(step * 0.42, 38);
+  const baseline = padding.top + plotHeight;
+
+  const revenuePoints = series.map((point, index) => {
+    const x = padding.left + step * index + step / 2;
+    const y = baseline - (point.revenue / maxRevenue) * plotHeight;
+    return { ...point, x, y };
+  });
+
+  const revenueLine = revenuePoints
+    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
+    .join(" ");
+  const revenueArea = `${revenueLine} L ${
+    revenuePoints[revenuePoints.length - 1].x
+  } ${baseline} L ${revenuePoints[0].x} ${baseline} Z`;
+
+  const gridLines = [0, 0.25, 0.5, 0.75, 1];
+
+  return (
+    <div className="w-full overflow-x-auto">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="w-full min-w-[620px] h-auto"
+        role="img"
+        aria-label="Revenue and orders over the selected period"
+      >
+        <defs>
+          <linearGradient id="overview-revenue-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#26008c" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#26008c" stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+
+        {gridLines.map((ratio) => {
+          const y = baseline - ratio * plotHeight;
+          const value = maxRevenue * ratio;
+          return (
+            <g key={ratio}>
+              <line
+                x1={padding.left}
+                x2={width - padding.right}
+                y1={y}
+                y2={y}
+                stroke="#d3e4fe"
+                strokeWidth="1"
+              />
+              <text
+                x={padding.left - 10}
+                y={y + 4}
+                textAnchor="end"
+                fontSize="11"
+                fill="#474555"
+              >
+                {formatCompactCurrency(value)}
+              </text>
+            </g>
+          );
+        })}
+
+        {series.map((point, index) => {
+          const center = padding.left + step * index + step / 2;
+          const barHeight = (point.orders / maxOrders) * plotHeight;
+          return (
+            <g key={`${point.label}-${index}`}>
+              <rect
+                x={center - barWidth / 2}
+                y={baseline - barHeight}
+                width={barWidth}
+                height={Math.max(barHeight, point.orders > 0 ? 2 : 0)}
+                rx="5"
+                fill="#dae2fd"
+              >
+                <title>{`${point.label}: ${point.orders} order${point.orders === 1 ? "" : "s"}`}</title>
+              </rect>
+              <text
+                x={center}
+                y={height - 16}
+                textAnchor="middle"
+                fontSize="11"
+                fill="#474555"
+              >
+                {point.label}
+              </text>
+            </g>
+          );
+        })}
+
+        <path d={revenueArea} fill="url(#overview-revenue-fill)" />
+        <path
+          d={revenueLine}
+          fill="none"
+          stroke="#26008c"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {revenuePoints.map((point, index) => (
+          <circle
+            key={`revenue-${index}`}
+            cx={point.x}
+            cy={point.y}
+            r="4"
+            fill="#ffffff"
+            stroke="#26008c"
+            strokeWidth="2.5"
+          >
+            <title>{`${point.label}: ${formatCurrency(point.revenue)}`}</title>
+          </circle>
+        ))}
+      </svg>
+    </div>
+  );
+}
 
 export default function SellerDashboardPage() {
   const router = useRouter();
@@ -67,7 +315,7 @@ export default function SellerDashboardPage() {
   const [isReady, setIsReady] = useState(false);
 
   // Navigation state
-  const [activeNav, setActiveNav] = useState<NavView>("inventory");
+  const [activeNav, setActiveNav] = useState<NavView>("overview");
 
   // Data state
   const [products, setProducts] = useState<Product[]>([]);
@@ -89,6 +337,12 @@ export default function SellerDashboardPage() {
   const [conditions, setConditions] = useState<string[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Overview analytics state
+  const [overviewRange, setOverviewRange] = useState<OverviewRange>("30d");
+  const [overview, setOverview] = useState<OverviewData | null>(null);
+  const [overviewLoading, setOverviewLoading] = useState(true);
+  const [overviewError, setOverviewError] = useState("");
 
   // Filter & search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -194,12 +448,35 @@ export default function SellerDashboardPage() {
     }
   }, []);
 
+  const fetchOverview = useCallback(async (companyId: string, range: OverviewRange) => {
+    setOverviewError("");
+    try {
+      const res = await fetch(
+        `/api/sellers/overview?company_id=${encodeURIComponent(companyId)}&range=${range}`,
+        { cache: "no-store" }
+      );
+      if (res.ok) {
+        const data = (await res.json()) as OverviewData;
+        setOverview(data);
+      } else {
+        setOverview(null);
+        setOverviewError("Could not load overview analytics.");
+      }
+    } catch {
+      setOverview(null);
+      setOverviewError("Could not reach the analytics service.");
+    } finally {
+      setOverviewLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (isReady && company) {
       fetchProducts(company.id);
       fetchOrders(company.id);
+      void fetchOverview(company.id, "30d");
     }
-  }, [isReady, company, fetchProducts, fetchOrders]);
+  }, [isReady, company, fetchProducts, fetchOrders, fetchOverview]);
 
   // Sign out
   const handleSignOut = () => {
@@ -321,6 +598,7 @@ export default function SellerDashboardPage() {
         });
         if (res.ok) {
           await fetchProducts(company.id);
+          void fetchOverview(company.id, overviewRange);
           setProductModalOpen(false);
           showToast("Product updated in catalog.");
         } else {
@@ -344,6 +622,7 @@ export default function SellerDashboardPage() {
         });
         if (res.ok) {
           await fetchProducts(company.id);
+          void fetchOverview(company.id, overviewRange);
           setProductModalOpen(false);
           setActiveNav("inventory");
           showToast("New product added to active catalog.");
@@ -373,6 +652,7 @@ export default function SellerDashboardPage() {
       });
       if (res.ok) {
         await fetchProducts(company.id);
+        void fetchOverview(company.id, overviewRange);
         showToast(
           nextStatus === "Paused"
             ? `Listing "${product.sku}" paused.`
@@ -395,6 +675,7 @@ export default function SellerDashboardPage() {
       if (res.ok) {
         setSelectedIds((prev) => prev.filter((id) => id !== deleteTarget.id));
         await fetchProducts(company.id);
+        void fetchOverview(company.id, overviewRange);
         showToast("Product successfully removed from active catalog.", "delete");
       }
     } catch {
@@ -420,6 +701,7 @@ export default function SellerDashboardPage() {
         const count = selectedIds.length;
         setSelectedIds([]);
         await fetchProducts(company.id);
+        void fetchOverview(company.id, overviewRange);
         showToast(`Removed ${count} products from catalog.`, "delete");
       }
     } catch {
@@ -444,6 +726,7 @@ export default function SellerDashboardPage() {
         const count = selectedIds.length;
         setSelectedIds([]);
         await fetchProducts(company.id);
+        void fetchOverview(company.id, overviewRange);
         showToast(`Paused ${count} selected listings.`);
       }
     } catch {
@@ -478,6 +761,75 @@ export default function SellerDashboardPage() {
     showToast("Exported inventory CSV.");
   };
 
+  // Export the live overview report
+  const handleExportOverviewCsv = () => {
+    if (!overview) {
+      showToast("Overview analytics are still loading.", "error");
+      return;
+    }
+
+    const escape = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
+    const lines: string[] = [
+      `Store Overview,${escape(company?.legal_name || "")}`,
+      `Period,${escape(overview.range.label)}`,
+      "",
+      "Metric,Value",
+      `Total Revenue,${overview.kpis.revenue.toFixed(2)}`,
+      `Orders,${overview.kpis.orders}`,
+      `Fulfillment Rate,${overview.kpis.fulfillment_rate.toFixed(1)}%`,
+      `Fulfilled Orders,${overview.kpis.fulfilled_orders}`,
+      `Pending Orders,${overview.kpis.pending_orders}`,
+      `Average Order Value,${overview.kpis.average_order_value.toFixed(2)}`,
+      `Store Rating,${overview.kpis.store_rating.toFixed(1)}`,
+      `Reviews,${overview.kpis.review_count}`,
+      "",
+      "Period,Revenue,Orders",
+      ...overview.series.map(
+        (point) => `${escape(point.label)},${point.revenue.toFixed(2)},${point.orders}`
+      ),
+      "",
+      "Order,Customer,Part,SKU,Total,Status,Date",
+      ...overview.recent_orders.map((order) =>
+        [
+          escape(order.id),
+          escape(order.customer),
+          escape(order.part_needed),
+          escape(order.sku),
+          order.total.toFixed(2),
+          escape(order.status),
+          escape(order.created_at_label),
+        ].join(",")
+      ),
+      "",
+      "Low Stock Item,SKU,Stock,Status",
+      ...overview.low_stock.map((item) =>
+        [escape(item.title), escape(item.sku), item.stock, escape(item.status)].join(",")
+      ),
+      "",
+      "Diagnostic Demand,Code,SKU,Orders,Share",
+      ...overview.diagnostic_demand.map((item) =>
+        [
+          escape(item.label),
+          escape(item.code || "No code"),
+          escape(item.sku || "No SKU"),
+          item.count,
+          `${item.share.toFixed(1)}%`,
+        ].join(",")
+      ),
+    ];
+
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `${company?.id || "seller"}-overview-${overview.range.key}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast("Exported overview CSV.");
+  };
+
   // Dispatch Order
   const handleDispatchOrder = async (orderId: string) => {
     if (!company) return;
@@ -488,6 +840,7 @@ export default function SellerDashboardPage() {
       );
       if (res.ok) {
         await fetchOrders(company.id);
+        void fetchOverview(company.id, overviewRange);
         showToast(`Order ${orderId} marked as Dispatched.`);
       }
     } catch {
@@ -1112,40 +1465,475 @@ export default function SellerDashboardPage() {
           {/* OVERVIEW VIEW */}
           {activeNav === "overview" && (
             <div className="flex flex-col gap-6">
-              <div>
-                <h1 className="font-headline-lg text-headline-lg text-on-surface">
-                  Overview — {company.legal_name}
-                </h1>
-                <p className="font-body-md text-on-surface-variant mt-1">
-                  Company VAT: {company.vat_id} • Warehouse: {company.warehouse_location}
-                </p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="p-6 rounded-xl bg-surface-container-lowest shadow-sm">
-                  <h2 className="font-title-lg text-title-lg mb-3">Company Entity</h2>
-                  <p className="text-body-md text-on-surface-variant">
-                    <strong>Legal Name:</strong> {company.legal_name}
+              <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-4">
+                <div>
+                  <p className="font-label-md text-label-md text-secondary uppercase tracking-wider">
+                    Seller Overview
                   </p>
-                  <p className="text-body-md text-on-surface-variant mt-1">
-                    <strong>Tier:</strong> {company.classification_label}
-                  </p>
-                  <p className="text-body-md text-on-surface-variant mt-1">
-                    <strong>Depot:</strong> {company.warehouse_location}
+                  <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">
+                    Store Performance
+                  </h1>
+                  <p className="font-body-md text-body-md text-on-surface-variant mt-1">
+                    {company.legal_name} · {company.warehouse_location} · Live data from the seller
+                    service
                   </p>
                 </div>
-                <div className="p-6 rounded-xl bg-surface-container-lowest shadow-sm">
-                  <h2 className="font-title-lg text-title-lg mb-3">Authorized Seller Representative</h2>
-                  <p className="text-body-md text-on-surface-variant">
-                    <strong>Name:</strong> {seller.full_name}
-                  </p>
-                  <p className="text-body-md text-on-surface-variant mt-1">
-                    <strong>Email:</strong> {seller.email}
-                  </p>
-                  <p className="text-body-md text-on-surface-variant mt-1">
-                    <strong>Seller ID:</strong> #{seller.id}
-                  </p>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <label className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-surface-container-lowest text-on-surface shadow-sm font-label-lg text-label-lg">
+                    <span className="material-symbols-outlined text-lg text-secondary">
+                      calendar_month
+                    </span>
+                    <span className="sr-only">Reporting period</span>
+                    <select
+                      value={overviewRange}
+                      onChange={(event) => {
+                        const nextRange = event.target.value as OverviewRange;
+                        setOverviewRange(nextRange);
+                        setOverviewLoading(true);
+                        void fetchOverview(company.id, nextRange);
+                      }}
+                      className="bg-transparent focus:outline-none cursor-pointer"
+                    >
+                      {OVERVIEW_RANGE_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleExportOverviewCsv}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-all shadow-md hover:shadow-lg font-label-lg text-label-lg"
+                  >
+                    <span className="material-symbols-outlined text-lg">download</span>
+                    Export
+                  </button>
+                  {overviewLoading && overview && (
+                    <span className="material-symbols-outlined animate-spin text-secondary">
+                      progress_activity
+                    </span>
+                  )}
                 </div>
               </div>
+
+              {overviewLoading && !overview ? (
+                <div className="flex flex-col gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                    {Array.from({ length: 4 }).map((_, index) => (
+                      <div
+                        key={index}
+                        className="h-36 rounded-xl bg-surface-container-lowest shadow-sm animate-pulse"
+                      />
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                    <div className="xl:col-span-2 h-80 rounded-xl bg-surface-container-lowest shadow-sm animate-pulse" />
+                    <div className="h-80 rounded-xl bg-surface-container-lowest shadow-sm animate-pulse" />
+                  </div>
+                </div>
+              ) : overviewError && !overview ? (
+                <div className="p-8 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col items-center text-center gap-3">
+                  <div className="w-12 h-12 rounded-xl bg-error-container text-error flex items-center justify-center">
+                    <span className="material-symbols-outlined text-2xl">cloud_off</span>
+                  </div>
+                  <h2 className="font-title-lg text-title-lg text-on-surface">
+                    Overview analytics unavailable
+                  </h2>
+                  <p className="font-body-md text-on-surface-variant max-w-md">{overviewError}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOverviewLoading(true);
+                      void fetchOverview(company.id, overviewRange);
+                    }}
+                    className="mt-2 px-4 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg hover:bg-primary-container transition-colors"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : overview ? (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                    <div className="p-5 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+                      <div className="flex items-start justify-between">
+                        <div className="flex flex-col">
+                          <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                            Total Revenue
+                          </span>
+                          <span className="font-display-lg text-display-lg text-on-surface mt-1 tracking-tight">
+                            {formatCurrency(overview.kpis.revenue)}
+                          </span>
+                        </div>
+                        <div className="w-11 h-11 rounded-xl bg-primary-fixed flex items-center justify-center text-primary">
+                          <span className="material-symbols-outlined text-2xl">payments</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 mt-4 pt-3 bg-surface-container-low/50 -mx-5 -mb-5 px-5 py-2.5 rounded-b-xl">
+                        <span
+                          className={`material-symbols-outlined text-base ${
+                            overview.kpis.revenue_delta_pct === null
+                              ? "text-secondary"
+                              : overview.kpis.revenue_delta_pct >= 0
+                                ? "text-primary"
+                                : "text-error"
+                          }`}
+                        >
+                          {overview.kpis.revenue_delta_pct === null
+                            ? "remove"
+                            : overview.kpis.revenue_delta_pct >= 0
+                              ? "trending_up"
+                              : "trending_down"}
+                        </span>
+                        <span className="font-label-sm text-label-sm text-on-surface-variant">
+                          {deltaLabel(overview.kpis.revenue_delta_pct)}
+                        </span>
+                        <span className="text-on-surface-variant text-label-sm ml-auto font-body-sm">
+                          Avg. {formatCurrency(overview.kpis.average_order_value)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-5 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+                      <div className="flex items-start justify-between">
+                        <div className="flex flex-col">
+                          <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                            Orders
+                          </span>
+                          <span className="font-display-lg text-display-lg text-on-surface mt-1 tracking-tight">
+                            {overview.kpis.orders.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="w-11 h-11 rounded-xl bg-secondary-container flex items-center justify-center text-primary">
+                          <span className="material-symbols-outlined text-2xl">receipt_long</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 mt-4 pt-3 bg-surface-container-low/50 -mx-5 -mb-5 px-5 py-2.5 rounded-b-xl">
+                        <span className="material-symbols-outlined text-on-tertiary-container text-base">
+                          pending_actions
+                        </span>
+                        <span className="font-label-sm text-label-sm text-on-tertiary-container">
+                          {overview.kpis.pending_orders} pending dispatch
+                        </span>
+                        <span className="text-on-surface-variant text-label-sm ml-auto font-body-sm">
+                          {deltaLabel(overview.kpis.orders_delta_pct)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-5 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+                      <div className="flex items-start justify-between">
+                        <div className="flex flex-col">
+                          <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                            Fulfillment Rate
+                          </span>
+                          <span className="font-display-lg text-display-lg text-on-surface mt-1 tracking-tight">
+                            {overview.kpis.fulfillment_rate.toFixed(1)}%
+                          </span>
+                        </div>
+                        <div className="w-11 h-11 rounded-xl bg-surface-container-high flex items-center justify-center text-on-surface">
+                          <span className="material-symbols-outlined text-2xl">local_shipping</span>
+                        </div>
+                      </div>
+                      <div className="mt-4 pt-3 bg-surface-container-low/50 -mx-5 -mb-5 px-5 py-2.5 rounded-b-xl">
+                        <div className="h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-primary transition-all"
+                            style={{ width: `${Math.min(overview.kpis.fulfillment_rate, 100)}%` }}
+                          />
+                        </div>
+                        <p className="font-label-sm text-label-sm text-on-surface-variant mt-2">
+                          {overview.kpis.fulfilled_orders} of {overview.kpis.orders} orders fulfilled
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="p-5 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+                      <div className="flex items-start justify-between">
+                        <div className="flex flex-col">
+                          <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                            Store Rating
+                          </span>
+                          <div className="flex items-baseline gap-1.5 mt-1">
+                            <span className="font-display-lg text-display-lg text-on-surface tracking-tight">
+                              {overview.kpis.review_count > 0
+                                ? overview.kpis.store_rating.toFixed(1)
+                                : "—"}
+                            </span>
+                            {overview.kpis.review_count > 0 && (
+                              <span className="text-on-tertiary-container font-title-lg">★</span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="w-11 h-11 rounded-xl bg-tertiary-fixed flex items-center justify-center text-tertiary">
+                          <span className="material-symbols-outlined text-2xl">verified_user</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 mt-4 pt-3 bg-surface-container-low/50 -mx-5 -mb-5 px-5 py-2.5 rounded-b-xl">
+                        <span className="material-symbols-outlined text-secondary text-base">
+                          reviews
+                        </span>
+                        <span className="font-label-sm text-label-sm text-on-surface-variant">
+                          {overview.kpis.review_count > 0
+                            ? `${overview.kpis.review_count.toLocaleString()} verified ${
+                                overview.kpis.review_count === 1 ? "review" : "reviews"
+                              }`
+                            : "No buyer reviews yet"}
+                        </span>
+                        <span className="font-label-sm text-label-sm text-primary ml-auto font-semibold">
+                          Tier {company.partner_tier}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                    <div className="xl:col-span-2 p-6 rounded-xl bg-surface-container-lowest shadow-sm">
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
+                        <div>
+                          <h2 className="font-title-lg text-title-lg text-on-surface">
+                            Revenue &amp; Orders
+                          </h2>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                            Live order volume and revenue for {overview.range.label.toLowerCase()}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-4 font-label-sm text-label-sm text-on-surface-variant">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-full bg-primary" />
+                            Revenue
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="w-2.5 h-2.5 rounded-full bg-secondary-fixed-dim" />
+                            Orders
+                          </span>
+                        </div>
+                      </div>
+                      <RevenueOrdersChart series={overview.series} />
+                    </div>
+
+                    <div className="p-6 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h2 className="font-title-lg text-title-lg text-on-surface">
+                            AI Diagnostic Demand
+                          </h2>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                            Parts requested in real repair orders
+                          </p>
+                        </div>
+                        <div className="w-10 h-10 rounded-xl bg-primary-fixed flex items-center justify-center text-primary shrink-0">
+                          <span className="material-symbols-outlined">auto_awesome</span>
+                        </div>
+                      </div>
+
+                      {overview.diagnostic_demand.length === 0 ? (
+                        <div className="flex-1 flex flex-col items-center justify-center text-center py-10">
+                          <span className="material-symbols-outlined text-3xl text-secondary">
+                            insights
+                          </span>
+                          <p className="font-body-md text-on-surface-variant mt-3 max-w-[220px]">
+                            No diagnostic demand recorded for this period yet.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-4 mt-5">
+                          {overview.diagnostic_demand.map((item) => (
+                            <div key={`${item.sku}-${item.label}`} className="flex flex-col gap-1.5">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="font-label-md text-label-md text-on-surface truncate">
+                                    {item.label}
+                                  </p>
+                                  <p className="font-body-sm text-body-sm text-on-surface-variant">
+                                    {item.code ? `Error code ${item.code}` : item.sku || "No SKU linked"}
+                                  </p>
+                                </div>
+                                <div className="text-right shrink-0">
+                                  <p className="font-label-md text-label-md text-on-surface">
+                                    {item.share.toFixed(1)}%
+                                  </p>
+                                  <p className="font-body-sm text-body-sm text-on-surface-variant">
+                                    {item.count} {item.count === 1 ? "order" : "orders"}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-primary"
+                                  style={{ width: `${Math.min(item.share, 100)}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="mt-auto pt-5">
+                        <button
+                          type="button"
+                          onClick={() => setActiveNav("analytics")}
+                          className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container-high transition-colors font-label-lg text-label-lg"
+                        >
+                          View catalog analytics
+                          <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                    <div className="xl:col-span-2 rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+                      <div className="flex items-center justify-between gap-3 px-6 pt-6 pb-4">
+                        <div>
+                          <h2 className="font-title-lg text-title-lg text-on-surface">Recent Orders</h2>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                            Latest orders matched to your catalog
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveNav("orders")}
+                          className="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-primary hover:text-primary-container"
+                        >
+                          View all
+                          <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                        </button>
+                      </div>
+                      {overview.recent_orders.length === 0 ? (
+                        <div className="px-6 pb-8 pt-2 text-center text-on-surface-variant font-body-md">
+                          No orders recorded in this period.
+                        </div>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full min-w-[720px] text-left border-collapse">
+                            <thead>
+                              <tr className="bg-surface-container-low text-on-surface-variant font-label-sm uppercase">
+                                <th className="py-3 px-6">Order</th>
+                                <th className="py-3 px-4">Customer</th>
+                                <th className="py-3 px-4">Part</th>
+                                <th className="py-3 px-4 text-right">Total</th>
+                                <th className="py-3 px-4">Status</th>
+                                <th className="py-3 px-6 text-right">Date</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-surface-container font-body-sm">
+                              {overview.recent_orders.map((order) => (
+                                <tr key={order.id} className="hover:bg-surface-container-low/50">
+                                  <td className="py-3.5 px-6 font-mono font-bold text-on-surface">
+                                    {order.id}
+                                  </td>
+                                  <td className="py-3.5 px-4 text-on-surface-variant">
+                                    {order.customer}
+                                  </td>
+                                  <td className="py-3.5 px-4">
+                                    <div className="font-semibold text-on-surface">
+                                      {order.part_needed}
+                                    </div>
+                                    <div className="text-on-surface-variant text-xs">
+                                      {order.sku || order.appliance}
+                                    </div>
+                                  </td>
+                                  <td className="py-3.5 px-4 text-right font-semibold text-on-surface">
+                                    {formatCurrency(order.total)}
+                                  </td>
+                                  <td className="py-3.5 px-4">
+                                    <span
+                                      className={`px-2.5 py-1 rounded-full font-label-sm ${orderStatusClass(
+                                        order.status
+                                      )}`}
+                                    >
+                                      {formatOrderStatus(order.status)}
+                                    </span>
+                                  </td>
+                                  <td className="py-3.5 px-6 text-right text-on-surface-variant">
+                                    {order.created_at_label}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="p-6 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h2 className="font-title-lg text-title-lg text-on-surface">
+                            Low Stock Alerts
+                          </h2>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                            Listings at or below 10 units
+                          </p>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm">
+                          {overview.low_stock.length}{" "}
+                          {overview.low_stock.length === 1 ? "item" : "items"}
+                        </span>
+                      </div>
+
+                      {overview.low_stock.length === 0 ? (
+                        <div className="flex-1 flex flex-col items-center justify-center text-center py-10">
+                          <span className="material-symbols-outlined text-3xl text-primary">
+                            inventory
+                          </span>
+                          <p className="font-body-md text-on-surface-variant mt-3 max-w-[220px]">
+                            All active listings are above the restock threshold.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-3 mt-5">
+                          {overview.low_stock.map((item) => (
+                            <div
+                              key={item.id}
+                              className="flex items-center gap-3 p-3 rounded-lg bg-surface-container-low"
+                            >
+                              <div className="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center text-on-surface-variant shrink-0">
+                                <span className="material-symbols-outlined text-xl">inventory_2</span>
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="font-label-md text-label-md text-on-surface truncate">
+                                  {item.title}
+                                </p>
+                                <p className="font-body-sm text-body-sm text-on-surface-variant">
+                                  {item.sku || "No SKU"} · {formatCurrency(item.price)}
+                                </p>
+                              </div>
+                              <div className="text-right shrink-0">
+                                <p className="font-label-md text-label-md text-error">
+                                  {item.stock === 0 ? "Out of stock" : `${item.stock} left`}
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSearchQuery(item.sku);
+                                    setActiveNav("inventory");
+                                  }}
+                                  className="font-label-sm text-label-sm text-primary hover:text-primary-container"
+                                >
+                                  Restock
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="mt-auto pt-5">
+                        <button
+                          type="button"
+                          onClick={() => setActiveNav("inventory")}
+                          className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container-high transition-colors font-label-lg text-label-lg"
+                        >
+                          Manage inventory
+                          <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              ) : null}
             </div>
           )}
 
