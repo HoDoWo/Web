@@ -119,12 +119,118 @@ type OverviewData = {
 
 type NavView = "overview" | "inventory" | "orders" | "analytics";
 
+type AnalyticsRange = "7d" | "30d" | "90d" | "ytd";
+
+type AnalyticsSeriesPoint = {
+  label: string;
+  revenue: number;
+  orders: number;
+  matched_orders: number;
+  ai_matches: number;
+  product_views: number;
+};
+
+type AnalyticsCategory = {
+  name: string;
+  revenue: number;
+  share: number;
+  growth_pct: number | null;
+};
+
+type AnalyticsSkuRow = {
+  sku: string;
+  title: string;
+  stock: number;
+  views: number;
+  ai_matches: number;
+  orders: number;
+  matched_orders: number;
+  units_sold: number;
+  revenue: number;
+};
+
+type AnalyticsQuality = {
+  return_rate: number;
+  returned_orders: number;
+  total_orders: number;
+  fitment_accuracy: number;
+  defect_free_dispatch: number;
+  warranty_escalations: number;
+};
+
+type AnalyticsData = {
+  range: {
+    key: AnalyticsRange;
+    label: string;
+    start: string;
+    end: string;
+  };
+  kpis: {
+    gmv: number;
+    previous_gmv: number;
+    gmv_delta_pct: number | null;
+    gmv_sparkline: number[];
+    catalog_conversion: number;
+    conversion_delta_pp: number | null;
+    sold_skus: number;
+    active_skus: number;
+    viewed_skus: number;
+    product_views: number;
+    unique_sessions: number;
+    conversion_sparkline: number[];
+    average_order_value: number;
+    aov_delta_amount: number | null;
+    fulfilled_orders: number;
+    aov_sparkline: number[];
+    ai_matched_share: number;
+    ai_matched_delta_pp: number | null;
+    ai_matches: number;
+    ai_diagnostics: number;
+    ai_matched_orders: number;
+    total_orders: number;
+  };
+  series: AnalyticsSeriesPoint[];
+  categories: AnalyticsCategory[];
+  fastest_growing: { name: string; growth_pct: number } | null;
+  top_skus: AnalyticsSkuRow[];
+  total_skus: number;
+  total_views: number;
+  total_ai_diagnostics: number;
+  total_ai_matches: number;
+  unique_sessions: number;
+  quality: AnalyticsQuality;
+};
+
 const OVERVIEW_RANGE_OPTIONS: ReadonlyArray<{ value: OverviewRange; label: string }> = [
   { value: "7d", label: "Last 7 days" },
   { value: "30d", label: "Last 30 days" },
   { value: "90d", label: "Last 90 days" },
   { value: "12m", label: "Last 12 months" },
 ];
+
+const ANALYTICS_RANGE_OPTIONS: ReadonlyArray<{
+  value: AnalyticsRange;
+  label: string;
+}> = [
+  { value: "7d", label: "Last 7 Days" },
+  { value: "30d", label: "Last 30 Days" },
+  { value: "90d", label: "Last 90 Days" },
+  { value: "ytd", label: "Year to Date" },
+];
+
+const ANALYTICS_BAR_COLORS = [
+  "bg-primary",
+  "bg-primary-container",
+  "bg-surface-tint",
+  "bg-on-tertiary-container",
+] as const;
+
+const ANALYTICS_TEXT_COLORS = [
+  "text-primary",
+  "text-secondary",
+  "text-on-surface-variant",
+  "text-on-surface-variant",
+] as const;
 
 function formatCurrency(value: number): string {
   return `$${value.toLocaleString("en-US", {
@@ -147,6 +253,54 @@ function niceMax(value: number): number {
   if (value <= 10) return Math.ceil(value);
   const step = 10 ** Math.floor(Math.log10(value));
   return Math.ceil(value / step) * step;
+}
+
+function formatWholeCurrency(value: number): string {
+  return `$${value.toLocaleString("en-US", {
+    maximumFractionDigits: 0,
+  })}`;
+}
+
+function formatNumber(value: number): string {
+  return value.toLocaleString("en-US");
+}
+
+function formatPercent(value: number, digits = 1): string {
+  return `${value.toFixed(digits)}%`;
+}
+
+function formatSignedPercent(value: number | null): string {
+  if (value === null) return "No baseline";
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${value.toFixed(1)}%`;
+}
+
+function formatSignedPoints(value: number | null): string {
+  if (value === null) return "No baseline";
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${value.toFixed(1)} pts`;
+}
+
+function formatSignedCurrency(value: number | null): string {
+  if (value === null) return "No baseline";
+  const sign = value > 0 ? "+" : value < 0 ? "-" : "";
+  return `${sign}$${Math.abs(value).toFixed(2)}`;
+}
+
+function clampPercent(value: number): number {
+  return Math.max(0, Math.min(100, value));
+}
+
+function deltaBadgeClass(value: number | null): string {
+  if (value === null || value === 0)
+    return "bg-surface-container text-on-surface-variant";
+  if (value < 0) return "bg-error-container text-on-error-container";
+  return "bg-secondary-container text-on-secondary-fixed";
+}
+
+function deltaIcon(value: number | null): string {
+  if (value === null || value === 0) return "remove";
+  return value < 0 ? "trending_down" : "trending_up";
 }
 
 function formatOrderStatus(status: string): string {
@@ -306,6 +460,172 @@ function RevenueOrdersChart({ series }: { series: OverviewSeriesPoint[] }) {
   );
 }
 
+function AnalyticsSparkline({
+  values,
+  color = "#26008c",
+}: {
+  values: number[];
+  color?: string;
+}) {
+  if (values.length < 2) return null;
+
+  const width = 64;
+  const height = 24;
+  const padding = 2;
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const span = max - min || 1;
+  const points = values
+    .map((value, index) => {
+      const x = padding + (index / (values.length - 1)) * (width - padding * 2);
+      const y =
+        height - padding - ((value - min) / span) * (height - padding * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="w-16 h-6 shrink-0"
+      fill="none"
+      aria-hidden="true"
+    >
+      <polyline
+        points={points}
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function AnalyticsTrendChart({ series }: { series: AnalyticsSeriesPoint[] }) {
+  if (
+    series.length === 0 ||
+    !series.some(
+      (point) => point.revenue > 0 || point.ai_matches > 0 || point.matched_orders > 0
+    )
+  ) {
+    return (
+      <div className="h-64 flex items-center justify-center text-on-surface-variant font-body-md">
+        No orders or telemetry recorded for this period.
+      </div>
+    );
+  }
+
+  const width = 760;
+  const height = 300;
+  const padding = { top: 24, right: 24, bottom: 44, left: 64 };
+  const plotWidth = width - padding.left - padding.right;
+  const plotHeight = height - padding.top - padding.bottom;
+  const maxRevenue = niceMax(Math.max(...series.map((point) => point.revenue), 1));
+  const maxMatches = Math.max(
+    ...series.map((point) => point.ai_matches),
+    1
+  );
+  const step = plotWidth / series.length;
+  const barWidth = Math.min(step * 0.46, 34);
+  const baseline = padding.top + plotHeight;
+  const gridLines = [0, 0.25, 0.5, 0.75, 1];
+
+  const matchPoints = series.map((point, index) => {
+    const x = padding.left + step * index + step / 2;
+    const y = baseline - (point.ai_matches / maxMatches) * plotHeight;
+    return { ...point, x, y };
+  });
+
+  const matchLine = matchPoints
+    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
+    .join(" ");
+
+  return (
+    <div className="w-full overflow-x-auto">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="w-full min-w-[620px] h-auto"
+        role="img"
+        aria-label="Revenue and AI matches over the selected period"
+      >
+        {gridLines.map((ratio) => {
+          const y = baseline - ratio * plotHeight;
+          return (
+            <g key={ratio}>
+              <line
+                x1={padding.left}
+                x2={width - padding.right}
+                y1={y}
+                y2={y}
+                stroke="#d3e4fe"
+                strokeWidth="1"
+              />
+              <text
+                x={padding.left - 10}
+                y={y + 4}
+                textAnchor="end"
+                fontSize="11"
+                fill="#474555"
+              >
+                {formatCompactCurrency(maxRevenue * ratio)}
+              </text>
+            </g>
+          );
+        })}
+
+        {series.map((point, index) => {
+          const center = padding.left + step * index + step / 2;
+          const barHeight = (point.revenue / maxRevenue) * plotHeight;
+          return (
+            <g key={`${point.label}-${index}`}>
+              <rect
+                x={center - barWidth / 2}
+                y={baseline - barHeight}
+                width={barWidth}
+                height={Math.max(barHeight, point.revenue > 0 ? 2 : 0)}
+                rx="5"
+                fill="#c8bfff"
+              >
+                <title>{`${point.label}: ${formatCurrency(point.revenue)} revenue, ${point.ai_matches} AI match${point.ai_matches === 1 ? "" : "es"}, ${point.product_views} product views`}</title>
+              </rect>
+              <text
+                x={center}
+                y={height - 16}
+                textAnchor="middle"
+                fontSize="11"
+                fill="#474555"
+              >
+                {point.label}
+              </text>
+            </g>
+          );
+        })}
+
+        <path
+          d={matchLine}
+          fill="none"
+          stroke="#ef9900"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {matchPoints.map((point, index) => (
+          <circle
+            key={`match-${index}`}
+            cx={point.x}
+            cy={point.y}
+            r="3.5"
+            fill="#ef9900"
+          >
+            <title>{`${point.label}: ${point.ai_matches} AI match${point.ai_matches === 1 ? "" : "es"}`}</title>
+          </circle>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 export default function SellerDashboardPage() {
   const router = useRouter();
 
@@ -343,6 +663,13 @@ export default function SellerDashboardPage() {
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(true);
   const [overviewError, setOverviewError] = useState("");
+
+  // Analytics & telemetry state
+  const [analyticsRange, setAnalyticsRange] = useState<AnalyticsRange>("30d");
+  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [analyticsError, setAnalyticsError] = useState("");
+  const [analyticsMenuOpen, setAnalyticsMenuOpen] = useState(false);
 
   // Filter & search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -470,6 +797,31 @@ export default function SellerDashboardPage() {
     }
   }, []);
 
+  const fetchAnalytics = useCallback(
+    async (companyId: string, range: AnalyticsRange) => {
+      setAnalyticsLoading(true);
+      setAnalyticsError("");
+      try {
+        const res = await fetch(
+          `/api/sellers/analytics?company_id=${encodeURIComponent(companyId)}&range=${range}`,
+          { cache: "no-store" }
+        );
+        if (!res.ok) {
+          throw new Error("Analytics request failed");
+        }
+        const data = (await res.json()) as AnalyticsData;
+        setAnalytics(data);
+      } catch {
+        setAnalyticsError(
+          "Could not load live analytics from the seller service."
+        );
+      } finally {
+        setAnalyticsLoading(false);
+      }
+    },
+    []
+  );
+
   useEffect(() => {
     if (isReady && company) {
       fetchProducts(company.id);
@@ -477,6 +829,14 @@ export default function SellerDashboardPage() {
       void fetchOverview(company.id, "30d");
     }
   }, [isReady, company, fetchProducts, fetchOrders, fetchOverview]);
+
+  useEffect(() => {
+    if (!isReady || !company || activeNav !== "analytics") return;
+    const handle = window.setTimeout(() => {
+      void fetchAnalytics(company.id, analyticsRange);
+    }, 0);
+    return () => window.clearTimeout(handle);
+  }, [isReady, company, activeNav, analyticsRange, fetchAnalytics]);
 
   // Sign out
   const handleSignOut = () => {
@@ -830,6 +1190,15 @@ export default function SellerDashboardPage() {
     showToast("Exported overview CSV.");
   };
 
+  // Download the live analytics view as a PDF via the browser print dialog
+  const handleDownloadReport = () => {
+    showToast(
+      'Opening the print dialog. Choose "Save as PDF" to download the report.',
+      "picture_as_pdf"
+    );
+    window.setTimeout(() => window.print(), 60);
+  };
+
   // Dispatch Order
   const handleDispatchOrder = async (orderId: string) => {
     if (!company) return;
@@ -841,6 +1210,9 @@ export default function SellerDashboardPage() {
       if (res.ok) {
         await fetchOrders(company.id);
         void fetchOverview(company.id, overviewRange);
+        if (activeNav === "analytics") {
+          void fetchAnalytics(company.id, analyticsRange);
+        }
         showToast(`Order ${orderId} marked as Dispatched.`);
       }
     } catch {
@@ -2004,36 +2376,574 @@ export default function SellerDashboardPage() {
 
           {/* ANALYTICS VIEW */}
           {activeNav === "analytics" && (
-            <div className="flex flex-col gap-6">
-              <div>
-                <h1 className="font-headline-lg text-headline-lg text-on-surface">Catalog Analytics</h1>
-                <p className="font-body-md text-on-surface-variant mt-1">
-                  Live performance breakdown across your {kpis.total_listings} catalog listings.
-                </p>
+            <div className="flex flex-col w-full">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-2.5 py-1 rounded-full">
+                      Live Telemetry
+                    </span>
+                    <span className="font-body-sm text-body-sm text-on-surface-variant">
+                      Seller ID #{seller.id} • {company.display_hub || company.legal_name}
+                    </span>
+                  </div>
+                  <h1 className="font-headline-lg text-headline-lg text-on-surface">
+                    Store Analytics &amp; Telemetry
+                  </h1>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  {analyticsLoading && analytics && (
+                    <span className="inline-flex items-center gap-1.5 text-on-surface-variant font-label-sm text-label-sm">
+                      <span className="material-symbols-outlined text-base animate-spin">
+                        progress_activity
+                      </span>
+                      Refreshing
+                    </span>
+                  )}
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setAnalyticsMenuOpen((open) => !open)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-lg text-label-lg shadow-sm hover:bg-surface-container-low transition-colors"
+                      aria-expanded={analyticsMenuOpen}
+                      aria-haspopup="menu"
+                    >
+                      <span className="material-symbols-outlined text-lg text-primary">
+                        calendar_today
+                      </span>
+                      <span>
+                        {ANALYTICS_RANGE_OPTIONS.find(
+                          (option) => option.value === analyticsRange
+                        )?.label ?? "Last 30 Days"}
+                      </span>
+                      <span className="material-symbols-outlined text-lg text-on-surface-variant">
+                        expand_more
+                      </span>
+                    </button>
+                    {analyticsMenuOpen && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label="Close date range menu"
+                          className="fixed inset-0 z-20 cursor-default"
+                          onClick={() => setAnalyticsMenuOpen(false)}
+                        />
+                        <div
+                          role="menu"
+                          className="absolute right-0 mt-2 w-48 rounded-xl bg-surface-container-lowest shadow-xl py-1.5 z-30"
+                        >
+                          {ANALYTICS_RANGE_OPTIONS.map((option) => {
+                            const active = option.value === analyticsRange;
+                            return (
+                              <button
+                                key={option.value}
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setAnalyticsRange(option.value);
+                                  setAnalyticsMenuOpen(false);
+                                }}
+                                className={`w-full text-left px-4 py-2 transition-colors ${
+                                  active
+                                    ? "font-label-lg text-label-lg text-primary bg-primary-fixed/40"
+                                    : "font-body-md text-body-md text-on-surface hover:bg-surface-container-low"
+                                }`}
+                              >
+                                {option.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleDownloadReport}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg shadow-sm hover:bg-primary-container transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-lg">
+                      picture_as_pdf
+                    </span>
+                    <span>Download PDF Report</span>
+                  </button>
+                </div>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div className="p-6 rounded-xl bg-surface-container-lowest shadow-sm">
-                  <span className="font-label-md text-secondary uppercase">Total Units Sold</span>
-                  <div className="font-display-lg text-on-surface mt-2">
-                    {products.reduce((acc, p) => acc + p.sales, 0).toLocaleString()}
-                  </div>
+
+              {analyticsLoading && !analytics ? (
+                <div className="flex flex-col items-center justify-center gap-3 py-24 text-on-surface-variant">
+                  <span className="material-symbols-outlined text-3xl animate-spin text-primary">
+                    progress_activity
+                  </span>
+                  <span className="font-body-md text-body-md">
+                    Loading live store telemetry…
+                  </span>
                 </div>
-                <div className="p-6 rounded-xl bg-surface-container-lowest shadow-sm">
-                  <span className="font-label-md text-secondary uppercase">Estimated Revenue</span>
-                  <div className="font-display-lg text-primary mt-2">
-                    ${kpis.monthly_sales.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+              ) : analyticsError && !analytics ? (
+                <div className="rounded-xl bg-error-container text-on-error-container p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <span className="material-symbols-outlined text-2xl">error</span>
+                    <div>
+                      <p className="font-label-lg text-label-lg">Telemetry unavailable</p>
+                      <p className="font-body-sm text-body-sm mt-0.5">
+                        {analyticsError}
+                      </p>
+                    </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      company && fetchAnalytics(company.id, analyticsRange)
+                    }
+                    className="px-4 py-2 rounded-lg bg-error text-on-error font-label-lg text-label-lg hover:opacity-95"
+                  >
+                    Retry
+                  </button>
                 </div>
-                <div className="p-6 rounded-xl bg-surface-container-lowest shadow-sm">
-                  <span className="font-label-md text-secondary uppercase">Stock Health</span>
-                  <div className="font-display-lg text-on-surface mt-2">
-                    {kpis.total_listings > 0
-                      ? Math.round(((kpis.total_listings - kpis.low_stock_count) / kpis.total_listings) * 100)
-                      : 100}
-                    %
+              ) : analytics ? (
+                <div
+                  className={`flex flex-col gap-8 ${
+                    analyticsLoading ? "opacity-70" : ""
+                  }`}
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+                    <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                          Gross Merchandise Value
+                        </span>
+                        <span className="w-9 h-9 rounded-lg bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+                          <span className="material-symbols-outlined text-xl">
+                            payments
+                          </span>
+                        </span>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                        <span className="font-display-lg text-display-lg text-on-surface">
+                          {formatWholeCurrency(analytics.kpis.gmv)}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm ${deltaBadgeClass(
+                            analytics.kpis.gmv_delta_pct
+                          )}`}
+                        >
+                          <span className="material-symbols-outlined text-xs">
+                            {deltaIcon(analytics.kpis.gmv_delta_pct)}
+                          </span>
+                          {formatSignedPercent(analytics.kpis.gmv_delta_pct)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between pt-1 gap-3">
+                        <span className="font-body-sm text-body-sm text-on-surface-variant">
+                          vs. {formatWholeCurrency(analytics.kpis.previous_gmv)} prev. period
+                        </span>
+                        <AnalyticsSparkline
+                          values={analytics.kpis.gmv_sparkline}
+                          color="#26008c"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                          Catalog Conversion
+                        </span>
+                        <span className="w-9 h-9 rounded-lg bg-secondary-container text-secondary flex items-center justify-center shrink-0">
+                          <span className="material-symbols-outlined text-xl">
+                            ads_click
+                          </span>
+                        </span>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                        <span className="font-display-lg text-display-lg text-on-surface">
+                          {formatPercent(analytics.kpis.catalog_conversion)}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm ${deltaBadgeClass(
+                            analytics.kpis.conversion_delta_pp
+                          )}`}
+                        >
+                          <span className="material-symbols-outlined text-xs">
+                            {deltaIcon(analytics.kpis.conversion_delta_pp)}
+                          </span>
+                          {formatSignedPoints(analytics.kpis.conversion_delta_pp)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between pt-1 gap-3">
+                        <span className="font-body-sm text-body-sm text-on-surface-variant">
+                          {formatNumber(analytics.kpis.viewed_skus)} of{" "}
+                          {formatNumber(analytics.kpis.active_skus)} active SKUs
+                          viewed · {formatNumber(analytics.kpis.product_views)}{" "}
+                          product views
+                        </span>
+                        <AnalyticsSparkline
+                          values={analytics.kpis.conversion_sparkline}
+                          color="#565e74"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                          Avg Order Value
+                        </span>
+                        <span className="w-9 h-9 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0">
+                          <span className="material-symbols-outlined text-xl">
+                            shopping_bag
+                          </span>
+                        </span>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                        <span className="font-display-lg text-display-lg text-on-surface">
+                          {formatCurrency(analytics.kpis.average_order_value)}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm ${deltaBadgeClass(
+                            analytics.kpis.aov_delta_amount
+                          )}`}
+                        >
+                          <span className="material-symbols-outlined text-xs">
+                            {deltaIcon(analytics.kpis.aov_delta_amount)}
+                          </span>
+                          {formatSignedCurrency(analytics.kpis.aov_delta_amount)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between pt-1 gap-3">
+                        <span className="font-body-sm text-body-sm text-on-surface-variant">
+                          {formatNumber(analytics.kpis.fulfilled_orders)} fulfilled orders
+                        </span>
+                        <AnalyticsSparkline
+                          values={analytics.kpis.aov_sparkline}
+                          color="#5c3800"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                          AI Diagnostic Match Rate
+                        </span>
+                        <span className="w-9 h-9 rounded-lg bg-primary text-on-primary flex items-center justify-center shrink-0">
+                          <span className="material-symbols-outlined text-xl">
+                            auto_awesome
+                          </span>
+                        </span>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                        <span className="font-display-lg text-display-lg text-primary">
+                          {formatPercent(analytics.kpis.ai_matched_share, 0)}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm ${deltaBadgeClass(
+                            analytics.kpis.ai_matched_delta_pp
+                          )}`}
+                        >
+                          <span className="material-symbols-outlined text-xs">
+                            bolt
+                          </span>
+                          {formatSignedPoints(analytics.kpis.ai_matched_delta_pp)}
+                        </span>
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <div className="w-full bg-surface-container rounded-full h-2 overflow-hidden">
+                          <div
+                            className="bg-primary h-2 rounded-full transition-all duration-500"
+                            style={{
+                              width: `${clampPercent(
+                                analytics.kpis.ai_matched_share
+                              )}%`,
+                            }}
+                          />
+                        </div>
+                        <span className="font-body-sm text-body-sm text-on-surface-variant">
+                          {formatNumber(analytics.kpis.ai_matches)} of{" "}
+                          {formatNumber(analytics.kpis.ai_diagnostics)} AI
+                          diagnostics matched ·{" "}
+                          {formatNumber(analytics.kpis.unique_sessions)} sessions
+                        </span>
+                      </div>
+                    </div>
                   </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div className="lg:col-span-8 bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col justify-between">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                        <div>
+                          <h2 className="font-title-lg text-title-lg text-on-surface">
+                            Sales &amp; Revenue Trend
+                          </h2>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">
+                            Gross revenue (bars) vs. AI part matches (line)
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-4">
+                          <div className="flex items-center gap-2">
+                            <span className="w-3 h-3 rounded-sm bg-primary" />
+                            <span className="font-label-sm text-label-sm text-on-surface-variant">
+                              Revenue ($)
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="w-3 h-0.5 bg-on-tertiary-container" />
+                            <span className="font-label-sm text-label-sm text-on-surface-variant">
+                              AI Matches
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <AnalyticsTrendChart series={analytics.series} />
+                    </div>
+
+                    <div className="lg:col-span-4 bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col justify-between">
+                      <div className="flex items-center justify-between mb-6 gap-3">
+                        <div>
+                          <h2 className="font-title-lg text-title-lg text-on-surface">
+                            Sales by Category
+                          </h2>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">
+                            Share of {formatWholeCurrency(analytics.kpis.gmv)} GMV
+                          </p>
+                        </div>
+                        <span className="material-symbols-outlined text-on-surface-variant">
+                          pie_chart
+                        </span>
+                      </div>
+                      {analytics.categories.length === 0 ? (
+                        <div className="flex-1 flex items-center justify-center py-10 text-center text-on-surface-variant font-body-sm text-body-sm">
+                          No category revenue recorded for this period.
+                        </div>
+                      ) : (
+                        <div className="flex flex-col gap-5">
+                          {analytics.categories.map((category, index) => (
+                            <div
+                              key={category.name}
+                              className="flex flex-col gap-2"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-label-lg text-label-lg text-on-surface truncate">
+                                  {category.name}
+                                </span>
+                                <span
+                                  className={`font-label-md text-label-md shrink-0 ${
+                                    ANALYTICS_TEXT_COLORS[index] ??
+                                    "text-on-surface-variant"
+                                  }`}
+                                >
+                                  {formatPercent(category.share, 0)} •{" "}
+                                  {formatWholeCurrency(category.revenue)}
+                                </span>
+                              </div>
+                              <div className="w-full h-2.5 bg-surface-container rounded-full overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full ${
+                                    ANALYTICS_BAR_COLORS[index] ?? "bg-primary"
+                                  }`}
+                                  style={{
+                                    width: `${clampPercent(category.share)}%`,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      <div className="mt-6 p-3.5 rounded-lg bg-surface-container-low flex items-center justify-between gap-3">
+                        <span className="font-body-sm text-body-sm text-on-surface-variant">
+                          Fastest growing
+                        </span>
+                        {analytics.fastest_growing ? (
+                          <span className="font-label-md text-label-md text-primary text-right">
+                            {analytics.fastest_growing.name} (
+                            {formatSignedPercent(
+                              analytics.fastest_growing.growth_pct
+                            )}
+                            )
+                          </span>
+                        ) : (
+                          <span className="font-label-md text-label-md text-on-surface-variant text-right">
+                            No prior-period baseline
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div className="lg:col-span-9 bg-surface-container-lowest rounded-xl p-6 shadow-sm overflow-hidden">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <div>
+                          <h2 className="font-title-lg text-title-lg text-on-surface">
+                            Top Performing SKUs
+                          </h2>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant">
+                            Ranked by revenue, product views and AI matches
+                            recorded in the selected period
+                          </p>
+                        </div>
+                        <span className="font-label-md text-label-md text-primary bg-primary-fixed px-3 py-1 rounded-full self-start sm:self-auto">
+                          Showing top {analytics.top_skus.length} of{" "}
+                          {analytics.total_skus} SKUs
+                        </span>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="bg-surface-container-low">
+                              <th className="py-3 px-4 rounded-l-lg font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                                SKU
+                              </th>
+                              <th className="py-3 px-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
+                                Product Name
+                              </th>
+                              <th className="py-3 px-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right">
+                                Views
+                              </th>
+                              <th className="py-3 px-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right">
+                                AI Matches
+                              </th>
+                              <th className="py-3 px-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right">
+                                Orders
+                              </th>
+                              <th className="py-3 px-4 rounded-r-lg font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right">
+                                Revenue
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {analytics.top_skus.length === 0 ? (
+                              <tr>
+                                <td
+                                  colSpan={6}
+                                  className="py-12 text-center text-on-surface-variant font-body-md text-body-md"
+                                >
+                                  No SKU sales or views recorded for this period.
+                                </td>
+                              </tr>
+                            ) : (
+                              analytics.top_skus.map((row, index) => (
+                                <tr
+                                  key={`${row.sku}-${index}`}
+                                  className={`hover:bg-surface-container-low/60 transition-colors ${
+                                    index % 2 === 1
+                                      ? "bg-surface-container-low/30"
+                                      : ""
+                                  }`}
+                                >
+                                  <td className="py-3.5 px-4 font-label-md text-label-md text-primary whitespace-nowrap">
+                                    {row.sku || "No SKU"}
+                                  </td>
+                                  <td className="py-3.5 px-4 font-label-lg text-label-lg text-on-surface">
+                                    {row.title}
+                                  </td>
+                                  <td className="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant text-right">
+                                    {formatNumber(row.views)}
+                                  </td>
+                                  <td className="py-3.5 px-4 text-right">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">
+                                      {formatNumber(row.ai_matches)}
+                                    </span>
+                                  </td>
+                                  <td className="py-3.5 px-4 font-label-lg text-label-lg text-on-surface text-right">
+                                    {formatNumber(row.orders)}
+                                  </td>
+                                  <td className="py-3.5 px-4 font-label-lg text-label-lg text-on-surface text-right">
+                                    {formatWholeCurrency(row.revenue)}
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <div className="lg:col-span-3 bg-primary text-on-primary rounded-xl p-6 shadow-md flex flex-col justify-between gap-6">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-label-md text-label-md uppercase tracking-wider text-on-primary-container">
+                          Return Rate &amp; Quality
+                        </span>
+                        <span className="material-symbols-outlined text-on-primary-container">
+                          verified_user
+                        </span>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-baseline gap-2 flex-wrap">
+                          <span className="font-display-lg text-display-lg text-on-primary">
+                            {formatPercent(analytics.quality.return_rate)}
+                          </span>
+                          <span className="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-on-primary/15 text-on-primary">
+                            {analytics.quality.returned_orders === 0
+                              ? "No returns"
+                              : `${analytics.quality.returned_orders} returned`}
+                          </span>
+                        </div>
+                        <span className="font-body-sm text-body-sm text-on-primary-container">
+                          Return rate across{" "}
+                          {formatNumber(analytics.quality.total_orders)} orders
+                        </span>
+                      </div>
+                      <div className="flex flex-col gap-3">
+                        <div className="flex items-center justify-between text-on-primary gap-3">
+                          <span className="font-body-sm text-body-sm text-on-primary-container">
+                            AI Fitment Accuracy
+                          </span>
+                          <span className="font-label-md text-label-md">
+                            {formatPercent(analytics.quality.fitment_accuracy)}
+                          </span>
+                        </div>
+                        <div className="w-full h-2 bg-on-primary/20 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-tertiary-fixed-dim rounded-full transition-all duration-500"
+                            style={{
+                              width: `${clampPercent(
+                                analytics.quality.fitment_accuracy
+                              )}%`,
+                            }}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between text-on-primary pt-1 gap-3">
+                          <span className="font-body-sm text-body-sm text-on-primary-container">
+                            Defect-Free Dispatch
+                          </span>
+                          <span className="font-label-md text-label-md">
+                            {formatPercent(
+                              analytics.quality.defect_free_dispatch
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-lg bg-on-primary/10 flex items-center gap-2.5">
+                        <span className="material-symbols-outlined text-tertiary-fixed-dim text-lg">
+                          {analytics.quality.warranty_escalations === 0
+                            ? "check_circle"
+                            : "warning"}
+                        </span>
+                        <span className="font-body-sm text-body-sm text-on-primary">
+                          {analytics.quality.warranty_escalations === 0
+                            ? `No warranty escalations in ${analytics.range.label.toLowerCase()}`
+                            : `${analytics.quality.warranty_escalations} warranty escalation${
+                                analytics.quality.warranty_escalations === 1
+                                  ? ""
+                                  : "s"
+                              } in ${analytics.range.label.toLowerCase()}`}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="font-body-sm text-body-sm text-on-surface-variant">
+                    Metrics are computed live by the marketplace backend from
+                    seller orders, real product-detail views, AI diagnosis and
+                    part-match events, return/warranty status changes and
+                    catalog SKUs. Catalog conversion is the share of viewed SKUs
+                    that sold in the period; AI diagnostic match rate is the
+                    share of diagnoses that resolved to one of your SKUs.
+                  </p>
                 </div>
-              </div>
+              ) : null}
             </div>
           )}
         </main>
