@@ -228,6 +228,15 @@ export async function GET(req: NextRequest) {
     ]);
 
     if (!productsResponse.ok || !ordersResponse.ok) {
+      const status = [productsResponse.status, ordersResponse.status].find(
+        (code) => code === 401 || code === 403
+      );
+      if (status) {
+        return NextResponse.json(
+          { error: "Seller authentication required." },
+          { status }
+        );
+      }
       return NextResponse.json(
         { error: "The seller analytics service is unavailable." },
         { status: 502 }
