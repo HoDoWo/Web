@@ -296,6 +296,40 @@ export default function SellerPortalPage() {
     setErrorMessage(null);
   };
 
+  const resumeVerification = async (email: string, password: string) => {
+    try {
+      const response = await fetch("/api/sellers/register/resume", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setErrorMessage(detailMessage(data, "Could not resume verification."));
+        return;
+      }
+      const info = data.verification || {};
+      setWorkEmail(email);
+      setAuthTab("register");
+      setVerificationInfo({
+        status: data.status,
+        message: info.message || "Your account is still pending verification.",
+        companyId: info.company_id,
+        domain: info.domain,
+        recordName: info.record_name,
+        recordValue: info.record_value,
+        token: info.token,
+      });
+      setRegistrationStep(
+        data.status === "pending_domain" && info.record_name ? "dns" : "waiting"
+      );
+    } catch {
+      setErrorMessage("Unable to connect to the backend server. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   // Submit Login to real backend
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -314,6 +348,19 @@ export default function SellerPortalPage() {
 
       const data = await response.json();
       if (!response.ok) {
+        const detail = data?.detail;
+        const pendingStatus =
+          detail && typeof detail === "object" && "status" in detail
+            ? (detail as { status?: unknown }).status
+            : undefined;
+        if (
+          response.status === 403 &&
+          typeof pendingStatus === "string" &&
+          pendingStatus.startsWith("pending")
+        ) {
+          await resumeVerification(loginEmail.trim(), loginPassword);
+          return;
+        }
         setErrorMessage(detailMessage(data, "Invalid business email or password."));
         setIsSubmitting(false);
         return;
