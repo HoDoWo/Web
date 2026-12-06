@@ -10,6 +10,30 @@ import {
   type SellerPerson,
 } from "../_components/SellerShell";
 
+/**
+ * Seller APIs are authenticated with the signed session token. Reads happen
+ * only in the browser, so the token always comes from localStorage.
+ */
+function sellerAuthHeaders(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem("hodowo_seller_session");
+    const token = raw ? (JSON.parse(raw) as { token?: string }).token : undefined;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
+function redirectIfUnauthorized(status: number): boolean {
+  if (status !== 401) return false;
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem("hodowo_seller_session");
+    window.location.assign("/seller");
+  }
+  return true;
+}
+
 type Product = {
   id: string;
   company_id: string;
@@ -117,9 +141,18 @@ type OverviewData = {
   diagnostic_demand: OverviewDemand[];
 };
 
-type NavView = "overview" | "inventory" | "orders" | "analytics";
+type NavView = "overview" | "inventory" | "orders" | "analytics" | "approvals";
 
 type AnalyticsRange = "7d" | "30d" | "90d" | "ytd";
+
+type PendingApproval = {
+  id: string;
+  full_name: string;
+  email: string;
+  role: string;
+  phone?: string;
+  status: string;
+};
 
 type AnalyticsSeriesPoint = {
   label: string;
@@ -671,6 +704,15 @@ export default function SellerDashboardPage() {
   const [analyticsError, setAnalyticsError] = useState("");
   const [analyticsMenuOpen, setAnalyticsMenuOpen] = useState(false);
 
+  // Team approvals (company administrators only)
+  const [approvals, setApprovals] = useState<PendingApproval[]>([]);
+  const [approvalsLoading, setApprovalsLoading] = useState(false);
+  const [approvalsError, setApprovalsError] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteName, setInviteName] = useState("");
+  const [inviteSubmitting, setInviteSubmitting] = useState(false);
+  const [inviteMessage, setInviteMessage] = useState("");
+
   // Filter & search state
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
@@ -727,7 +769,13 @@ export default function SellerDashboardPage() {
 
       const params = new URLSearchParams(window.location.search);
       const viewParam = params.get("view");
-      if (viewParam === "overview" || viewParam === "inventory" || viewParam === "orders" || viewParam === "analytics") {
+      if (
+        viewParam === "overview" ||
+        viewParam === "inventory" ||
+        viewParam === "orders" ||
+        viewParam === "analytics" ||
+        viewParam === "approvals"
+      ) {
         setActiveNav(viewParam);
       }
       const qParam = params.get("q");
@@ -746,6 +794,7 @@ export default function SellerDashboardPage() {
     try {
       const res = await fetch(`/api/sellers/products?company_id=${encodeURIComponent(companyId)}`, {
         cache: "no-store",
+        headers: sellerAuthHeaders(),
       });
       if (res.ok) {
         const data = await res.json();
@@ -753,6 +802,8 @@ export default function SellerDashboardPage() {
         if (data.kpis) setKpis(data.kpis);
         if (data.categories) setCategories(data.categories);
         if (data.conditions) setConditions(data.conditions);
+      } else if (redirectIfUnauthorized(res.status)) {
+        return;
       }
     } catch {
       showToast("Could not reach backend inventory service.", "error");
@@ -765,6 +816,7 @@ export default function SellerDashboardPage() {
     try {
       const res = await fetch(`/api/sellers/orders?company_id=${encodeURIComponent(companyId)}`, {
         cache: "no-store",
+        headers: sellerAuthHeaders(),
       });
       if (res.ok) {
         const data = await res.json();
@@ -780,12 +832,13 @@ export default function SellerDashboardPage() {
     try {
       const res = await fetch(
         `/api/sellers/overview?company_id=${encodeURIComponent(companyId)}&range=${range}`,
-        { cache: "no-store" }
+        { cache: "no-store", headers: sellerAuthHeaders() }
       );
       if (res.ok) {
         const data = (await res.json()) as OverviewData;
         setOverview(data);
       } else {
+        if (redirectIfUnauthorized(res.status)) return;
         setOverview(null);
         setOverviewError("Could not load overview analytics.");
       }
@@ -804,9 +857,10 @@ export default function SellerDashboardPage() {
       try {
         const res = await fetch(
           `/api/sellers/analytics?company_id=${encodeURIComponent(companyId)}&range=${range}`,
-          { cache: "no-store" }
+          { cache: "no-store", headers: sellerAuthHeaders() }
         );
         if (!res.ok) {
+          if (redirectIfUnauthorized(res.status)) return;
           throw new Error("Analytics request failed");
         }
         const data = (await res.json()) as AnalyticsData;
@@ -822,6 +876,79 @@ export default function SellerDashboardPage() {
     []
   );
 
+  const fetchApprovals = useCallback(async () => {
+    setApprovalsLoading(true);
+    setApprovalsError("");
+    try {
+      const res = await fetch("/api/sellers/approvals", {
+        cache: "no-store",
+        headers: sellerAuthHeaders(),
+      });
+      if (!res.ok) throw new Error("Approvals request failed");
+      const data = await res.json();
+      setApprovals(Array.isArray(data.approvals) ? data.approvals : []);
+    } catch {
+      setApprovals([]);
+      setApprovalsError("Could not load pending team members.");
+    } finally {
+      setApprovalsLoading(false);
+    }
+  }, []);
+
+  const handleApproval = useCallback(
+    async (sellerId: string, action: "approve" | "reject") => {
+      try {
+        const res = await fetch(`/api/sellers/approvals/${sellerId}/${action}`, {
+          method: "POST",
+          headers: sellerAuthHeaders(),
+        });
+        if (!res.ok) throw new Error("Approval request failed");
+        setApprovals((prev) => prev.filter((row) => row.id !== sellerId));
+        showToast(
+          action === "approve" ? "Seller access approved." : "Seller request rejected.",
+          action === "approve" ? "check_circle" : "block"
+        );
+      } catch {
+        showToast("Could not update the seller request.", "error");
+      }
+    },
+    [showToast]
+  );
+
+  const handleInvite = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      setInviteSubmitting(true);
+      setInviteMessage("");
+      try {
+        const res = await fetch("/api/sellers/invitations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...sellerAuthHeaders() },
+          body: JSON.stringify({ email: inviteEmail.trim(), full_name: inviteName.trim() }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const detail = data?.detail;
+          throw new Error(
+            typeof detail === "string" ? detail : "Could not send the invitation."
+          );
+        }
+        setInviteMessage(
+          data?.email_sent
+            ? `Invitation sent to ${inviteEmail.trim()}.`
+            : `Invitation recorded for ${inviteEmail.trim()}. The colleague can now register with that email.`
+        );
+        setInviteEmail("");
+        setInviteName("");
+      } catch (err) {
+        setInviteMessage(err instanceof Error ? err.message : "Could not send the invitation.");
+      } finally {
+        setInviteSubmitting(false);
+      }
+    },
+    [inviteEmail, inviteName]
+  );
+
   useEffect(() => {
     if (isReady && company) {
       fetchProducts(company.id);
@@ -829,6 +956,11 @@ export default function SellerDashboardPage() {
       void fetchOverview(company.id, "30d");
     }
   }, [isReady, company, fetchProducts, fetchOrders, fetchOverview]);
+
+  useEffect(() => {
+    if (!isReady || activeNav !== "approvals" || !seller?.is_admin) return;
+    void fetchApprovals();
+  }, [isReady, activeNav, seller?.is_admin, fetchApprovals]);
 
   useEffect(() => {
     if (!isReady || !company || activeNav !== "analytics") return;
@@ -944,7 +1076,7 @@ export default function SellerDashboardPage() {
       if (editingProduct) {
         const res = await fetch(`/api/sellers/products/${editingProduct.id}`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...sellerAuthHeaders() },
           body: JSON.stringify({
             company_id: company.id,
             title: formTitle.trim(),
@@ -967,7 +1099,7 @@ export default function SellerDashboardPage() {
       } else {
         const res = await fetch("/api/sellers/products", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...sellerAuthHeaders() },
           body: JSON.stringify({
             company_id: company.id,
             title: formTitle.trim(),
@@ -1004,7 +1136,7 @@ export default function SellerDashboardPage() {
     try {
       const res = await fetch(`/api/sellers/products/${product.id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...sellerAuthHeaders() },
         body: JSON.stringify({
           company_id: company.id,
           status: nextStatus,
@@ -1030,7 +1162,7 @@ export default function SellerDashboardPage() {
     try {
       const res = await fetch(
         `/api/sellers/products/${deleteTarget.id}?company_id=${encodeURIComponent(company.id)}`,
-        { method: "DELETE" }
+        { method: "DELETE", headers: sellerAuthHeaders() }
       );
       if (res.ok) {
         setSelectedIds((prev) => prev.filter((id) => id !== deleteTarget.id));
@@ -1051,7 +1183,7 @@ export default function SellerDashboardPage() {
     try {
       const res = await fetch("/api/sellers/products/batch-delete", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...sellerAuthHeaders() },
         body: JSON.stringify({
           company_id: company.id,
           product_ids: selectedIds,
@@ -1075,7 +1207,7 @@ export default function SellerDashboardPage() {
     try {
       const res = await fetch("/api/sellers/products/batch-status", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...sellerAuthHeaders() },
         body: JSON.stringify({
           company_id: company.id,
           product_ids: selectedIds,
@@ -1205,7 +1337,7 @@ export default function SellerDashboardPage() {
     try {
       const res = await fetch(
         `/api/sellers/orders/${orderId}?company_id=${encodeURIComponent(company.id)}`,
-        { method: "PATCH" }
+        { method: "PATCH", headers: sellerAuthHeaders() }
       );
       if (res.ok) {
         await fetchOrders(company.id);
@@ -2944,6 +3076,151 @@ export default function SellerDashboardPage() {
                   </p>
                 </div>
               ) : null}
+            </div>
+          )}
+
+          {/* TEAM APPROVALS VIEW */}
+          {activeNav === "approvals" && seller.is_admin && (
+            <div className="flex flex-col w-full">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+                <div className="flex flex-col gap-1">
+                  <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-2.5 py-1 rounded-full self-start">
+                    Company Administration
+                  </span>
+                  <h1 className="font-headline-lg text-headline-lg text-on-surface">
+                    Team Access Requests
+                  </h1>
+                  <p className="font-body-md text-body-md text-on-surface-variant">
+                    Colleagues who verified their work email and are waiting to join{" "}
+                    {company.legal_name}.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void fetchApprovals()}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container-lowest font-label-lg text-label-lg text-on-surface shadow-sm hover:bg-surface-container-low transition-colors"
+                >
+                  <span className="material-symbols-outlined text-lg text-primary">refresh</span>
+                  Refresh
+                </button>
+              </div>
+
+              <form
+                onSubmit={handleInvite}
+                className="mb-6 bg-surface-container-lowest rounded-xl shadow-sm p-5 flex flex-col lg:flex-row lg:items-end gap-4"
+              >
+                <div className="flex flex-col gap-1 flex-1">
+                  <label className="font-label-md text-label-md text-on-surface font-semibold" htmlFor="invite-name">
+                    Colleague name (optional)
+                  </label>
+                  <input
+                    id="invite-name"
+                    type="text"
+                    value={inviteName}
+                    onChange={(e) => setInviteName(e.target.value)}
+                    placeholder="e.g. Anna Schmidt"
+                    className="h-11 px-3 rounded-lg bg-surface-container-low border border-outline-variant/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                </div>
+                <div className="flex flex-col gap-1 flex-1">
+                  <label className="font-label-md text-label-md text-on-surface font-semibold" htmlFor="invite-email">
+                    Corporate work email
+                  </label>
+                  <input
+                    id="invite-email"
+                    type="email"
+                    required
+                    value={inviteEmail}
+                    onChange={(e) => setInviteEmail(e.target.value)}
+                    placeholder="colleague@company.com"
+                    className="h-11 px-3 rounded-lg bg-surface-container-low border border-outline-variant/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={inviteSubmitting}
+                  className="h-11 px-5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg hover:bg-primary-container transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                >
+                  <span className="material-symbols-outlined text-lg">person_add</span>
+                  {inviteSubmitting ? "Inviting..." : "Invite colleague"}
+                </button>
+                {inviteMessage && (
+                  <p className="font-body-sm text-body-sm text-on-surface-variant lg:max-w-xs">
+                    {inviteMessage}
+                  </p>
+                )}
+              </form>
+
+              <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+                {approvalsLoading ? (
+                  <div className="p-10 flex items-center justify-center gap-3 text-on-surface-variant font-label-lg">
+                    <span className="material-symbols-outlined animate-spin">progress_activity</span>
+                    Loading requests...
+                  </div>
+                ) : approvalsError ? (
+                  <div className="p-10 text-center text-error font-label-lg">{approvalsError}</div>
+                ) : approvals.length === 0 ? (
+                  <div className="p-10 flex flex-col items-center gap-2 text-center">
+                    <span className="material-symbols-outlined text-4xl text-secondary">verified_user</span>
+                    <p className="font-title-md text-title-md text-on-surface">No pending requests</p>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant">
+                      New colleagues who verify a company email will appear here.
+                    </p>
+                  </div>
+                ) : (
+                  <table className="w-full text-left">
+                    <thead className="bg-surface-container-low font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
+                      <tr>
+                        <th className="px-6 py-3">Name</th>
+                        <th className="px-6 py-3">Work email</th>
+                        <th className="px-6 py-3">Requested role</th>
+                        <th className="px-6 py-3">Status</th>
+                        <th className="px-6 py-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-surface-container">
+                      {approvals.map((row) => (
+                        <tr key={row.id} className="hover:bg-surface-container-low/60 transition-colors">
+                          <td className="px-6 py-4 font-label-lg text-label-lg text-on-surface">
+                            {row.full_name}
+                          </td>
+                          <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
+                            {row.email}
+                          </td>
+                          <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
+                            {row.role}
+                          </td>
+                          <td className="px-6 py-4">
+                            <span className="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container">
+                              {row.status === "pending_admin_approval"
+                                ? "Awaiting approval"
+                                : "Manual review"}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => void handleApproval(row.id, "reject")}
+                                className="px-3 py-1.5 rounded-lg font-label-md text-label-md text-error hover:bg-error-container/40 transition-colors"
+                              >
+                                Reject
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleApproval(row.id, "approve")}
+                                className="px-3 py-1.5 rounded-lg font-label-md text-label-md bg-primary text-on-primary hover:bg-primary-container transition-colors"
+                              >
+                                Approve
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
             </div>
           )}
         </main>

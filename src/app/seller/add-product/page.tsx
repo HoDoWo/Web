@@ -11,6 +11,17 @@ import {
   type SellerPerson,
 } from "../_components/SellerShell";
 
+function sellerAuthHeaders(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem("hodowo_seller_session");
+    const token = raw ? (JSON.parse(raw) as { token?: string }).token : undefined;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
 type ListingKind = "replacement" | "appliance" | "accessory";
 
 type MediaItem = {
@@ -140,7 +151,10 @@ function AddProductWizardContent() {
       setIsReady(true);
 
       // Load user-created compatibility brands for this company
-      fetch(`/api/sellers/brands?company_id=${encodeURIComponent(parsed.company.id)}`, { cache: "no-store" })
+      fetch(`/api/sellers/brands?company_id=${encodeURIComponent(parsed.company.id)}`, {
+        cache: "no-store",
+        headers: sellerAuthHeaders(),
+      })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (Array.isArray(data?.brands)) {
@@ -150,7 +164,9 @@ function AddProductWizardContent() {
         .catch(() => {});
 
       if (initialDraftId) {
-        fetch(`/api/sellers/products/${encodeURIComponent(initialDraftId)}?company_id=${encodeURIComponent(parsed.company.id)}`)
+        fetch(`/api/sellers/products/${encodeURIComponent(initialDraftId)}?company_id=${encodeURIComponent(parsed.company.id)}`, {
+          headers: sellerAuthHeaders(),
+        })
           .then((res) => (res.ok ? res.json() : null))
           .then((data) => {
             if (data?.product) {
@@ -287,7 +303,7 @@ function AddProductWizardContent() {
     try {
       const res = await fetch("/api/sellers/brands", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...sellerAuthHeaders() },
         body: JSON.stringify({ company_id: company.id, name: clean }),
       });
       const data = await res.json();
@@ -414,7 +430,7 @@ function AddProductWizardContent() {
 
       const res = await fetch("/api/sellers/products/draft", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...sellerAuthHeaders() },
         body: JSON.stringify(payload),
       });
       const data = await res.json();
@@ -491,7 +507,7 @@ function AddProductWizardContent() {
     try {
       const res = await fetch("/api/sellers/products/publish", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...sellerAuthHeaders() },
         body: JSON.stringify({
           company_id: company.id,
           draft_id: draftId,

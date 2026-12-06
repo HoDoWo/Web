@@ -19,6 +19,16 @@ type Company = {
   verified: boolean;
 };
 
+function detailMessage(data: unknown, fallback: string): string {
+  const detail = (data as { detail?: unknown } | null)?.detail;
+  if (typeof detail === "string") return detail;
+  if (detail && typeof detail === "object" && "message" in detail) {
+    const message = (detail as { message?: unknown }).message;
+    if (typeof message === "string") return message;
+  }
+  return fallback;
+}
+
 export default function SellerPortalPage() {
   const router = useRouter();
 
@@ -54,6 +64,23 @@ export default function SellerPortalPage() {
   const [showRegPassword, setShowRegPassword] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  // Email verification / company verification flow
+  type RegistrationStep = "form" | "verify" | "dns" | "waiting" | "done";
+  type VerificationInfo = {
+    status: string;
+    message: string;
+    companyId?: string | null;
+    domain?: string;
+    recordName?: string;
+    recordValue?: string;
+    token?: string;
+  };
+  const [registrationStep, setRegistrationStep] = useState<RegistrationStep>("form");
+  const [registrationId, setRegistrationId] = useState<string | null>(null);
+  const [verificationCode, setVerificationCode] = useState<string>("");
+  const [devCode, setDevCode] = useState<string | null>(null);
+  const [verificationInfo, setVerificationInfo] = useState<VerificationInfo | null>(null);
 
   // Load companies from backend on mount
   useEffect(() => {
@@ -119,14 +146,14 @@ export default function SellerPortalPage() {
     }
   };
 
-  // Submit Registration to real backend
+  // Submit Registration to real backend: step 1 asks for the email code.
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("/api/sellers/register", {
+      const response = await fetch("/api/sellers/register/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -144,23 +171,161 @@ export default function SellerPortalPage() {
 
       const data = await response.json();
       if (!response.ok) {
-        setErrorMessage(data?.detail || "Registration failed. Please check your inputs.");
+        setErrorMessage(detailMessage(data, "Registration failed. Please check your inputs."));
         setIsSubmitting(false);
         return;
       }
 
-      localStorage.setItem(
-        "hodowo_seller_session",
-        JSON.stringify({
-          seller: data.seller,
-          company: data.company,
-          token: data.token,
-        })
-      );
-
-      router.push("/seller/dashboard");
+      setRegistrationId(data.registration_id);
+      setDevCode(data.dev_code || null);
+      setVerificationInfo({
+        status: "pending_email",
+        message: data.message || "Enter the verification code sent to your work email.",
+        companyId: data.company_id,
+        domain: data.domain,
+      });
+      setVerificationCode("");
+      setRegistrationStep("verify");
     } catch {
       setErrorMessage("Unable to connect to the backend server. Please verify the backend is running.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Step 2: consume the emailed code and branch into DNS or admin approval.
+  const handleVerifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!registrationId) return;
+    setErrorMessage(null);
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("/api/sellers/register/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          registration_id: registrationId,
+          code: verificationCode.trim(),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setErrorMessage(detailMessage(data, "The verification code is incorrect."));
+        return;
+      }
+
+      const info = data.verification || {};
+      setVerificationInfo({
+        status: data.status,
+        message: info.message || "Your email is verified.",
+        companyId: info.company_id || data.company?.id,
+        domain: info.domain,
+        recordName: info.record_name,
+        recordValue: info.record_value,
+        token: info.token,
+      });
+      if (data.status === "pending_domain" && info.record_name) {
+        setRegistrationStep("dns");
+      } else if (data.status === "active") {
+        setRegistrationStep("done");
+      } else {
+        setRegistrationStep("waiting");
+      }
+    } catch {
+      setErrorMessage("Unable to connect to the backend server. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Step 3: check the DNS TXT record and activate the company when it matches.
+  const handleCheckDomain = async () => {
+    if (!verificationInfo?.companyId || !verificationInfo.token) return;
+    setErrorMessage(null);
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch(
+        `/api/sellers/companies/${encodeURIComponent(verificationInfo.companyId)}/domain/check`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            domain: verificationInfo.domain,
+            token: verificationInfo.token,
+          }),
+        }
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        setErrorMessage(detailMessage(data, "The DNS record was not found yet."));
+        return;
+      }
+
+      const activated = Array.isArray(data.activated_sellers) && data.activated_sellers.length > 0;
+      if (data.company?.status === "verified" && activated) {
+        setVerificationInfo((current) => ({
+          ...(current as VerificationInfo),
+          status: "active",
+          message: "Domain verified. Your company account is active — sign in to continue.",
+        }));
+        setRegistrationStep("done");
+      } else {
+        setVerificationInfo((current) => ({
+          ...(current as VerificationInfo),
+          status: "pending_review",
+          message:
+            "Your domain is verified, but the company needs a manual review before activation. We will email you when it is ready.",
+        }));
+        setRegistrationStep("waiting");
+      }
+    } catch {
+      setErrorMessage("Unable to connect to the backend server. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const resetRegistration = () => {
+    setRegistrationStep("form");
+    setRegistrationId(null);
+    setVerificationCode("");
+    setDevCode(null);
+    setVerificationInfo(null);
+    setErrorMessage(null);
+  };
+
+  const resumeVerification = async (email: string, password: string) => {
+    try {
+      const response = await fetch("/api/sellers/register/resume", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setErrorMessage(detailMessage(data, "Could not resume verification."));
+        return;
+      }
+      const info = data.verification || {};
+      setWorkEmail(email);
+      setAuthTab("register");
+      setVerificationInfo({
+        status: data.status,
+        message: info.message || "Your account is still pending verification.",
+        companyId: info.company_id,
+        domain: info.domain,
+        recordName: info.record_name,
+        recordValue: info.record_value,
+        token: info.token,
+      });
+      setRegistrationStep(
+        data.status === "pending_domain" && info.record_name ? "dns" : "waiting"
+      );
+    } catch {
+      setErrorMessage("Unable to connect to the backend server. Please try again.");
+    } finally {
       setIsSubmitting(false);
     }
   };
@@ -183,7 +348,20 @@ export default function SellerPortalPage() {
 
       const data = await response.json();
       if (!response.ok) {
-        setErrorMessage(data?.detail || "Invalid business email or password.");
+        const detail = data?.detail;
+        const pendingStatus =
+          detail && typeof detail === "object" && "status" in detail
+            ? (detail as { status?: unknown }).status
+            : undefined;
+        if (
+          response.status === 403 &&
+          typeof pendingStatus === "string" &&
+          pendingStatus.startsWith("pending")
+        ) {
+          await resumeVerification(loginEmail.trim(), loginPassword);
+          return;
+        }
+        setErrorMessage(detailMessage(data, "Invalid business email or password."));
         setIsSubmitting(false);
         return;
       }
@@ -484,6 +662,176 @@ export default function SellerPortalPage() {
                       </p>
                     </div>
 
+                    {registrationStep !== "form" && verificationInfo ? (
+                      <div className="flex flex-col gap-space-md">
+                        <div className="flex flex-col gap-space-xs">
+                          <div className="flex items-center gap-space-xs text-primary-container font-label-sm text-label-sm font-bold uppercase tracking-wider">
+                            <span className="material-symbols-outlined text-base">
+                              {registrationStep === "done" ? "task_alt" : "mark_email_read"}
+                            </span>
+                            <span>
+                              {registrationStep === "verify"
+                                ? "Verify your work email"
+                                : registrationStep === "dns"
+                                  ? "Verify company domain"
+                                  : "Verification in progress"}
+                            </span>
+                          </div>
+                          <h2 className="font-headline-md text-headline-md text-on-surface font-bold">
+                            {registrationStep === "verify"
+                              ? "Enter the 6-digit code"
+                              : registrationStep === "dns"
+                                ? "Publish one DNS TXT record"
+                                : registrationStep === "done"
+                                  ? "You are verified"
+                                  : "Waiting for verification"}
+                          </h2>
+                          <p className="font-body-md text-body-md text-secondary">
+                            {verificationInfo.message}
+                          </p>
+                        </div>
+
+                        {registrationStep === "verify" && (
+                          <form className="flex flex-col gap-space-md" onSubmit={handleVerifyCode}>
+                            <div className="flex flex-col gap-1.5">
+                              <label
+                                className="font-label-md text-label-md text-on-surface font-semibold"
+                                htmlFor="reg-code"
+                              >
+                                Verification code sent to {workEmail}
+                              </label>
+                              <div className="relative flex items-center">
+                                <span className="material-symbols-outlined absolute left-3.5 text-secondary text-lg pointer-events-none">
+                                  password
+                                </span>
+                                <input
+                                  className="w-full h-12 pl-11 pr-space-md rounded-lg border border-outline-variant/60 bg-surface-container-lowest shadow-sm text-on-surface font-body-md text-body-md tracking-[0.4em] placeholder:tracking-normal placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all"
+                                  id="reg-code"
+                                  required
+                                  inputMode="numeric"
+                                  autoComplete="one-time-code"
+                                  maxLength={10}
+                                  value={verificationCode}
+                                  onChange={(e) => setVerificationCode(e.target.value)}
+                                  placeholder="123456"
+                                />
+                              </div>
+                              {devCode && (
+                                <p className="font-body-sm text-body-sm text-secondary">
+                                  Local development code:{" "}
+                                  <span className="font-mono font-bold text-on-surface">{devCode}</span>
+                                </p>
+                              )}
+                            </div>
+
+                            <button
+                              className="w-full h-12 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-bold shadow-md transition-all flex items-center justify-center gap-space-sm disabled:opacity-60"
+                              type="submit"
+                              disabled={isSubmitting}
+                            >
+                              <span>{isSubmitting ? "Checking code..." : "Verify email"}</span>
+                              <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                            </button>
+                            <button
+                              className="text-secondary font-label-md text-label-md font-semibold hover:text-on-surface self-center"
+                              type="button"
+                              onClick={resetRegistration}
+                            >
+                              Start over
+                            </button>
+                          </form>
+                        )}
+
+                        {registrationStep === "dns" && (
+                          <div className="flex flex-col gap-space-md">
+                            <p className="font-body-sm text-body-sm text-secondary">
+                              Add this TXT record at your DNS provider. It proves you control{" "}
+                              <span className="font-semibold text-on-surface">{verificationInfo.domain}</span>.
+                              DNS changes can take a few minutes to propagate.
+                            </p>
+                            <div className="rounded-lg border border-outline-variant/40 bg-surface-container-low p-space-md flex flex-col gap-space-sm">
+                              <div>
+                                <span className="font-label-sm text-label-sm text-secondary uppercase font-bold">
+                                  Record type
+                                </span>
+                                <p className="font-mono text-body-md text-on-surface">TXT</p>
+                              </div>
+                              <div>
+                                <span className="font-label-sm text-label-sm text-secondary uppercase font-bold">
+                                  Name / host
+                                </span>
+                                <p className="font-mono text-body-md text-on-surface break-all">
+                                  {verificationInfo.recordName}
+                                </p>
+                              </div>
+                              <div>
+                                <span className="font-label-sm text-label-sm text-secondary uppercase font-bold">
+                                  Value
+                                </span>
+                                <p className="font-mono text-body-md text-on-surface break-all">
+                                  {verificationInfo.recordValue}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              className="w-full h-12 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-bold shadow-md transition-all flex items-center justify-center gap-space-sm disabled:opacity-60"
+                              type="button"
+                              onClick={handleCheckDomain}
+                              disabled={isSubmitting}
+                            >
+                              <span>{isSubmitting ? "Checking DNS..." : "Check DNS verification"}</span>
+                              <span className="material-symbols-outlined text-lg">dns</span>
+                            </button>
+                            <button
+                              className="text-secondary font-label-md text-label-md font-semibold hover:text-on-surface self-center"
+                              type="button"
+                              onClick={resetRegistration}
+                            >
+                              Start over
+                            </button>
+                          </div>
+                        )}
+
+                        {registrationStep === "waiting" && (
+                          <div className="flex flex-col gap-space-md">
+                            <div className="rounded-lg border border-outline-variant/40 bg-surface-container-low p-space-md flex items-start gap-space-sm">
+                              <span className="material-symbols-outlined text-primary">hourglass_top</span>
+                              <p className="font-body-sm text-body-sm text-secondary">
+                                {verificationInfo.status === "pending_admin_approval"
+                                  ? "An existing administrator of this company must approve your account. They have been notified."
+                                  : "Our partner team reviews the company details manually. You will be able to sign in once approved."}
+                              </p>
+                            </div>
+                            <button
+                              className="w-full h-12 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-bold shadow-md transition-all flex items-center justify-center gap-space-sm"
+                              type="button"
+                              onClick={() => {
+                                setAuthTab("login");
+                                setErrorMessage(null);
+                              }}
+                            >
+                              <span>Go to sign in</span>
+                              <span className="material-symbols-outlined text-lg">login</span>
+                            </button>
+                          </div>
+                        )}
+
+                        {registrationStep === "done" && (
+                          <button
+                            className="w-full h-12 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-bold shadow-md transition-all flex items-center justify-center gap-space-sm"
+                            type="button"
+                            onClick={() => {
+                              setAuthTab("login");
+                              setLoginEmail(workEmail);
+                              setErrorMessage(null);
+                            }}
+                          >
+                            <span>Sign in to Seller Central</span>
+                            <span className="material-symbols-outlined text-lg">login</span>
+                          </button>
+                        )}
+                      </div>
+                    ) : (
                     <form className="flex flex-col gap-space-md" onSubmit={handleRegister}>
                       {/* Company Legal Name with AJAX live search / autocomplete */}
                       <div className="flex flex-col gap-1.5 relative" ref={companySearchRef}>
@@ -813,6 +1161,7 @@ export default function SellerPortalPage() {
                         <span className="material-symbols-outlined text-lg">arrow_forward</span>
                       </button>
                     </form>
+                    )}
 
                     <div className="flex items-center justify-center gap-space-xs text-secondary font-body-sm text-body-sm">
                       <span>Already registered as an authorized merchant?</span>
