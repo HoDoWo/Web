@@ -81,6 +81,9 @@ export default function SellerPortalPage() {
   const [verificationCode, setVerificationCode] = useState<string>("");
   const [devCode, setDevCode] = useState<string | null>(null);
   const [verificationInfo, setVerificationInfo] = useState<VerificationInfo | null>(null);
+  const [emailConfigured, setEmailConfigured] = useState<boolean | null>(null);
+  const [isResending, setIsResending] = useState<boolean>(false);
+  const [resendNotice, setResendNotice] = useState<string | null>(null);
 
   // Load companies from backend on mount
   useEffect(() => {
@@ -178,6 +181,10 @@ export default function SellerPortalPage() {
 
       setRegistrationId(data.registration_id);
       setDevCode(data.dev_code || null);
+      setEmailConfigured(
+        typeof data.email_configured === "boolean" ? data.email_configured : null
+      );
+      setResendNotice(null);
       setVerificationInfo({
         status: "pending_email",
         message: data.message || "Enter the verification code sent to your work email.",
@@ -239,6 +246,35 @@ export default function SellerPortalPage() {
     }
   };
 
+  // Ask the backend to rotate and resend the email code.
+  const handleResendCode = async () => {
+    if (!registrationId) return;
+    setErrorMessage(null);
+    setIsResending(true);
+    try {
+      const response = await fetch("/api/sellers/register/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ registration_id: registrationId }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setErrorMessage(detailMessage(data, "Could not resend the verification code."));
+        return;
+      }
+      setDevCode(data.dev_code || null);
+      setEmailConfigured(
+        typeof data.email_configured === "boolean" ? data.email_configured : null
+      );
+      setResendNotice(data.message || "A new verification code was sent.");
+      setVerificationCode("");
+    } catch {
+      setErrorMessage("Unable to connect to the backend server. Please try again.");
+    } finally {
+      setIsResending(false);
+    }
+  };
+
   // Step 3: check the DNS TXT record and activate the company when it matches.
   const handleCheckDomain = async () => {
     if (!verificationInfo?.companyId || !verificationInfo.token) return;
@@ -292,6 +328,9 @@ export default function SellerPortalPage() {
     setRegistrationId(null);
     setVerificationCode("");
     setDevCode(null);
+    setEmailConfigured(null);
+    setIsResending(false);
+    setResendNotice(null);
     setVerificationInfo(null);
     setErrorMessage(null);
   };
@@ -718,8 +757,22 @@ export default function SellerPortalPage() {
                               </div>
                               {devCode && (
                                 <p className="font-body-sm text-body-sm text-secondary">
-                                  Local development code:{" "}
+                                  Development code:{" "}
                                   <span className="font-mono font-bold text-on-surface">{devCode}</span>
+                                </p>
+                              )}
+                              {emailConfigured === false && !devCode && (
+                                <p className="font-body-sm text-body-sm text-amber-700">
+                                  This server has no email transport configured, so the code
+                                  cannot be delivered. Ask an administrator to set
+                                  <span className="font-mono"> RESEND_API_KEY </span>
+                                  or
+                                  <span className="font-mono"> SMTP_HOST</span>.
+                                </p>
+                              )}
+                              {resendNotice && (
+                                <p className="font-body-sm text-body-sm text-secondary">
+                                  {resendNotice}
                                 </p>
                               )}
                             </div>
@@ -732,13 +785,23 @@ export default function SellerPortalPage() {
                               <span>{isSubmitting ? "Checking code..." : "Verify email"}</span>
                               <span className="material-symbols-outlined text-lg">arrow_forward</span>
                             </button>
-                            <button
-                              className="text-secondary font-label-md text-label-md font-semibold hover:text-on-surface self-center"
-                              type="button"
-                              onClick={resetRegistration}
-                            >
-                              Start over
-                            </button>
+                            <div className="flex items-center justify-between gap-space-sm">
+                              <button
+                                className="text-primary font-label-md text-label-md font-semibold hover:underline disabled:opacity-60"
+                                type="button"
+                                onClick={handleResendCode}
+                                disabled={isResending || isSubmitting}
+                              >
+                                {isResending ? "Sending..." : "Resend code"}
+                              </button>
+                              <button
+                                className="text-secondary font-label-md text-label-md font-semibold hover:text-on-surface"
+                                type="button"
+                                onClick={resetRegistration}
+                              >
+                                Start over
+                              </button>
+                            </div>
                           </form>
                         )}
 

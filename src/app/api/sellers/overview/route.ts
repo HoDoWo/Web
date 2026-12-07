@@ -11,9 +11,17 @@ type BackendOrder = {
   part_needed?: string;
   sku?: string;
   customer?: string;
+  destination?: string;
   total?: number | string;
   status?: string;
+  status_key?: string;
+  status_label?: string;
+  fulfillment_channel?: string;
+  fulfillment_label?: string;
+  carrier?: string;
+  tracking_number?: string;
   created_at?: string | number;
+  created_at_label?: string;
 };
 
 type BackendProduct = {
@@ -45,13 +53,15 @@ const RANGE_LABELS: Record<RangeKey, string> = {
   "12m": "Last 12 months",
 };
 
-const FULFILLED_STATUSES = new Set([
-  "dispatched",
-  "delivered",
-  "completed",
-  "shipped",
-  "paid",
-]);
+function orderStatusKey(order: BackendOrder): string {
+  if (order.status_key) return order.status_key;
+  const status = String(order.status ?? "").trim().toLowerCase();
+  if (/return|refund|cancel/.test(status)) return "returned";
+  if (/pending|processing|placed|awaiting|on hold|paid/.test(status)) return "pending";
+  if (/deliver|complete|received/.test(status)) return "delivered";
+  if (/dispatch|ship|transit|out for delivery/.test(status)) return "shipped";
+  return "pending";
+}
 
 function normalizeRange(raw: string | null): RangeKey {
   return raw === "7d" || raw === "90d" || raw === "12m" ? raw : "30d";
@@ -286,7 +296,10 @@ export async function GET(req: NextRequest) {
     );
 
     const fulfilledOrders = currentOrders.filter(({ order }) =>
-      FULFILLED_STATUSES.has(String(order.status ?? "").trim().toLowerCase())
+      ["shipped", "delivered"].includes(orderStatusKey(order))
+    ).length;
+    const pendingOrders = currentOrders.filter(
+      ({ order }) => orderStatusKey(order) === "pending"
     ).length;
 
     const buckets = buildBuckets(range, now);
@@ -395,7 +408,7 @@ export async function GET(req: NextRequest) {
         revenue: round(currentRevenue),
         orders: currentOrders.length,
         fulfilled_orders: fulfilledOrders,
-        pending_orders: currentOrders.length - fulfilledOrders,
+        pending_orders: pendingOrders,
         fulfillment_rate:
           currentOrders.length > 0
             ? round((fulfilledOrders / currentOrders.length) * 100, 1)
