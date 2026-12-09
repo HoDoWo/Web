@@ -84,6 +84,10 @@ export default function SellerPortalPage() {
   const [emailConfigured, setEmailConfigured] = useState<boolean | null>(null);
   const [isResending, setIsResending] = useState<boolean>(false);
   const [resendNotice, setResendNotice] = useState<string | null>(null);
+  const [reviewRequestOpen, setReviewRequestOpen] = useState<boolean>(false);
+  const [reviewReason, setReviewReason] = useState<string>("");
+  const [isRequestingReview, setIsRequestingReview] = useState<boolean>(false);
+  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
 
   // Load companies from backend on mount
   useEffect(() => {
@@ -323,6 +327,52 @@ export default function SellerPortalPage() {
     }
   };
 
+  const handleRequestReview = async () => {
+    if (!verificationInfo?.companyId || !verificationInfo.token) return;
+    setErrorMessage(null);
+    setReviewNotice(null);
+    if (reviewReason.trim().length < 10) {
+      setErrorMessage(
+        "Tell us why you cannot publish the DNS record (at least 10 characters)."
+      );
+      return;
+    }
+    setIsRequestingReview(true);
+    try {
+      const response = await fetch(
+        `/api/sellers/companies/${encodeURIComponent(verificationInfo.companyId)}/review-request`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            domain: verificationInfo.domain,
+            token: verificationInfo.token,
+            reason: reviewReason.trim(),
+          }),
+        }
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        setErrorMessage(detailMessage(data, "Could not submit the review request."));
+        return;
+      }
+      setReviewNotice(data.message || "Your company is now in manual review.");
+      setVerificationInfo((current) => ({
+        ...(current as VerificationInfo),
+        status: "pending_review",
+        message:
+          data.message ||
+          "Your company is now in manual review. Our partner team will check the legal details and activate the account.",
+      }));
+      setReviewRequestOpen(false);
+      setRegistrationStep("waiting");
+    } catch {
+      setErrorMessage("Unable to connect to the backend server. Please try again.");
+    } finally {
+      setIsRequestingReview(false);
+    }
+  };
+
   const resetRegistration = () => {
     setRegistrationStep("form");
     setRegistrationId(null);
@@ -331,6 +381,9 @@ export default function SellerPortalPage() {
     setEmailConfigured(null);
     setIsResending(false);
     setResendNotice(null);
+    setReviewRequestOpen(false);
+    setReviewReason("");
+    setReviewNotice(null);
     setVerificationInfo(null);
     setErrorMessage(null);
   };
@@ -845,6 +898,62 @@ export default function SellerPortalPage() {
                               <span>{isSubmitting ? "Checking DNS..." : "Check DNS verification"}</span>
                               <span className="material-symbols-outlined text-lg">dns</span>
                             </button>
+
+                            {!reviewRequestOpen ? (
+                              <div className="rounded-lg border border-outline-variant/40 p-space-md flex flex-col gap-space-sm">
+                                <p className="font-body-sm text-body-sm text-secondary">
+                                  Using a university or company subdomain where you cannot add
+                                  DNS records? Request a manual review and our partner team will
+                                  verify your legal details instead.
+                                </p>
+                                <button
+                                  className="self-start px-4 py-2 rounded-lg border border-outline-variant/60 font-label-md text-label-md font-semibold text-on-surface hover:bg-surface-container-low transition-colors"
+                                  type="button"
+                                  onClick={() => {
+                                    setReviewRequestOpen(true);
+                                    setReviewNotice(null);
+                                  }}
+                                >
+                                  Request manual review
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="rounded-lg border border-outline-variant/40 bg-surface-container-low p-space-md flex flex-col gap-space-sm">
+                                <label
+                                  className="font-label-sm text-label-sm text-secondary uppercase font-bold"
+                                  htmlFor="review-reason"
+                                >
+                                  Why can&apos;t you add the DNS record?
+                                </label>
+                                <textarea
+                                  id="review-reason"
+                                  className="w-full min-h-24 rounded-lg border border-outline-variant/60 bg-surface-container-lowest p-3 text-body-sm font-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container"
+                                  value={reviewReason}
+                                  maxLength={1000}
+                                  onChange={(e) => setReviewReason(e.target.value)}
+                                  placeholder="e.g. This is a university subdomain and only central IT can publish DNS records."
+                                />
+                                <div className="flex items-center gap-space-sm">
+                                  <button
+                                    className="px-4 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md font-bold disabled:opacity-60"
+                                    type="button"
+                                    onClick={handleRequestReview}
+                                    disabled={isRequestingReview || isSubmitting}
+                                  >
+                                    {isRequestingReview ? "Submitting..." : "Submit for review"}
+                                  </button>
+                                  <button
+                                    className="px-4 py-2 rounded-lg font-label-md text-label-md font-semibold text-secondary hover:text-on-surface"
+                                    type="button"
+                                    onClick={() => setReviewRequestOpen(false)}
+                                    disabled={isRequestingReview}
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+
                             <button
                               className="text-secondary font-label-md text-label-md font-semibold hover:text-on-surface self-center"
                               type="button"

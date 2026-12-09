@@ -193,7 +193,7 @@ type OverviewData = {
   diagnostic_demand: OverviewDemand[];
 };
 
-type NavView = "overview" | "inventory" | "orders" | "analytics" | "approvals";
+type NavView = "overview" | "inventory" | "orders" | "analytics" | "approvals" | "company-review";
 
 type AnalyticsRange = "7d" | "30d" | "90d" | "ytd";
 
@@ -204,6 +204,31 @@ type PendingApproval = {
   role: string;
   phone?: string;
   status: string;
+};
+
+type CompanyReviewContact = {
+  full_name?: string;
+  email?: string;
+  role?: string;
+  status?: string;
+};
+
+type CompanyReview = {
+  id: string;
+  legal_name: string;
+  classification?: string;
+  classification_label?: string;
+  vat_id?: string;
+  warehouse_location?: string;
+  status?: string;
+  domain?: string;
+  domains?: string[];
+  pending_domains?: string[];
+  domain_verified?: boolean;
+  vat_validation?: { valid?: boolean | null; name?: string; country_code?: string };
+  review?: { status?: string; reason?: string; note?: string; requested_at?: string };
+  created_at?: string;
+  contacts?: CompanyReviewContact[];
 };
 
 type AnalyticsSeriesPoint = {
@@ -843,6 +868,12 @@ export default function SellerDashboardPage() {
   const [inviteSubmitting, setInviteSubmitting] = useState(false);
   const [inviteMessage, setInviteMessage] = useState("");
 
+  // Platform company reviews (platform administrators only)
+  const [companyReviews, setCompanyReviews] = useState<CompanyReview[]>([]);
+  const [companyReviewsLoading, setCompanyReviewsLoading] = useState(false);
+  const [companyReviewsError, setCompanyReviewsError] = useState("");
+  const [companyReviewBusyId, setCompanyReviewBusyId] = useState<string | null>(null);
+
   // Filter & search state
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
@@ -904,7 +935,8 @@ export default function SellerDashboardPage() {
         viewParam === "inventory" ||
         viewParam === "orders" ||
         viewParam === "analytics" ||
-        viewParam === "approvals"
+        viewParam === "approvals" ||
+        viewParam === "company-review"
       ) {
         setActiveNav(viewParam);
       }
@@ -1054,8 +1086,69 @@ export default function SellerDashboardPage() {
     [showToast]
   );
 
-  const handleInvite = useCallback(
-    async (e: React.FormEvent) => {
+  const fetchCompanyReviews = useCallback(async () => {
+    setCompanyReviewsLoading(true);
+    setCompanyReviewsError("");
+    try {
+      const res = await fetch("/api/sellers/companies/pending-review", {
+        cache: "no-store",
+        headers: sellerAuthHeaders(),
+      });
+      if (res.status === 403) {
+        throw new Error("Platform administrator access is required.");
+      }
+      if (!res.ok) throw new Error("Company review request failed");
+      const data = await res.json();
+      setCompanyReviews(Array.isArray(data.companies) ? data.companies : []);
+    } catch (err) {
+      setCompanyReviews([]);
+      setCompanyReviewsError(
+        err instanceof Error ? err.message : "Could not load companies awaiting review."
+      );
+    } finally {
+      setCompanyReviewsLoading(false);
+    }
+  }, []);
+
+  const handleCompanyReview = useCallback(
+    async (companyId: string, action: "approve" | "reject") => {
+      setCompanyReviewBusyId(companyId);
+      try {
+        const res = await fetch(
+          `/api/sellers/companies/${encodeURIComponent(companyId)}/review/${action}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...sellerAuthHeaders() },
+            body: JSON.stringify({ note: "" }),
+          }
+        );
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          const detail = data?.detail;
+          throw new Error(
+            typeof detail === "string" ? detail : "Could not update the company review."
+          );
+        }
+        setCompanyReviews((prev) => prev.filter((row) => row.id !== companyId));
+        showToast(
+          action === "approve"
+            ? "Company verified and sellers activated."
+            : "Company registration rejected.",
+          action === "approve" ? "verified" : "block"
+        );
+      } catch (err) {
+        showToast(
+          err instanceof Error ? err.message : "Could not update the company review.",
+          "error"
+        );
+      } finally {
+        setCompanyReviewBusyId(null);
+      }
+    },
+    [showToast]
+  );
+
+  const handleInvite = useCallback(async (e: React.FormEvent) => {
       e.preventDefault();
       setInviteSubmitting(true);
       setInviteMessage("");
@@ -1100,6 +1193,11 @@ export default function SellerDashboardPage() {
     if (!isReady || activeNav !== "approvals" || !seller?.is_admin) return;
     void fetchApprovals();
   }, [isReady, activeNav, seller?.is_admin, fetchApprovals]);
+
+  useEffect(() => {
+    if (!isReady || activeNav !== "company-review" || !seller?.is_platform_admin) return;
+    void fetchCompanyReviews();
+  }, [isReady, activeNav, seller?.is_platform_admin, fetchCompanyReviews]);
 
   useEffect(() => {
     if (!isReady || !company || activeNav !== "analytics") return;
@@ -4214,6 +4312,150 @@ export default function SellerDashboardPage() {
                           </td>
                         </tr>
                       ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* PLATFORM COMPANY REVIEWS VIEW */}
+          {activeNav === "company-review" && seller.is_platform_admin && (
+            <div className="flex flex-col w-full">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+                <div className="flex flex-col gap-1">
+                  <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-2.5 py-1 rounded-full self-start">
+                    Platform Administration
+                  </span>
+                  <h1 className="font-headline-lg text-headline-lg text-on-surface">
+                    Company Verifications
+                  </h1>
+                  <p className="font-body-md text-body-md text-on-surface-variant">
+                    Companies that completed email verification but need a manual
+                    check of their legal details and domain before activation.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void fetchCompanyReviews()}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container-lowest font-label-lg text-label-lg text-on-surface shadow-sm hover:bg-surface-container-low transition-colors"
+                >
+                  <span className="material-symbols-outlined text-lg text-primary">refresh</span>
+                  Refresh
+                </button>
+              </div>
+
+              <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+                {companyReviewsLoading ? (
+                  <div className="p-10 flex items-center justify-center gap-3 text-on-surface-variant font-label-lg">
+                    <span className="material-symbols-outlined animate-spin">progress_activity</span>
+                    Loading companies...
+                  </div>
+                ) : companyReviewsError ? (
+                  <div className="p-10 text-center text-error font-label-lg">{companyReviewsError}</div>
+                ) : companyReviews.length === 0 ? (
+                  <div className="p-10 flex flex-col items-center gap-2 text-center">
+                    <span className="material-symbols-outlined text-4xl text-secondary">domain_verification</span>
+                    <p className="font-title-md text-title-md text-on-surface">No companies awaiting review</p>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant">
+                      Registrations that request manual verification will appear here.
+                    </p>
+                  </div>
+                ) : (
+                  <table className="w-full text-left">
+                    <thead className="bg-surface-container-low font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
+                      <tr>
+                        <th className="px-6 py-3">Company</th>
+                        <th className="px-6 py-3">Domain</th>
+                        <th className="px-6 py-3">VAT</th>
+                        <th className="px-6 py-3">Contact</th>
+                        <th className="px-6 py-3">Status</th>
+                        <th className="px-6 py-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-surface-container">
+                      {companyReviews.map((row) => {
+                        const contact = row.contacts?.[0];
+                        const vat = row.vat_validation || {};
+                        return (
+                          <tr key={row.id} className="hover:bg-surface-container-low/60 transition-colors align-top">
+                            <td className="px-6 py-4">
+                              <p className="font-label-lg text-label-lg text-on-surface">{row.legal_name}</p>
+                              <p className="font-body-sm text-body-sm text-on-surface-variant">
+                                {row.classification_label || row.classification || "Unclassified"}
+                              </p>
+                              {row.warehouse_location && (
+                                <p className="font-body-sm text-body-sm text-on-surface-variant">
+                                  {row.warehouse_location}
+                                </p>
+                              )}
+                            </td>
+                            <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
+                              <p>{row.domain || "—"}</p>
+                              <span
+                                className={`font-label-sm text-label-sm px-2 py-0.5 rounded-full ${
+                                  row.domain_verified
+                                    ? "bg-primary-fixed text-on-primary-fixed"
+                                    : "bg-secondary-container text-on-secondary-container"
+                                }`}
+                              >
+                                {row.domain_verified ? "DNS verified" : "Awaiting proof"}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
+                              <p>{row.vat_id || "—"}</p>
+                              <p>
+                                {vat.valid === true
+                                  ? `VIES: ${vat.name || "valid"}`
+                                  : vat.valid === false
+                                  ? "VIES: invalid"
+                                  : "VIES: unchecked"}
+                              </p>
+                            </td>
+                            <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
+                              {contact ? (
+                                <>
+                                  <p className="text-on-surface">{contact.full_name || "—"}</p>
+                                  <p>{contact.email}</p>
+                                  <p>{contact.role}</p>
+                                </>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                            <td className="px-6 py-4">
+                              <span className="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container">
+                                {row.status === "pending_domain" ? "Pending domain" : "Manual review"}
+                              </span>
+                              {row.review?.reason && (
+                                <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant max-w-xs">
+                                  {row.review.reason}
+                                </p>
+                              )}
+                            </td>
+                            <td className="px-6 py-4">
+                              <div className="flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  disabled={companyReviewBusyId === row.id}
+                                  onClick={() => void handleCompanyReview(row.id, "reject")}
+                                  className="px-3 py-1.5 rounded-lg font-label-md text-label-md text-error hover:bg-error-container/40 transition-colors disabled:opacity-50"
+                                >
+                                  Reject
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={companyReviewBusyId === row.id}
+                                  onClick={() => void handleCompanyReview(row.id, "approve")}
+                                  className="px-3 py-1.5 rounded-lg font-label-md text-label-md bg-primary text-on-primary hover:bg-primary-container transition-colors disabled:opacity-50"
+                                >
+                                  Verify company
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 )}
