@@ -43,6 +43,7 @@ export default function SellerPortalPage() {
   const [linkedCompany, setLinkedCompany] = useState<Company | null>(null);
   const [classification, setClassification] = useState<"oem" | "depot" | "refurb" | "aftermarket">("oem");
   const [vatId, setVatId] = useState<string>("");
+  const [lei, setLei] = useState<string>("");
   const [phone, setPhone] = useState<string>("");
   const [warehouse, setWarehouse] = useState<string>("");
   const [representativeName, setRepresentativeName] = useState<string>("");
@@ -66,15 +67,21 @@ export default function SellerPortalPage() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   // Email verification / company verification flow
-  type RegistrationStep = "form" | "verify" | "dns" | "waiting" | "done";
+  type RegistrationStep = "form" | "verify" | "waiting" | "done";
   type VerificationInfo = {
     status: string;
     message: string;
     companyId?: string | null;
     domain?: string;
-    recordName?: string;
-    recordValue?: string;
-    token?: string;
+    gleif?: {
+      found?: boolean | null;
+      message?: string;
+      match?: {
+        lei?: string;
+        legal_name?: string;
+        country?: string;
+      } | null;
+    };
   };
   const [registrationStep, setRegistrationStep] = useState<RegistrationStep>("form");
   const [registrationId, setRegistrationId] = useState<string | null>(null);
@@ -84,10 +91,6 @@ export default function SellerPortalPage() {
   const [emailConfigured, setEmailConfigured] = useState<boolean | null>(null);
   const [isResending, setIsResending] = useState<boolean>(false);
   const [resendNotice, setResendNotice] = useState<string | null>(null);
-  const [reviewRequestOpen, setReviewRequestOpen] = useState<boolean>(false);
-  const [reviewReason, setReviewReason] = useState<string>("");
-  const [isRequestingReview, setIsRequestingReview] = useState<boolean>(false);
-  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
 
   // Load companies from backend on mount
   useEffect(() => {
@@ -168,6 +171,7 @@ export default function SellerPortalPage() {
           company_name: companyName.trim(),
           classification,
           vat_id: vatId.trim(),
+          lei: lei.trim() || null,
           warehouse_location: warehouse.trim(),
           phone: phone.trim(),
           contact_name: representativeName.trim(),
@@ -204,7 +208,7 @@ export default function SellerPortalPage() {
     }
   };
 
-  // Step 2: consume the emailed code and branch into DNS or admin approval.
+  // Step 2: consume the emailed code and check the company in GLEIF.
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!registrationId) return;
@@ -232,13 +236,9 @@ export default function SellerPortalPage() {
         message: info.message || "Your email is verified.",
         companyId: info.company_id || data.company?.id,
         domain: info.domain,
-        recordName: info.record_name,
-        recordValue: info.record_value,
-        token: info.token,
+        gleif: info.gleif,
       });
-      if (data.status === "pending_domain" && info.record_name) {
-        setRegistrationStep("dns");
-      } else if (data.status === "active") {
+      if (data.status === "active") {
         setRegistrationStep("done");
       } else {
         setRegistrationStep("waiting");
@@ -279,100 +279,6 @@ export default function SellerPortalPage() {
     }
   };
 
-  // Step 3: check the DNS TXT record and activate the company when it matches.
-  const handleCheckDomain = async () => {
-    if (!verificationInfo?.companyId || !verificationInfo.token) return;
-    setErrorMessage(null);
-    setIsSubmitting(true);
-
-    try {
-      const response = await fetch(
-        `/api/sellers/companies/${encodeURIComponent(verificationInfo.companyId)}/domain/check`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            domain: verificationInfo.domain,
-            token: verificationInfo.token,
-          }),
-        }
-      );
-      const data = await response.json();
-      if (!response.ok) {
-        setErrorMessage(detailMessage(data, "The DNS record was not found yet."));
-        return;
-      }
-
-      const activated = Array.isArray(data.activated_sellers) && data.activated_sellers.length > 0;
-      if (data.company?.status === "verified" && activated) {
-        setVerificationInfo((current) => ({
-          ...(current as VerificationInfo),
-          status: "active",
-          message: "Domain verified. Your company account is active — sign in to continue.",
-        }));
-        setRegistrationStep("done");
-      } else {
-        setVerificationInfo((current) => ({
-          ...(current as VerificationInfo),
-          status: "pending_review",
-          message:
-            "Your domain is verified, but the company needs a manual review before activation. We will email you when it is ready.",
-        }));
-        setRegistrationStep("waiting");
-      }
-    } catch {
-      setErrorMessage("Unable to connect to the backend server. Please try again.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleRequestReview = async () => {
-    if (!verificationInfo?.companyId || !verificationInfo.token) return;
-    setErrorMessage(null);
-    setReviewNotice(null);
-    if (reviewReason.trim().length < 10) {
-      setErrorMessage(
-        "Tell us why you cannot publish the DNS record (at least 10 characters)."
-      );
-      return;
-    }
-    setIsRequestingReview(true);
-    try {
-      const response = await fetch(
-        `/api/sellers/companies/${encodeURIComponent(verificationInfo.companyId)}/review-request`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            domain: verificationInfo.domain,
-            token: verificationInfo.token,
-            reason: reviewReason.trim(),
-          }),
-        }
-      );
-      const data = await response.json();
-      if (!response.ok) {
-        setErrorMessage(detailMessage(data, "Could not submit the review request."));
-        return;
-      }
-      setReviewNotice(data.message || "Your company is now in manual review.");
-      setVerificationInfo((current) => ({
-        ...(current as VerificationInfo),
-        status: "pending_review",
-        message:
-          data.message ||
-          "Your company is now in manual review. Our partner team will check the legal details and activate the account.",
-      }));
-      setReviewRequestOpen(false);
-      setRegistrationStep("waiting");
-    } catch {
-      setErrorMessage("Unable to connect to the backend server. Please try again.");
-    } finally {
-      setIsRequestingReview(false);
-    }
-  };
-
   const resetRegistration = () => {
     setRegistrationStep("form");
     setRegistrationId(null);
@@ -381,9 +287,6 @@ export default function SellerPortalPage() {
     setEmailConfigured(null);
     setIsResending(false);
     setResendNotice(null);
-    setReviewRequestOpen(false);
-    setReviewReason("");
-    setReviewNotice(null);
     setVerificationInfo(null);
     setErrorMessage(null);
   };
@@ -408,13 +311,9 @@ export default function SellerPortalPage() {
         message: info.message || "Your account is still pending verification.",
         companyId: info.company_id,
         domain: info.domain,
-        recordName: info.record_name,
-        recordValue: info.record_value,
-        token: info.token,
+        gleif: info.gleif,
       });
-      setRegistrationStep(
-        data.status === "pending_domain" && info.record_name ? "dns" : "waiting"
-      );
+      setRegistrationStep(data.status === "active" ? "done" : "waiting");
     } catch {
       setErrorMessage("Unable to connect to the backend server. Please try again.");
     } finally {
@@ -764,19 +663,15 @@ export default function SellerPortalPage() {
                             <span>
                               {registrationStep === "verify"
                                 ? "Verify your work email"
-                                : registrationStep === "dns"
-                                  ? "Verify company domain"
-                                  : "Verification in progress"}
+                                : "Verification in progress"}
                             </span>
                           </div>
                           <h2 className="font-headline-md text-headline-md text-on-surface font-bold">
                             {registrationStep === "verify"
                               ? "Enter the 6-digit code"
-                              : registrationStep === "dns"
-                                ? "Publish one DNS TXT record"
-                                : registrationStep === "done"
-                                  ? "You are verified"
-                                  : "Waiting for verification"}
+                              : registrationStep === "done"
+                                ? "You are verified"
+                                : "Waiting for verification"}
                           </h2>
                           <p className="font-body-md text-body-md text-secondary">
                             {verificationInfo.message}
@@ -858,112 +753,6 @@ export default function SellerPortalPage() {
                           </form>
                         )}
 
-                        {registrationStep === "dns" && (
-                          <div className="flex flex-col gap-space-md">
-                            <p className="font-body-sm text-body-sm text-secondary">
-                              Add this TXT record at your DNS provider. It proves you control{" "}
-                              <span className="font-semibold text-on-surface">{verificationInfo.domain}</span>.
-                              DNS changes can take a few minutes to propagate.
-                            </p>
-                            <div className="rounded-lg border border-outline-variant/40 bg-surface-container-low p-space-md flex flex-col gap-space-sm">
-                              <div>
-                                <span className="font-label-sm text-label-sm text-secondary uppercase font-bold">
-                                  Record type
-                                </span>
-                                <p className="font-mono text-body-md text-on-surface">TXT</p>
-                              </div>
-                              <div>
-                                <span className="font-label-sm text-label-sm text-secondary uppercase font-bold">
-                                  Name / host
-                                </span>
-                                <p className="font-mono text-body-md text-on-surface break-all">
-                                  {verificationInfo.recordName}
-                                </p>
-                              </div>
-                              <div>
-                                <span className="font-label-sm text-label-sm text-secondary uppercase font-bold">
-                                  Value
-                                </span>
-                                <p className="font-mono text-body-md text-on-surface break-all">
-                                  {verificationInfo.recordValue}
-                                </p>
-                              </div>
-                            </div>
-                            <button
-                              className="w-full h-12 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg font-bold shadow-md transition-all flex items-center justify-center gap-space-sm disabled:opacity-60"
-                              type="button"
-                              onClick={handleCheckDomain}
-                              disabled={isSubmitting}
-                            >
-                              <span>{isSubmitting ? "Checking DNS..." : "Check DNS verification"}</span>
-                              <span className="material-symbols-outlined text-lg">dns</span>
-                            </button>
-
-                            {!reviewRequestOpen ? (
-                              <div className="rounded-lg border border-outline-variant/40 p-space-md flex flex-col gap-space-sm">
-                                <p className="font-body-sm text-body-sm text-secondary">
-                                  Using a university or company subdomain where you cannot add
-                                  DNS records? Request a manual review and our partner team will
-                                  verify your legal details instead.
-                                </p>
-                                <button
-                                  className="self-start px-4 py-2 rounded-lg border border-outline-variant/60 font-label-md text-label-md font-semibold text-on-surface hover:bg-surface-container-low transition-colors"
-                                  type="button"
-                                  onClick={() => {
-                                    setReviewRequestOpen(true);
-                                    setReviewNotice(null);
-                                  }}
-                                >
-                                  Request manual review
-                                </button>
-                              </div>
-                            ) : (
-                              <div className="rounded-lg border border-outline-variant/40 bg-surface-container-low p-space-md flex flex-col gap-space-sm">
-                                <label
-                                  className="font-label-sm text-label-sm text-secondary uppercase font-bold"
-                                  htmlFor="review-reason"
-                                >
-                                  Why can&apos;t you add the DNS record?
-                                </label>
-                                <textarea
-                                  id="review-reason"
-                                  className="w-full min-h-24 rounded-lg border border-outline-variant/60 bg-surface-container-lowest p-3 text-body-sm font-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container"
-                                  value={reviewReason}
-                                  maxLength={1000}
-                                  onChange={(e) => setReviewReason(e.target.value)}
-                                  placeholder="e.g. This is a university subdomain and only central IT can publish DNS records."
-                                />
-                                <div className="flex items-center gap-space-sm">
-                                  <button
-                                    className="px-4 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-label-md text-label-md font-bold disabled:opacity-60"
-                                    type="button"
-                                    onClick={handleRequestReview}
-                                    disabled={isRequestingReview || isSubmitting}
-                                  >
-                                    {isRequestingReview ? "Submitting..." : "Submit for review"}
-                                  </button>
-                                  <button
-                                    className="px-4 py-2 rounded-lg font-label-md text-label-md font-semibold text-secondary hover:text-on-surface"
-                                    type="button"
-                                    onClick={() => setReviewRequestOpen(false)}
-                                    disabled={isRequestingReview}
-                                  >
-                                    Cancel
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-
-                            <button
-                              className="text-secondary font-label-md text-label-md font-semibold hover:text-on-surface self-center"
-                              type="button"
-                              onClick={resetRegistration}
-                            >
-                              Start over
-                            </button>
-                          </div>
-                        )}
-
                         {registrationStep === "waiting" && (
                           <div className="flex flex-col gap-space-md">
                             <div className="rounded-lg border border-outline-variant/40 bg-surface-container-low p-space-md flex items-start gap-space-sm">
@@ -971,7 +760,9 @@ export default function SellerPortalPage() {
                               <p className="font-body-sm text-body-sm text-secondary">
                                 {verificationInfo.status === "pending_admin_approval"
                                   ? "An existing administrator of this company must approve your account. They have been notified."
-                                  : "Our partner team reviews the company details manually. You will be able to sign in once approved."}
+                                  : verificationInfo.gleif?.found === false
+                                    ? "We could not find the company in the GLEIF registry. Our partner team will check the legal details manually. You will be able to sign in once approved."
+                                    : "Our partner team reviews the company details manually. You will be able to sign in once approved."}
                               </p>
                             </div>
                             <button
@@ -1048,6 +839,7 @@ export default function SellerPortalPage() {
                                 setLinkedCompany(null);
                                 setCompanyName("");
                                 setVatId("");
+                                setLei("");
                                 setWarehouse("");
                                 setPhone("");
                               }}
@@ -1165,9 +957,32 @@ export default function SellerPortalPage() {
                             />
                           </div>
                         </div>
-                      </div>
 
-                      {/* Authorized Representative & Email */}
+                        <div className="flex flex-col gap-1.5">
+                          <label
+                            className="font-label-md text-label-md text-on-surface font-semibold flex items-center justify-between"
+                            htmlFor="reg-lei"
+                          >
+                            <span>LEI (optional)</span>
+                            <span className="font-body-sm text-body-sm text-secondary">
+                              Speeds up GLEIF verification
+                            </span>
+                          </label>
+                          <div className="relative flex items-center">
+                            <span className="material-symbols-outlined absolute left-3.5 text-secondary text-lg pointer-events-none">
+                              fingerprint
+                            </span>
+                            <input
+                              className="w-full h-12 pl-11 pr-space-md rounded-lg border border-outline-variant/60 shadow-sm text-on-surface font-body-md text-body-md placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary-container transition-all bg-surface-container-lowest"
+                              id="reg-lei"
+                              type="text"
+                              value={lei}
+                              onChange={(e) => setLei(e.target.value)}
+                              placeholder="e.g. 529900T8BM49AURSDO55"
+                            />
+                          </div>
+                        </div>
+                      </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-space-md">
                         <div className="flex flex-col gap-1.5">
                           <label

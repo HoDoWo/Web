@@ -221,10 +221,12 @@ type CompanyReview = {
   vat_id?: string;
   warehouse_location?: string;
   status?: string;
-  domain?: string;
   domains?: string[];
-  pending_domains?: string[];
-  domain_verified?: boolean;
+  gleif_verification?: { found?: boolean | null; message?: string; query?: string };
+  gleif_found?: boolean | null;
+  lei?: string | null;
+  gleif_name?: string | null;
+  gleif_country?: string | null;
   vat_validation?: { valid?: boolean | null; name?: string; country_code?: string };
   review?: { status?: string; reason?: string; note?: string; requested_at?: string };
   created_at?: string;
@@ -4331,8 +4333,8 @@ export default function SellerDashboardPage() {
                     Company Verifications
                   </h1>
                   <p className="font-body-md text-body-md text-on-surface-variant">
-                    Companies that completed email verification but need a manual
-                    check of their legal details and domain before activation.
+                    Companies that completed email verification but could not be
+                    matched automatically in the GLEIF registry.
                   </p>
                 </div>
                 <button
@@ -4366,7 +4368,7 @@ export default function SellerDashboardPage() {
                     <thead className="bg-surface-container-low font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
                       <tr>
                         <th className="px-6 py-3">Company</th>
-                        <th className="px-6 py-3">Domain</th>
+                        <th className="px-6 py-3">GLEIF</th>
                         <th className="px-6 py-3">VAT</th>
                         <th className="px-6 py-3">Contact</th>
                         <th className="px-6 py-3">Status</th>
@@ -4391,15 +4393,21 @@ export default function SellerDashboardPage() {
                               )}
                             </td>
                             <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
-                              <p>{row.domain || "—"}</p>
+                              <p>{row.lei || "No LEI match"}</p>
+                              <p>{row.gleif_name || row.gleif_verification?.message || "—"}</p>
+                              {row.gleif_country && <p>{row.gleif_country}</p>}
                               <span
                                 className={`font-label-sm text-label-sm px-2 py-0.5 rounded-full ${
-                                  row.domain_verified
+                                  row.gleif_found
                                     ? "bg-primary-fixed text-on-primary-fixed"
                                     : "bg-secondary-container text-on-secondary-container"
                                 }`}
                               >
-                                {row.domain_verified ? "DNS verified" : "Awaiting proof"}
+                                {row.gleif_found === true
+                                  ? "GLEIF verified"
+                                  : row.gleif_found === false
+                                  ? "Not found in GLEIF"
+                                  : "GLEIF unchecked"}
                               </span>
                             </td>
                             <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
