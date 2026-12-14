@@ -8,7 +8,12 @@ async function proxyRequest(
   context: { params: Promise<{ path: string[] }> }
 ) {
   const { path } = await context.params;
-  const subPath = path.join("/");
+  // Only /api/sellers/... on the backend: a "..", "." or an encoded slash in a segment
+  // could otherwise walk to other backend routes through this proxy.
+  if (path.some((segment) => segment === ".." || segment === "." || segment.includes("/") || segment.includes("\\"))) {
+    return NextResponse.json({ detail: "Not found" }, { status: 404 });
+  }
+  const subPath = path.map(encodeURIComponent).join("/");
   const search = req.nextUrl.search || "";
   const targetUrl = `${BACKEND_URL}/api/sellers/${subPath}${search}`;
 
@@ -43,15 +48,9 @@ async function proxyRequest(
       },
     });
   } catch (err) {
-    return NextResponse.json(
-      {
-        detail:
-          err instanceof Error
-            ? `Backend unreachable at ${BACKEND_URL}: ${err.message}`
-            : "Backend service unavailable",
-      },
-      { status: 503 }
-    );
+    // The backend address and the network error stay in the server log, not in the answer.
+    console.error("Seller API proxy: backend unreachable", err);
+    return NextResponse.json({ detail: "Backend service unavailable" }, { status: 503 });
   }
 }
 
