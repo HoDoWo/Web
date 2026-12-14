@@ -3,6 +3,7 @@ import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "../_components/BrandMark";
+import { DeviceFrame } from "../_components/DeviceFrame";
 import arControlsScreenshot from "../../../img/ar2.png";
 import chatScreenshot from "../../../img/chat.png";
 import diagnosisScreenshot from "../../../img/diagnosis.png";
@@ -84,71 +85,26 @@ function Icon({
   );
 }
 
-function PhoneVideo({ label }: { label: string }) {
+function PhoneScreenVideo({ label }: { label: string }) {
   return (
-    <video
-      src="/part.mp4"
-      className="absolute inset-0 h-full w-full object-cover object-top"
-      autoPlay
-      loop
-      muted
-      playsInline
-      preload="auto"
-      aria-label={label}
-    >
-      Your browser does not support the video tag.
-    </video>
-  );
-}
-
-function PhoneFrame({
-  children,
-  size,
-  className = "",
-  statusIcon = "wifi",
-}: {
-  children: ReactNode;
-  size: "hero" | "showcase";
-  className?: string;
-  statusIcon?: string;
-}) {
-  const isHero = size === "hero";
-
-  return (
-    <div
-      className={`${
-        isHero
-          ? "w-[230px] rounded-[36px] sm:w-[260px]"
-          : "w-full max-w-[220px] rounded-[32px]"
-      } bg-inverse-surface p-2 shadow-2xl ring-1 ring-white/10 ${className}`}
-    >
-      <div
-        className={`flex aspect-[9/19.5] flex-col overflow-hidden bg-surface ${
-          isHero ? "rounded-[30px]" : "rounded-[26px]"
-        }`}
+    <div className="relative h-full w-full">
+      <video
+        src="/part.mp4"
+        className="absolute inset-0 h-full w-full object-cover object-top"
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="auto"
+        aria-label={label}
       >
-        <div
-          className={`flex w-full items-center justify-between bg-surface font-semibold text-on-surface ${
-            isHero ? "px-4 pb-1 pt-2.5 text-[11px]" : "px-3.5 pb-1 pt-2 text-[10px]"
-          }`}
-        >
-          <span>09:41</span>
-          <div className="flex items-center gap-1">
-            <Icon className={isHero ? "text-[13px]" : "text-[12px]"}>
-              {statusIcon}
-            </Icon>
-            <Icon className={isHero ? "text-[13px]" : "text-[12px]"}>
-              battery_full
-            </Icon>
-          </div>
-        </div>
-        <div className="relative flex-1 overflow-hidden">{children}</div>
-      </div>
+        Your browser does not support the video tag.
+      </video>
     </div>
   );
 }
 
-function PhoneImage({
+function PhoneScreenImage({
   image,
   alt,
   sizes,
@@ -158,13 +114,15 @@ function PhoneImage({
   sizes: string;
 }) {
   return (
-    <Image
-      src={image}
-      alt={alt}
-      fill
-      sizes={sizes}
-      className="object-cover object-top"
-    />
+    <div className="relative h-full w-full">
+      <Image
+        src={image}
+        alt={alt}
+        fill
+        sizes={sizes}
+        className="object-cover object-top"
+      />
+    </div>
   );
 }
 
@@ -178,7 +136,7 @@ const showcaseItems: {
     description:
       "Browse parts and appliance listings supplied by HoDoWo sellers.",
     screen: (
-      <PhoneImage
+      <PhoneScreenImage
         image={marketScreenshot}
         alt="Howdowo marketplace home screen"
         sizes="220px"
@@ -189,14 +147,14 @@ const showcaseItems: {
     title: "Suggested Parts",
     description:
       "See a suggested replacement part flow in the mobile app.",
-    screen: <PhoneVideo label="Howdowo suggested replacement part flow" />,
+    screen: <PhoneScreenVideo label="Howdowo suggested replacement part flow" />,
   },
   {
     title: "AI Diagnosis",
     description:
       "Describe a fault or error code to explore troubleshooting guidance.",
     screen: (
-      <PhoneImage
+      <PhoneScreenImage
         image={diagnosisScreenshot}
         alt="Howdowo appliance diagnosis screen"
         sizes="220px"
@@ -208,7 +166,7 @@ const showcaseItems: {
     description:
       "Use camera-assisted tools to inspect appliance controls.",
     screen: (
-      <PhoneImage
+      <PhoneScreenImage
         image={arControlsScreenshot}
         alt="Howdowo camera-assisted appliance controls screen"
         sizes="220px"
@@ -219,7 +177,7 @@ const showcaseItems: {
     title: "AI Chat",
     description: "Ask about an appliance problem and review the guidance.",
     screen: (
-      <PhoneImage
+      <PhoneScreenImage
         image={chatScreenshot}
         alt="Howdowo AI chat screen"
         sizes="220px"
@@ -351,20 +309,19 @@ export default async function Marketplace() {
 
               <div className="relative flex flex-1 items-center justify-center">
                 <div className="relative flex items-center justify-center gap-4 sm:gap-6">
-                  <PhoneFrame size="hero">
-                    <PhoneImage
+                  <DeviceFrame zoom={0.52} className="z-10">
+                    <PhoneScreenImage
                       image={marketScreenshot}
                       alt="Howdowo marketplace home screen"
                       sizes="(max-width: 640px) 230px, 260px"
                     />
-                  </PhoneFrame>
-                  <PhoneFrame
-                    size="hero"
-                    className="-mt-6 hidden sm:block sm:-mt-10"
-                    statusIcon="signal_cellular_4_bar"
+                  </DeviceFrame>
+                  <DeviceFrame
+                    zoom={0.48}
+                    className="z-0 -mt-6 hidden sm:block sm:-mt-10"
                   >
-                    <PhoneVideo label="Howdowo suggested replacement part flow" />
-                  </PhoneFrame>
+                    <PhoneScreenVideo label="Howdowo suggested replacement part flow" />
+                  </DeviceFrame>
                 </div>
               </div>
             </div>
@@ -394,7 +351,7 @@ export default async function Marketplace() {
                     }`}
                     key={item.title}
                   >
-                    <PhoneFrame size="showcase">{item.screen}</PhoneFrame>
+                    <DeviceFrame zoom={0.48}>{item.screen}</DeviceFrame>
                     <div className="px-1">
                       <h3 className="font-title-md text-title-md font-semibold text-on-surface">
                         {item.title}

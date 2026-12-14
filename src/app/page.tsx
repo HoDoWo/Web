@@ -1,5 +1,6 @@
 import Image, { type StaticImageData } from "next/image";
 import { BrandMark } from "./_components/BrandMark";
+import { DeviceFrame } from "./_components/DeviceFrame";
 import arScreenshot from "../../img/ar.png";
 import arControlsScreenshot from "../../img/ar2.png";
 import chatScreenshot from "../../img/chat.png";
@@ -325,6 +326,45 @@ function AppScreenshot({
   );
 }
 
+function AppVideoScreen({ label }: { label: string }) {
+  return (
+    <div className="relative h-full w-full">
+      <video
+        src="/part.mp4"
+        className="absolute inset-0 h-full w-full object-cover object-top"
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="auto"
+        aria-label={label}
+      >
+        Your browser does not support the video tag.
+      </video>
+    </div>
+  );
+}
+
+function AppScreenMock({
+  image,
+  alt,
+}: {
+  image: StaticImageData;
+  alt: string;
+}) {
+  return (
+    <div className="relative h-full w-full">
+      <Image
+        src={image}
+        alt={alt}
+        fill
+        sizes="220px"
+        className="object-cover object-top"
+      />
+    </div>
+  );
+}
+
 export default async function Home() {
   const result = await getHomepageData();
   const items = result.state === "loaded" ? result.data.items : [];
@@ -484,20 +524,9 @@ export default async function Home() {
 
                 <div className="relative flex items-center justify-center py-4 lg:col-span-6">
                   <div className="relative w-full max-w-[376px]">
-                    <div className="overflow-hidden rounded-[46px] bg-inverse-surface p-3 shadow-2xl ring-4 ring-primary/20">
-                      <video
-                        src="/part.mp4"
-                        className="block h-[640px] w-full rounded-[38px] object-cover object-top"
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        preload="auto"
-                        aria-label="HoDoWo mobile app showing a repair guide and suggested part"
-                      >
-                        Your browser does not support the video tag.
-                      </video>
-                    </div>
+                    <DeviceFrame zoom={0.82}>
+                      <AppVideoScreen label="HoDoWo mobile app showing a repair guide and suggested part" />
+                    </DeviceFrame>
                     <div className="absolute -bottom-4 -left-10 z-30 hidden items-center gap-3 rounded-xl border border-surface-container bg-surface-container-lowest/95 p-3 shadow-xl backdrop-blur-xl sm:flex">
                       <BrandMark className="h-10 w-10" />
                       <span>
@@ -706,12 +735,13 @@ export default async function Home() {
                   <p className="mb-2 line-clamp-2 min-h-10 font-body-sm text-body-sm text-on-surface-variant">
                     Quick access to diagnostics, marketplace, and recent manuals.
                   </p>
-                  <div className="relative mt-auto flex aspect-[9/19] flex-col overflow-hidden rounded-2xl border border-surface-container-high bg-surface shadow-inner">
-                    <AppScreenshot
-                      image={homeScreenshot}
-                      alt="Howdowo app home screen"
-                      className="h-full w-full object-contain"
-                    />
+                  <div className="relative mt-auto">
+                    <DeviceFrame zoom={0.5}>
+                      <AppScreenMock
+                        image={homeScreenshot}
+                        alt="Howdowo app home screen"
+                      />
+                    </DeviceFrame>
                   </div>
                 </article>
                 <article className="group flex flex-col rounded-2xl border border-surface-container bg-surface-container-lowest p-4 shadow-md transition-all hover:shadow-xl">
@@ -719,12 +749,13 @@ export default async function Home() {
                   <p className="mb-2 line-clamp-2 min-h-10 font-body-sm text-body-sm text-on-surface-variant">
                     Send an appliance question and review the guidance.
                   </p>
-                  <div className="relative mt-auto flex aspect-[9/19] flex-col overflow-hidden rounded-2xl border border-surface-container-high bg-surface shadow-inner">
-                    <AppScreenshot
-                      image={chatScreenshot}
-                      alt="Howdowo AI chat screen"
-                      className="h-full w-full object-contain"
-                    />
+                  <div className="relative mt-auto">
+                    <DeviceFrame zoom={0.5}>
+                      <AppScreenMock
+                        image={chatScreenshot}
+                        alt="Howdowo AI chat screen"
+                      />
+                    </DeviceFrame>
                   </div>
                 </article>
                 <article className="group flex flex-col rounded-2xl border border-surface-container bg-surface-container-lowest p-4 shadow-md transition-all hover:shadow-xl">
@@ -732,12 +763,13 @@ export default async function Home() {
                   <p className="mb-2 line-clamp-2 min-h-10 font-body-sm text-body-sm text-on-surface-variant">
                     Browse listings and parts in the marketplace.
                   </p>
-                  <div className="relative mt-auto flex aspect-[9/19] flex-col overflow-hidden rounded-2xl border border-surface-container-high bg-surface shadow-inner">
-                    <AppScreenshot
-                      image={marketScreenshot}
-                      alt="Howdowo marketplace screen"
-                      className="h-full w-full object-contain"
-                    />
+                  <div className="relative mt-auto">
+                    <DeviceFrame zoom={0.5}>
+                      <AppScreenMock
+                        image={marketScreenshot}
+                        alt="Howdowo marketplace screen"
+                      />
+                    </DeviceFrame>
                   </div>
                 </article>
                 <article className="group flex flex-col rounded-2xl border border-surface-container bg-surface-container-lowest p-4 shadow-md transition-all hover:shadow-xl">
@@ -745,12 +777,13 @@ export default async function Home() {
                   <p className="mb-2 line-clamp-2 min-h-10 font-body-sm text-body-sm text-on-surface-variant">
                     Use live camera overlays to inspect appliance controls.
                   </p>
-                  <div className="relative mt-auto flex aspect-[9/19] flex-col overflow-hidden rounded-2xl border border-surface-container-high bg-surface shadow-inner">
-                    <AppScreenshot
-                      image={arScreenshot}
-                      alt="Howdowo augmented reality repair screen"
-                      className="h-full w-full object-contain"
-                    />
+                  <div className="relative mt-auto">
+                    <DeviceFrame zoom={0.5}>
+                      <AppScreenMock
+                        image={arScreenshot}
+                        alt="Howdowo augmented reality repair screen"
+                      />
+                    </DeviceFrame>
                   </div>
                 </article>
                 <article className="group flex flex-col rounded-2xl border border-surface-container bg-surface-container-lowest p-4 shadow-md transition-all hover:shadow-xl">
@@ -758,12 +791,13 @@ export default async function Home() {
                   <p className="mb-2 line-clamp-2 min-h-10 font-body-sm text-body-sm text-on-surface-variant">
                     Keep registered appliances and manuals together.
                   </p>
-                  <div className="relative mt-auto flex aspect-[9/19] flex-col overflow-hidden rounded-2xl border border-surface-container-high bg-surface shadow-inner">
-                    <AppScreenshot
-                      image={profileScreenshot}
-                      alt="Howdowo profile and registered appliances screen"
-                      className="h-full w-full object-contain"
-                    />
+                  <div className="relative mt-auto">
+                    <DeviceFrame zoom={0.5}>
+                      <AppScreenMock
+                        image={profileScreenshot}
+                        alt="Howdowo profile and registered appliances screen"
+                      />
+                    </DeviceFrame>
                   </div>
                 </article>
               </div>

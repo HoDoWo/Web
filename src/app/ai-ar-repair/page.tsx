@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { BrandMark } from "../_components/BrandMark";
+import { DeviceMockup } from "./_components/DeviceMockup";
 import arScreenshot from "../../../img/ar.png";
 import arControlsScreenshot from "../../../img/ar2.png";
 import chatScreenshot from "../../../img/chat.png";
@@ -24,32 +25,6 @@ function Icon({
     <span className={`material-symbols-outlined ${className}`} aria-hidden="true">
       {children}
     </span>
-  );
-}
-
-function TiltedPhone({
-  image,
-  alt,
-  className = "",
-}: {
-  image: StaticImageData;
-  alt: string;
-  className?: string;
-}) {
-  return (
-    <div
-      className={`relative w-[240px] rounded-[36px] bg-[#1e2024] p-2.5 shadow-2xl ring-1 ring-slate-800/10 sm:w-[260px] ${className}`}
-    >
-      <div className="relative h-[500px] w-full overflow-hidden rounded-[28px] bg-surface">
-        <Image
-          src={image}
-          alt={alt}
-          fill
-          sizes="(max-width: 640px) 240px, 260px"
-          className="object-cover object-top"
-        />
-      </div>
-    </div>
   );
 }
 
@@ -269,16 +244,24 @@ export default function AiArRepair() {
             </div>
 
             <div className="relative flex items-center justify-center py-space-md lg:col-span-6">
-              <div className="relative flex items-center justify-center gap-4 sm:gap-6">
-                <TiltedPhone
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-10 bottom-0 h-10 rounded-[100%] bg-inverse-surface/20 blur-2xl"
+              />
+              <div className="relative flex flex-wrap items-start justify-center gap-5 sm:gap-10">
+                <DeviceMockup
                   image={chatScreenshot}
                   alt="Howdowo AI chat diagnosis screen"
-                  className="z-10 -rotate-2 translate-y-2"
+                  color="obsidian"
+                  zoom={0.52}
+                  className="z-10"
                 />
-                <TiltedPhone
+                <DeviceMockup
                   image={arScreenshot}
                   alt="Howdowo ARCore live repair screen"
-                  className="z-20 -translate-y-2 rotate-2"
+                  color="frost"
+                  zoom={0.48}
+                  className="z-0 translate-y-8"
                 />
               </div>
             </div>
