@@ -26,9 +26,10 @@ export type SellerPerson = {
   role: string;
   status?: string;
   is_admin?: boolean;
+  is_platform_admin?: boolean;
 };
 
-export type SellerView = "overview" | "inventory" | "add-product" | "orders" | "analytics" | "approvals";
+export type SellerView = "overview" | "inventory" | "add-product" | "orders" | "analytics" | "approvals" | "company-review";
 
 const NAV_ITEMS: ReadonlyArray<{ view: SellerView; label: string; icon: string; href: string }> = [
   { view: "overview", label: "Overview", icon: "dashboard", href: "/seller/dashboard?view=overview" },
@@ -37,6 +38,7 @@ const NAV_ITEMS: ReadonlyArray<{ view: SellerView; label: string; icon: string; 
   { view: "orders", label: "Orders", icon: "receipt_long", href: "/seller/dashboard?view=orders" },
   { view: "analytics", label: "Analytics", icon: "monitoring", href: "/seller/dashboard?view=analytics" },
   { view: "approvals", label: "Team Approvals", icon: "how_to_reg", href: "/seller/dashboard?view=approvals" },
+  { view: "company-review", label: "Company Reviews", icon: "fact_check", href: "/seller/dashboard?view=company-review" },
 ];
 
 const ACTIVE_NAV_CLASS =
@@ -94,7 +96,11 @@ export function SellerSidebar({
 
         {/* Navigation */}
         <nav className="flex flex-col gap-1 px-3 mt-2">
-          {NAV_ITEMS.filter((item) => item.view !== "approvals" || seller.is_admin).map((item) => {
+          {NAV_ITEMS.filter((item) => {
+            if (item.view === "approvals") return seller.is_admin;
+            if (item.view === "company-review") return seller.is_platform_admin;
+            return true;
+          }).map((item) => {
             const active = item.view === activeView;
             const baseClass = active ? ACTIVE_NAV_CLASS : INACTIVE_NAV_CLASS;
             const content = (
