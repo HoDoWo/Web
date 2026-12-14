@@ -6,9 +6,7 @@ import chatScreenshot from "../../img/chat.png";
 import diagnosisScreenshot from "../../img/diagnosis.png";
 import homeScreenshot from "../../img/home.png";
 import marketScreenshot from "../../img/market.png";
-import partScreenshot from "../../img/part.png";
 import profileScreenshot from "../../img/profile.png";
-import suggestedPartScreenshot from "../../img/suggest-part.png";
 
 type MarketplaceItem = {
   id: string;
@@ -361,13 +359,10 @@ export default async function Home() {
             <a className="font-label-lg text-label-lg text-primary" href="#home" aria-current="page">
               Home
             </a>
-            <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="#ai-diagnosis">
-              AI Diagnosis
+            <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/ai-ar-repair">
+              AI &amp; AR Repair
             </a>
-            <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="#ar-repair">
-              AR Repair
-            </a>
-            <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="#marketplace">
+            <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/marketplace">
               Marketplace
             </a>
             <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/seller">
@@ -488,13 +483,20 @@ export default async function Home() {
                 </div>
 
                 <div className="relative flex items-center justify-center py-4 lg:col-span-6">
-                  <div className="relative w-full max-w-[340px]">
+                  <div className="relative w-full max-w-[376px]">
                     <div className="overflow-hidden rounded-[46px] bg-inverse-surface p-3 shadow-2xl ring-4 ring-primary/20">
-                      <AppScreenshot
-                        image={suggestedPartScreenshot}
-                        alt="HoDoWo mobile app showing a repair guide and suggested part"
+                      <video
+                        src="/part.mp4"
                         className="block h-[640px] w-full rounded-[38px] object-cover object-top"
-                      />
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        preload="auto"
+                        aria-label="HoDoWo mobile app showing a repair guide and suggested part"
+                      >
+                        Your browser does not support the video tag.
+                      </video>
                     </div>
                     <div className="absolute -bottom-4 -left-10 z-30 hidden items-center gap-3 rounded-xl border border-surface-container bg-surface-container-lowest/95 p-3 shadow-xl backdrop-blur-xl sm:flex">
                       <BrandMark className="h-10 w-10" />
@@ -652,11 +654,18 @@ export default async function Home() {
                     details and prices retrieved from the HoDoWo backend.
                   </p>
                   <div id="marketplace" className="relative mt-auto flex h-[340px] items-center justify-center overflow-hidden rounded-2xl border-2 border-inverse-surface/10 bg-surface-container-low p-3 shadow-lg">
-                    <AppScreenshot
-                      image={partScreenshot}
-                      alt="HoDoWo marketplace spare-parts screen"
+                    <video
+                      src="/part.mp4"
                       className="h-full w-full object-cover object-top"
-                    />
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      preload="auto"
+                      aria-label="HoDoWo marketplace spare-parts screen"
+                    >
+                      Your browser does not support the video tag.
+                    </video>
                   </div>
                   <a
                     className="mt-5 inline-flex items-center gap-2 font-label-md text-label-md text-primary"
