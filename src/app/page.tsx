@@ -1,6 +1,7 @@
 import Image, { type StaticImageData } from "next/image";
 import { BrandMark } from "./_components/BrandMark";
 import { DeviceFrame } from "./_components/DeviceFrame";
+import { ScreenImage, ScreenVideo } from "./_components/DeviceFrameContent";
 import arScreenshot from "../../img/ar.png";
 import arControlsScreenshot from "../../img/ar2.png";
 import chatScreenshot from "../../img/chat.png";
@@ -326,26 +327,7 @@ function AppScreenshot({
   );
 }
 
-function AppVideoScreen({ label }: { label: string }) {
-  return (
-    <div className="relative h-full w-full">
-      <video
-        src="/part.mp4"
-        className="absolute inset-0 h-full w-full object-cover object-top"
-        autoPlay
-        loop
-        muted
-        playsInline
-        preload="auto"
-        aria-label={label}
-      >
-        Your browser does not support the video tag.
-      </video>
-    </div>
-  );
-}
-
-function AppScreenMock({
+function AppScreenFrame({
   image,
   alt,
 }: {
@@ -353,15 +335,9 @@ function AppScreenMock({
   alt: string;
 }) {
   return (
-    <div className="relative h-full w-full">
-      <Image
-        src={image}
-        alt={alt}
-        fill
-        sizes="220px"
-        className="object-cover object-top"
-      />
-    </div>
+    <DeviceFrame zoom={0.5}>
+      <ScreenImage image={image} alt={alt} sizes="220px" />
+    </DeviceFrame>
   );
 }
 
@@ -525,7 +501,7 @@ export default async function Home() {
                 <div className="relative flex items-center justify-center py-4 lg:col-span-6">
                   <div className="relative w-full max-w-[376px]">
                     <DeviceFrame zoom={0.82}>
-                      <AppVideoScreen label="HoDoWo mobile app showing a repair guide and suggested part" />
+                      <ScreenVideo label="HoDoWo mobile app showing a repair guide and suggested part" />
                     </DeviceFrame>
                     <div className="absolute -bottom-4 -left-10 z-30 hidden items-center gap-3 rounded-xl border border-surface-container bg-surface-container-lowest/95 p-3 shadow-xl backdrop-blur-xl sm:flex">
                       <BrandMark className="h-10 w-10" />
@@ -736,12 +712,10 @@ export default async function Home() {
                     Quick access to diagnostics, marketplace, and recent manuals.
                   </p>
                   <div className="relative mt-auto">
-                    <DeviceFrame zoom={0.5}>
-                      <AppScreenMock
-                        image={homeScreenshot}
-                        alt="Howdowo app home screen"
-                      />
-                    </DeviceFrame>
+                    <AppScreenFrame
+                      image={homeScreenshot}
+                      alt="Howdowo app home screen"
+                    />
                   </div>
                 </article>
                 <article className="group flex flex-col rounded-2xl border border-surface-container bg-surface-container-lowest p-4 shadow-md transition-all hover:shadow-xl">
@@ -750,12 +724,10 @@ export default async function Home() {
                     Send an appliance question and review the guidance.
                   </p>
                   <div className="relative mt-auto">
-                    <DeviceFrame zoom={0.5}>
-                      <AppScreenMock
-                        image={chatScreenshot}
-                        alt="Howdowo AI chat screen"
-                      />
-                    </DeviceFrame>
+                    <AppScreenFrame
+                      image={chatScreenshot}
+                      alt="Howdowo AI chat screen"
+                    />
                   </div>
                 </article>
                 <article className="group flex flex-col rounded-2xl border border-surface-container bg-surface-container-lowest p-4 shadow-md transition-all hover:shadow-xl">
@@ -764,12 +736,10 @@ export default async function Home() {
                     Browse listings and parts in the marketplace.
                   </p>
                   <div className="relative mt-auto">
-                    <DeviceFrame zoom={0.5}>
-                      <AppScreenMock
-                        image={marketScreenshot}
-                        alt="Howdowo marketplace screen"
-                      />
-                    </DeviceFrame>
+                    <AppScreenFrame
+                      image={marketScreenshot}
+                      alt="Howdowo marketplace screen"
+                    />
                   </div>
                 </article>
                 <article className="group flex flex-col rounded-2xl border border-surface-container bg-surface-container-lowest p-4 shadow-md transition-all hover:shadow-xl">
@@ -778,12 +748,10 @@ export default async function Home() {
                     Use live camera overlays to inspect appliance controls.
                   </p>
                   <div className="relative mt-auto">
-                    <DeviceFrame zoom={0.5}>
-                      <AppScreenMock
-                        image={arScreenshot}
-                        alt="Howdowo augmented reality repair screen"
-                      />
-                    </DeviceFrame>
+                    <AppScreenFrame
+                      image={arScreenshot}
+                      alt="Howdowo augmented reality repair screen"
+                    />
                   </div>
                 </article>
                 <article className="group flex flex-col rounded-2xl border border-surface-container bg-surface-container-lowest p-4 shadow-md transition-all hover:shadow-xl">
@@ -792,12 +760,10 @@ export default async function Home() {
                     Keep registered appliances and manuals together.
                   </p>
                   <div className="relative mt-auto">
-                    <DeviceFrame zoom={0.5}>
-                      <AppScreenMock
-                        image={profileScreenshot}
-                        alt="Howdowo profile and registered appliances screen"
-                      />
-                    </DeviceFrame>
+                    <AppScreenFrame
+                      image={profileScreenshot}
+                      alt="Howdowo profile and registered appliances screen"
+                    />
                   </div>
                 </article>
               </div>

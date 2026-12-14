@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import Image, { type StaticImageData } from "next/image";
+import type { StaticImageData } from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "../_components/BrandMark";
 import { DeviceFrame } from "../_components/DeviceFrame";
+import { ScreenImage, ScreenVideo } from "../_components/DeviceFrameContent";
 import arControlsScreenshot from "../../../img/ar2.png";
 import chatScreenshot from "../../../img/chat.png";
 import diagnosisScreenshot from "../../../img/diagnosis.png";
@@ -85,106 +86,61 @@ function Icon({
   );
 }
 
-function PhoneScreenVideo({ label }: { label: string }) {
-  return (
-    <div className="relative h-full w-full">
-      <video
-        src="/part.mp4"
-        className="absolute inset-0 h-full w-full object-cover object-top"
-        autoPlay
-        loop
-        muted
-        playsInline
-        preload="auto"
-        aria-label={label}
-      >
-        Your browser does not support the video tag.
-      </video>
-    </div>
-  );
-}
+type ShowcaseItem =
+  | {
+      title: string;
+      description: string;
+      videoLabel: string;
+    }
+  | {
+      title: string;
+      description: string;
+      image: StaticImageData;
+      imageAlt: string;
+    };
 
-function PhoneScreenImage({
-  image,
-  alt,
-  sizes,
-}: {
-  image: StaticImageData;
-  alt: string;
-  sizes: string;
-}) {
-  return (
-    <div className="relative h-full w-full">
-      <Image
-        src={image}
-        alt={alt}
-        fill
-        sizes={sizes}
-        className="object-cover object-top"
-      />
-    </div>
-  );
-}
-
-const showcaseItems: {
-  title: string;
-  description: string;
-  screen: ReactNode;
-}[] = [
+const showcaseItems: ShowcaseItem[] = [
   {
     title: "Marketplace Home",
     description:
       "Browse parts and appliance listings supplied by HoDoWo sellers.",
-    screen: (
-      <PhoneScreenImage
-        image={marketScreenshot}
-        alt="Howdowo marketplace home screen"
-        sizes="220px"
-      />
-    ),
+    image: marketScreenshot,
+    imageAlt: "Howdowo marketplace home screen",
   },
   {
     title: "Suggested Parts",
     description:
       "See a suggested replacement part flow in the mobile app.",
-    screen: <PhoneScreenVideo label="Howdowo suggested replacement part flow" />,
+    videoLabel: "Howdowo suggested replacement part flow",
   },
   {
     title: "AI Diagnosis",
     description:
       "Describe a fault or error code to explore troubleshooting guidance.",
-    screen: (
-      <PhoneScreenImage
-        image={diagnosisScreenshot}
-        alt="Howdowo appliance diagnosis screen"
-        sizes="220px"
-      />
-    ),
+    image: diagnosisScreenshot,
+    imageAlt: "Howdowo appliance diagnosis screen",
   },
   {
     title: "AR Repair Guidance",
     description:
       "Use camera-assisted tools to inspect appliance controls.",
-    screen: (
-      <PhoneScreenImage
-        image={arControlsScreenshot}
-        alt="Howdowo camera-assisted appliance controls screen"
-        sizes="220px"
-      />
-    ),
+    image: arControlsScreenshot,
+    imageAlt: "Howdowo camera-assisted appliance controls screen",
   },
   {
     title: "AI Chat",
     description: "Ask about an appliance problem and review the guidance.",
-    screen: (
-      <PhoneScreenImage
-        image={chatScreenshot}
-        alt="Howdowo AI chat screen"
-        sizes="220px"
-      />
-    ),
+    image: chatScreenshot,
+    imageAlt: "Howdowo AI chat screen",
   },
 ];
+
+function showcaseScreen(item: ShowcaseItem): ReactNode {
+  if ("videoLabel" in item) {
+    return <ScreenVideo label={item.videoLabel} />;
+  }
+  return <ScreenImage image={item.image} alt={item.imageAlt} sizes="220px" />;
+}
 
 const features = [
   {
@@ -310,7 +266,7 @@ export default async function Marketplace() {
               <div className="relative flex flex-1 items-center justify-center">
                 <div className="relative flex items-center justify-center gap-4 sm:gap-6">
                   <DeviceFrame zoom={0.52} className="z-10">
-                    <PhoneScreenImage
+                    <ScreenImage
                       image={marketScreenshot}
                       alt="Howdowo marketplace home screen"
                       sizes="(max-width: 640px) 230px, 260px"
@@ -320,7 +276,7 @@ export default async function Marketplace() {
                     zoom={0.48}
                     className="z-0 -mt-6 hidden sm:block sm:-mt-10"
                   >
-                    <PhoneScreenVideo label="Howdowo suggested replacement part flow" />
+                    <ScreenVideo label="Howdowo suggested replacement part flow" />
                   </DeviceFrame>
                 </div>
               </div>
@@ -351,7 +307,7 @@ export default async function Marketplace() {
                     }`}
                     key={item.title}
                   >
-                    <DeviceFrame zoom={0.48}>{item.screen}</DeviceFrame>
+                    <DeviceFrame zoom={0.48}>{showcaseScreen(item)}</DeviceFrame>
                     <div className="px-1">
                       <h3 className="font-title-md text-title-md font-semibold text-on-surface">
                         {item.title}
