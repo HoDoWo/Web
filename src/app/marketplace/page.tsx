@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import type { StaticImageData } from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BrandMark } from "../_components/BrandMark";
 import { DeviceFrame } from "../_components/DeviceFrame";
 import { ScreenImage, ScreenVideo } from "../_components/DeviceFrameContent";
+import { Icon } from "../_components/Icon";
+import { PublicFooter } from "../_components/PublicFooter";
+import { PublicHeader } from "../_components/PublicHeader";
+import { getBackendUrl, isDynamicServerError, isRecord } from "../_lib/utils";
 import arControlsScreenshot from "../../../img/ar2.png";
 import chatScreenshot from "../../../img/chat.png";
 import diagnosisScreenshot from "../../../img/diagnosis.png";
@@ -21,14 +24,8 @@ type Counts = {
   brands: number;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 async function getCounts(): Promise<Counts | null> {
-  const backendUrl = (
-    process.env.HODOWO_BACKEND_URL || "http://localhost:8000"
-  ).replace(/\/+$/, "");
+  const backendUrl = getBackendUrl();
 
   try {
     const response = await fetch(`${backendUrl}/api/public/home`, {
@@ -59,31 +56,13 @@ async function getCounts(): Promise<Counts | null> {
 
     return { listings, brands };
   } catch (error) {
-    if (
-      isRecord(error) &&
-      (error.digest === "DYNAMIC_SERVER_USAGE" ||
-        error.digest === "HANGING_PROMISE_REJECTION")
-    ) {
+    if (isDynamicServerError(error)) {
       throw error;
     }
 
     console.error("Could not load live HoDoWo marketplace counts:", error);
     return null;
   }
-}
-
-function Icon({
-  children,
-  className = "",
-}: {
-  children: string;
-  className?: string;
-}) {
-  return (
-    <span className={`material-symbols-outlined ${className}`} aria-hidden="true">
-      {children}
-    </span>
-  );
 }
 
 type ShowcaseItem =
@@ -162,53 +141,10 @@ const features = [
 
 export default async function Marketplace() {
   const counts = await getCounts();
-  const year = new Date().getFullYear();
 
   return (
     <>
-      <header className="fixed left-0 right-0 top-0 z-50 bg-surface-container-lowest/90 shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-6 px-6 lg:px-12">
-          <Link className="flex items-center gap-3" href="/" aria-label="HoDoWo home">
-            <BrandMark className="h-10 w-10" />
-            <span className="flex flex-col">
-              <span className="font-headline-md text-headline-md leading-tight tracking-tight text-primary">
-                Howdowo
-              </span>
-              <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                Diagnostic &amp; Parts
-              </span>
-            </span>
-          </Link>
-          <nav className="hidden items-center gap-8 xl:flex" aria-label="Main navigation">
-            <Link className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/">
-              Home
-            </Link>
-            <Link className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/ai-ar-repair">
-              AI &amp; AR Repair
-            </Link>
-            <Link className="font-label-lg text-label-lg text-primary" href="/marketplace" aria-current="page">
-              Marketplace
-            </Link>
-            <Link className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/seller">
-              Seller Portal
-            </Link>
-          </nav>
-          <div className="flex items-center gap-4">
-            <Link
-              className="hidden items-center justify-center rounded-lg bg-surface-container px-4 py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-high sm:inline-flex"
-              href="/seller"
-            >
-              Seller Login
-            </Link>
-            <Link
-              className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 font-label-lg text-label-lg text-on-primary shadow-[0_2px_4px_-1px_rgba(38,0,140,0.2)] transition-all hover:bg-primary-container"
-              href="/#mobile-app"
-            >
-              Download App
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicHeader currentPath="marketplace" />
 
       <main className="w-full bg-surface pt-20">
         <div className="flex w-full flex-col">
@@ -425,24 +361,7 @@ export default async function Marketplace() {
         </div>
       </main>
 
-      <footer className="w-full bg-surface-container-low py-space-xl">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-space-md px-margin-desktop md:flex-row">
-          <div className="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant">
-            © {year} Howdowo Precision Diagnostics. All rights reserved.
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-space-lg font-body-sm text-body-sm text-on-surface-variant">
-            <Link className="transition-colors hover:text-on-surface" href="/ai-ar-repair">
-              AI &amp; AR Repair
-            </Link>
-            <Link className="transition-colors hover:text-on-surface" href="/marketplace" aria-current="page">
-              Marketplace
-            </Link>
-            <Link className="transition-colors hover:text-on-surface" href="/seller">
-              Seller Portal
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter currentPath="marketplace" />
     </>
   );
 }

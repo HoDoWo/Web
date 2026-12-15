@@ -2,6 +2,9 @@ import Image, { type StaticImageData } from "next/image";
 import { BrandMark } from "./_components/BrandMark";
 import { DeviceFrame } from "./_components/DeviceFrame";
 import { ScreenImage, ScreenVideo } from "./_components/DeviceFrameContent";
+import { Icon } from "./_components/Icon";
+import { PublicHeader } from "./_components/PublicHeader";
+import { getBackendUrl, isDynamicServerError, isRecord } from "./_lib/utils";
 import arScreenshot from "../../img/ar.png";
 import arControlsScreenshot from "../../img/ar2.png";
 import chatScreenshot from "../../img/chat.png";
@@ -34,10 +37,6 @@ type HomepageData = {
 type DataResult =
   | { state: "loaded"; data: HomepageData; backendUrl: string }
   | { state: "unavailable" };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 function parseHomepageCounts(value: unknown): HomepageData["counts"] {
   if (!isRecord(value)) {
@@ -109,9 +108,7 @@ function parseHomepageData(value: unknown): HomepageData {
 }
 
 async function getHomepageData(): Promise<DataResult> {
-  const backendUrl = (
-    process.env.HODOWO_BACKEND_URL || "http://localhost:8000"
-  ).replace(/\/+$/, "");
+  const backendUrl = getBackendUrl();
 
   try {
     const response = await fetch(`${backendUrl}/api/public/home`, {
@@ -129,11 +126,7 @@ async function getHomepageData(): Promise<DataResult> {
       backendUrl,
     };
   } catch (error) {
-    if (
-      isRecord(error) &&
-      (error.digest === "DYNAMIC_SERVER_USAGE" ||
-        error.digest === "HANGING_PROMISE_REJECTION")
-    ) {
+    if (isDynamicServerError(error)) {
       throw error;
     }
 
@@ -162,20 +155,6 @@ function formatPrice(price: number, currency: string) {
     style: "currency",
     currency,
   }).format(price);
-}
-
-function Icon({
-  children,
-  className = "",
-}: {
-  children: string;
-  className?: string;
-}) {
-  return (
-    <span className={`material-symbols-outlined ${className}`} aria-hidden="true">
-      {children}
-    </span>
-  );
 }
 
 function ProductCard({
@@ -358,49 +337,7 @@ export default async function Home() {
 
   return (
     <>
-      <header className="fixed left-0 right-0 top-0 z-50 bg-surface-container-lowest/90 shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-6 px-6 lg:px-12">
-          <a className="flex items-center gap-3" href="#home" aria-label="HoDoWo home">
-            <BrandMark className="h-10 w-10" />
-            <span className="flex flex-col">
-              <span className="font-headline-md text-headline-md leading-tight tracking-tight text-primary">
-                Howdowo
-              </span>
-              <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                Diagnostic &amp; Parts
-              </span>
-            </span>
-          </a>
-          <nav className="hidden items-center gap-8 xl:flex" aria-label="Main navigation">
-            <a className="font-label-lg text-label-lg text-primary" href="#home" aria-current="page">
-              Home
-            </a>
-            <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/ai-ar-repair">
-              AI &amp; AR Repair
-            </a>
-            <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/marketplace">
-              Marketplace
-            </a>
-            <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/seller">
-              Seller Portal
-            </a>
-          </nav>
-          <div className="flex items-center gap-4">
-            <a
-              className="hidden items-center justify-center rounded-lg bg-surface-container px-4 py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-high sm:inline-flex"
-              href="/seller"
-            >
-              Seller Login
-            </a>
-            <a
-              className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 font-label-lg text-label-lg text-on-primary shadow-[0_2px_4px_-1px_rgba(38,0,140,0.2)] transition-all hover:bg-primary-container"
-              href="#mobile-app"
-            >
-              Download App
-            </a>
-          </div>
-        </div>
-      </header>
+      <PublicHeader currentPath="home" />
 
       <main id="home" className="min-h-screen w-full bg-surface pt-20">
         <div className="flex w-full flex-col">

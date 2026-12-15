@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import { BrandMark } from "../_components/BrandMark";
 import { DeviceMockup } from "./_components/DeviceMockup";
+import { Icon } from "../_components/Icon";
+import { PublicFooter } from "../_components/PublicFooter";
+import { PublicHeader } from "../_components/PublicHeader";
 import arScreenshot from "../../../img/ar.png";
 import arControlsScreenshot from "../../../img/ar2.png";
 import chatScreenshot from "../../../img/chat.png";
@@ -13,20 +15,6 @@ export const metadata: Metadata = {
   description:
     "Instant AI diagnosis and live AR repair guidance in the Howdowo app: photograph an appliance issue, follow plain-language repair steps, and check current part listings.",
 };
-
-function Icon({
-  children,
-  className = "",
-}: {
-  children: string;
-  className?: string;
-}) {
-  return (
-    <span className={`material-symbols-outlined ${className}`} aria-hidden="true">
-      {children}
-    </span>
-  );
-}
 
 function StepVisual({
   image,
@@ -151,53 +139,9 @@ const capabilities = [
 ];
 
 export default function AiArRepair() {
-  const year = new Date().getFullYear();
-
   return (
     <>
-      <header className="fixed left-0 right-0 top-0 z-50 bg-surface-container-lowest/90 shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-6 px-6 lg:px-12">
-          <Link className="flex items-center gap-3" href="/" aria-label="HoDoWo home">
-            <BrandMark className="h-10 w-10" />
-            <span className="flex flex-col">
-              <span className="font-headline-md text-headline-md leading-tight tracking-tight text-primary">
-                Howdowo
-              </span>
-              <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                Diagnostic &amp; Parts
-              </span>
-            </span>
-          </Link>
-          <nav className="hidden items-center gap-8 xl:flex" aria-label="Main navigation">
-            <Link className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/">
-              Home
-            </Link>
-            <Link className="font-label-lg text-label-lg text-primary" href="/ai-ar-repair" aria-current="page">
-              AI &amp; AR Repair
-            </Link>
-            <Link className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/marketplace">
-              Marketplace
-            </Link>
-            <Link className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/seller">
-              Seller Portal
-            </Link>
-          </nav>
-          <div className="flex items-center gap-4">
-            <Link
-              className="hidden items-center justify-center rounded-lg bg-surface-container px-4 py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-high sm:inline-flex"
-              href="/seller"
-            >
-              Seller Login
-            </Link>
-            <Link
-              className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 font-label-lg text-label-lg text-on-primary shadow-[0_2px_4px_-1px_rgba(38,0,140,0.2)] transition-all hover:bg-primary-container"
-              href="/#mobile-app"
-            >
-              Download App
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicHeader currentPath="ai-ar-repair" />
 
       <main className="w-full bg-surface pt-20">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-16 px-margin-desktop py-space-xl">
@@ -368,24 +312,7 @@ export default function AiArRepair() {
         </div>
       </main>
 
-      <footer className="w-full bg-surface-container-low py-space-xl">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-space-md px-margin-desktop md:flex-row">
-          <div className="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant">
-            © {year} Howdowo Precision Diagnostics. All rights reserved.
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-space-lg font-body-sm text-body-sm text-on-surface-variant">
-            <Link className="transition-colors hover:text-on-surface" href="/ai-ar-repair" aria-current="page">
-              AI &amp; AR Repair
-            </Link>
-            <Link className="transition-colors hover:text-on-surface" href="/marketplace">
-              Marketplace
-            </Link>
-            <Link className="transition-colors hover:text-on-surface" href="/seller">
-              Seller Portal
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter currentPath="ai-ar-repair" />
     </>
   );
 }
