@@ -3717,7 +3717,7 @@ export default function SellerDashboardPage() {
                   </div>
 
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div className="lg:col-span-9 bg-surface-container-lowest rounded-xl p-6 shadow-sm overflow-hidden">
+                    <div className="lg:col-span-12 bg-surface-container-lowest rounded-xl p-6 shadow-sm overflow-hidden">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
                         <div>
                           <h2 className="font-title-lg text-title-lg text-on-surface">
@@ -3802,79 +3802,6 @@ export default function SellerDashboardPage() {
                             )}
                           </tbody>
                         </table>
-                      </div>
-                    </div>
-
-                    <div className="lg:col-span-3 bg-primary text-on-primary rounded-xl p-6 shadow-md flex flex-col justify-between gap-6">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-label-md text-label-md uppercase tracking-wider text-on-primary-container">
-                          Return Rate &amp; Quality
-                        </span>
-                        <span className="material-symbols-outlined text-on-primary-container">
-                          verified_user
-                        </span>
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-baseline gap-2 flex-wrap">
-                          <span className="font-display-lg text-display-lg text-on-primary">
-                            {formatPercent(analytics.quality.return_rate)}
-                          </span>
-                          <span className="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-on-primary/15 text-on-primary">
-                            {analytics.quality.returned_orders === 0
-                              ? "No returns"
-                              : `${analytics.quality.returned_orders} returned`}
-                          </span>
-                        </div>
-                        <span className="font-body-sm text-body-sm text-on-primary-container">
-                          Return rate across{" "}
-                          {formatNumber(analytics.quality.total_orders)} orders
-                        </span>
-                      </div>
-                      <div className="flex flex-col gap-3">
-                        <div className="flex items-center justify-between text-on-primary gap-3">
-                          <span className="font-body-sm text-body-sm text-on-primary-container">
-                            AI Fitment Accuracy
-                          </span>
-                          <span className="font-label-md text-label-md">
-                            {formatPercent(analytics.quality.fitment_accuracy)}
-                          </span>
-                        </div>
-                        <div className="w-full h-2 bg-on-primary/20 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-tertiary-fixed-dim rounded-full transition-all duration-500"
-                            style={{
-                              width: `${clampPercent(
-                                analytics.quality.fitment_accuracy
-                              )}%`,
-                            }}
-                          />
-                        </div>
-                        <div className="flex items-center justify-between text-on-primary pt-1 gap-3">
-                          <span className="font-body-sm text-body-sm text-on-primary-container">
-                            Defect-Free Dispatch
-                          </span>
-                          <span className="font-label-md text-label-md">
-                            {formatPercent(
-                              analytics.quality.defect_free_dispatch
-                            )}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="p-3 rounded-lg bg-on-primary/10 flex items-center gap-2.5">
-                        <span className="material-symbols-outlined text-tertiary-fixed-dim text-lg">
-                          {analytics.quality.warranty_escalations === 0
-                            ? "check_circle"
-                            : "warning"}
-                        </span>
-                        <span className="font-body-sm text-body-sm text-on-primary">
-                          {analytics.quality.warranty_escalations === 0
-                            ? `No warranty escalations in ${analytics.range.label.toLowerCase()}`
-                            : `${analytics.quality.warranty_escalations} warranty escalation${
-                                analytics.quality.warranty_escalations === 1
-                                  ? ""
-                                  : "s"
-                              } in ${analytics.range.label.toLowerCase()}`}
-                        </span>
                       </div>
                     </div>
                   </div>
