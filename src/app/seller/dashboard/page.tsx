@@ -9,6 +9,7 @@ import {
   type SellerCompany as Company,
   type SellerPerson,
 } from "../_components/SellerShell";
+import { SellerProfileSection } from "../_components/SellerProfileSection";
 
 /**
  * Seller APIs are authenticated with the signed session token. Reads happen
@@ -193,7 +194,7 @@ type OverviewData = {
   diagnostic_demand: OverviewDemand[];
 };
 
-type NavView = "overview" | "inventory" | "orders" | "analytics" | "approvals" | "company-review";
+type NavView = "overview" | "inventory" | "orders" | "analytics" | "approvals" | "company-review" | "profile";
 
 type AnalyticsRange = "7d" | "30d" | "90d" | "ytd";
 
@@ -913,6 +914,60 @@ export default function SellerDashboardPage() {
     }, 3500);
   }, []);
 
+  const handleSaveProfile = useCallback(async (data: {
+    storeName: string;
+    storeDescription: string;
+    supportEmail: string;
+    supportPhone: string;
+    legalName: string;
+    vatId: string;
+    regNumber: string;
+    warehouseLocation: string;
+  }) => {
+    if (!company) return;
+    const updatedCompany: Company = {
+      ...company,
+      legal_name: data.legalName,
+      display_hub: data.storeName,
+      vat_id: data.vatId,
+      phone: data.supportPhone,
+      warehouse_location: data.warehouseLocation,
+    };
+    setCompany(updatedCompany);
+
+    if (typeof window !== "undefined") {
+      try {
+        const raw = window.localStorage.getItem("hodowo_seller_session");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          parsed.company = updatedCompany;
+          window.localStorage.setItem("hodowo_seller_session", JSON.stringify(parsed));
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    try {
+      await fetch(`/api/sellers/companies/${encodeURIComponent(company.id)}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          ...sellerAuthHeaders(),
+        },
+        body: JSON.stringify({
+          legal_name: data.legalName,
+          display_hub: data.storeName,
+          vat_id: data.vatId,
+          phone: data.supportPhone,
+          warehouse_location: data.warehouseLocation,
+        }),
+      });
+    } catch {
+      // ignore
+    }
+  }, [company]);
+
   // Load session from localStorage
   useEffect(() => {
     const raw = localStorage.getItem("hodowo_seller_session");
@@ -938,7 +993,8 @@ export default function SellerDashboardPage() {
         viewParam === "orders" ||
         viewParam === "analytics" ||
         viewParam === "approvals" ||
-        viewParam === "company-review"
+        viewParam === "company-review" ||
+        viewParam === "profile"
       ) {
         setActiveNav(viewParam);
       }
@@ -1877,11 +1933,21 @@ export default function SellerDashboardPage() {
           }}
           onNotificationsClick={() => showToast("All telemetry feeds & warehouse nodes online.")}
           onQuickActionClick={() => setActiveNav("overview")}
+          onProfileClick={() => setActiveNav("profile")}
           avatarClassName="bg-primary-container text-on-primary"
         />
 
         {/* Main Workspace */}
         <main className="w-full pt-24 bg-surface min-h-screen px-8 pb-8">
+          {activeNav === "profile" && (
+            <SellerProfileSection
+              company={company}
+              seller={seller}
+              onSaveProfile={handleSaveProfile}
+              showToast={showToast}
+            />
+          )}
+
           {activeNav === "inventory" && (
             <div className="flex flex-col w-full">
               {/* Page Header & Action Bar */}
