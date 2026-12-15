@@ -29,7 +29,16 @@ export type SellerPerson = {
   is_platform_admin?: boolean;
 };
 
-export type SellerView = "overview" | "inventory" | "add-product" | "orders" | "analytics" | "approvals" | "company-review" | "profile";
+export type SellerView =
+  | "overview"
+  | "inventory"
+  | "add-product"
+  | "orders"
+  | "analytics"
+  | "approvals"
+  | "company-review"
+  | "company-profile"
+  | "worker-profile";
 
 const NAV_ITEMS: ReadonlyArray<{ view: SellerView; label: string; icon: string; href: string }> = [
   { view: "overview", label: "Overview", icon: "dashboard", href: "/seller/dashboard?view=overview" },
@@ -39,7 +48,8 @@ const NAV_ITEMS: ReadonlyArray<{ view: SellerView; label: string; icon: string; 
   { view: "analytics", label: "Analytics", icon: "monitoring", href: "/seller/dashboard?view=analytics" },
   { view: "approvals", label: "Team Approvals", icon: "how_to_reg", href: "/seller/dashboard?view=approvals" },
   { view: "company-review", label: "Company Reviews", icon: "fact_check", href: "/seller/dashboard?view=company-review" },
-  { view: "profile", label: "Seller Profile", icon: "badge", href: "/seller/dashboard?view=profile" },
+  { view: "company-profile", label: "Company Profile", icon: "business", href: "/seller/dashboard?view=company-profile" },
+  { view: "worker-profile", label: "Worker Profile", icon: "badge", href: "/seller/dashboard?view=worker-profile" },
 ];
 
 const ACTIVE_NAV_CLASS =
@@ -78,12 +88,12 @@ export function SellerSidebar({
           </div>
         </div>
 
-        {/* Partner Tier Card (Clickable to Profile) */}
+        {/* Partner Tier Card (Clickable to Company Profile) */}
         <div className="px-4 py-4">
           <button
             type="button"
-            onClick={() => onSelectView?.("profile")}
-            title="View Seller Profile"
+            onClick={() => onSelectView?.("company-profile")}
+            title="View Company Profile"
             className="w-full text-left px-3 py-2 rounded-lg bg-secondary-container hover:bg-secondary-container/80 transition-colors flex items-center justify-between group"
           >
             <div className="flex items-center gap-2 overflow-hidden">
@@ -104,7 +114,7 @@ export function SellerSidebar({
         </div>
 
         {/* Navigation */}
-        <nav className="flex flex-col gap-1 px-3 mt-2">
+        <nav className="flex flex-col gap-1 px-3 mt-2 overflow-y-auto max-h-[calc(100vh-320px)]">
           {NAV_ITEMS.filter((item) => {
             if (item.view === "approvals") return seller.is_admin;
             if (item.view === "company-review") return seller.is_platform_admin;
@@ -150,7 +160,7 @@ export function SellerSidebar({
         </nav>
       </div>
 
-      {/* Bottom Store Link + Company / Seller Card */}
+      {/* Bottom Store Link + Company / Worker Card (Clickable to Worker Profile) */}
       <div className="p-4 flex flex-col gap-3 bg-surface-container-low">
         {showBackToStore && (
           <Link
@@ -164,19 +174,19 @@ export function SellerSidebar({
         <div className="flex items-center justify-between gap-2 px-2 pt-2">
           <button
             type="button"
-            onClick={() => onSelectView?.("profile")}
-            title="View Seller Profile"
+            onClick={() => onSelectView?.("worker-profile")}
+            title="View Worker Profile"
             className="flex items-center gap-3 min-w-0 text-left hover:opacity-80 transition-opacity group"
           >
             <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-md shrink-0">
-              {company.legal_name.charAt(0)}
+              {seller.full_name.charAt(0)}
             </div>
             <div className="flex flex-col truncate">
               <span className="font-label-md text-label-md text-on-surface truncate group-hover:text-primary transition-colors">
-                {company.display_hub || company.legal_name}
+                {seller.full_name}
               </span>
               <span className="font-body-sm text-body-sm text-on-surface-variant truncate">
-                seller-id: #{seller.id}
+                {seller.role}
               </span>
             </div>
           </button>
@@ -259,7 +269,7 @@ export function SellerTopBar({
           type="button"
           onClick={onProfileClick}
           className="flex items-center gap-3 pl-3 hover:opacity-80 transition-opacity text-left"
-          title="View Seller Profile"
+          title="View Worker Profile"
         >
           <div className={`w-8 h-8 rounded-full flex items-center justify-center font-label-md ${avatarClassName}`}>
             {seller.full_name.charAt(0)}
