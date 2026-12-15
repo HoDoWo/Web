@@ -196,14 +196,12 @@ export default function AiArRepair() {
                 <DeviceMockup
                   image={chatScreenshot}
                   alt="Howdowo AI chat diagnosis screen"
-                  color="obsidian"
                   zoom={0.52}
                   className="z-10"
                 />
                 <DeviceMockup
                   image={arScreenshot}
                   alt="Howdowo ARCore live repair screen"
-                  color="frost"
                   zoom={0.48}
                   className="z-0 translate-y-8"
                 />
