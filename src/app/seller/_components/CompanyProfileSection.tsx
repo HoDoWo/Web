@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import type { SellerCompany, SellerPerson } from "./SellerShell";
+import { ProfileCard, ProfileField, ProfileHeader } from "./ProfileComponents";
 
 type CompanyProfileSectionProps = {
   company: SellerCompany;
@@ -66,107 +67,63 @@ export function CompanyProfileSection({
 
   return (
     <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1280px] w-full mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-headline-lg font-headline-lg text-on-surface">Company Profile</h1>
-          </div>
-          <p className="text-body-md font-body-md text-on-surface-variant mt-1">
-            Manage your public storefront identity, European tax compliance, and fulfillment hubs.
-          </p>
-        </div>
-        <button
-          id="saveChangesBtn"
-          type="button"
-          disabled={isSaving}
-          onClick={handleSave}
-          className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-lg bg-primary-container text-on-primary text-label-lg font-label-lg shadow-sm hover:bg-primary active:scale-[0.98] transition-all duration-200 shrink-0 disabled:opacity-60"
-        >
-          <span className="material-symbols-outlined text-[20px]" data-icon="save">
-            {isSaving ? "progress_activity" : "save"}
-          </span>
-          <span>{isSaving ? "Saving..." : "Save Changes"}</span>
-        </button>
-      </div>
+      <ProfileHeader
+        title="Company Profile"
+        description="Manage your public storefront identity, European tax compliance, and fulfillment hubs."
+        isSaving={isSaving}
+        onSave={handleSave}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Storefront Identity Card */}
-        <section className="lg:col-span-7 bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-lg bg-surface-container-low flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined" data-icon="storefront">storefront</span>
-              </div>
-              <div>
-                <h2 className="text-title-md font-title-md text-on-surface">Storefront Identity</h2>
-                <p className="text-body-sm font-body-sm text-on-surface-variant">Public merchant details visible to buyers and technicians</p>
-              </div>
-            </div>
-          </div>
-          <div className="space-y-5">
-            <div>
-              <label className="block text-label-lg font-label-lg text-on-surface mb-1.5" htmlFor="storeName">Store Name</label>
-              <input
+        <div className="lg:col-span-7">
+          <ProfileCard
+            icon="storefront"
+            title="Storefront Identity"
+            subtitle="Public merchant details visible to buyers and technicians"
+          >
+            <div className="space-y-5">
+              <ProfileField
                 id="storeName"
-                type="text"
+                label="Store Name"
                 value={storeName}
-                onChange={(e) => setStoreName(e.target.value)}
-                className="w-full h-[52px] px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface focus:outline-none focus:border-2 focus:border-primary-container transition-colors"
+                onChange={setStoreName}
               />
-            </div>
-            <div>
-              <label className="block text-label-lg font-label-lg text-on-surface mb-1.5" htmlFor="storeDescription">Store Description</label>
-              <textarea
+              <ProfileField
                 id="storeDescription"
-                rows={3}
+                label="Store Description"
                 value={storeDescription}
-                onChange={(e) => setStoreDescription(e.target.value)}
-                className="w-full p-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface focus:outline-none focus:border-2 focus:border-primary-container transition-colors resize-none"
+                onChange={setStoreDescription}
+                rows={3}
               />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-label-lg font-label-lg text-on-surface mb-1.5" htmlFor="supportEmail">Support Email</label>
-                <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" data-icon="mail">mail</span>
-                  <input
-                    id="supportEmail"
-                    type="email"
-                    value={supportEmail}
-                    onChange={(e) => setSupportEmail(e.target.value)}
-                    className="w-full h-[52px] pl-11 pr-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface focus:outline-none focus:border-2 focus:border-primary-container transition-colors"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-label-lg font-label-lg text-on-surface mb-1.5" htmlFor="supportPhone">Phone</label>
-                <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" data-icon="call">call</span>
-                  <input
-                    id="supportPhone"
-                    type="tel"
-                    value={supportPhone}
-                    onChange={(e) => setSupportPhone(e.target.value)}
-                    className="w-full h-[52px] pl-11 pr-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface focus:outline-none focus:border-2 focus:border-primary-container transition-colors"
-                  />
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <ProfileField
+                  id="supportEmail"
+                  label="Support Email"
+                  type="email"
+                  value={supportEmail}
+                  onChange={setSupportEmail}
+                  icon="mail"
+                />
+                <ProfileField
+                  id="supportPhone"
+                  label="Phone"
+                  type="tel"
+                  value={supportPhone}
+                  onChange={setSupportPhone}
+                  icon="call"
+                />
               </div>
             </div>
-          </div>
-        </section>
+          </ProfileCard>
+        </div>
 
-        {/* Fulfillment & Payouts Card */}
-        <section className="lg:col-span-5 bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-2.5 mb-5">
-              <div className="w-9 h-9 rounded-lg bg-surface-container-low flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined" data-icon="local_shipping">local_shipping</span>
-              </div>
-              <div>
-                <h2 className="text-title-md font-title-md text-on-surface">Fulfillment &amp; Payouts</h2>
-                <p className="text-body-sm font-body-sm text-on-surface-variant">Logistics SLA and settlement account</p>
-              </div>
-            </div>
+        <div className="lg:col-span-5 flex flex-col justify-between">
+          <ProfileCard
+            icon="local_shipping"
+            title="Fulfillment & Payouts"
+            subtitle="Logistics SLA and settlement account"
+            className="h-full flex flex-col justify-between"
+          >
             <div className="space-y-4">
               <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant">
                 <div className="flex items-center justify-between mb-1">
@@ -179,78 +136,54 @@ export function CompanyProfileSection({
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-label-md font-label-md text-on-surface-variant">Payout Method</span>
                   <span className="inline-flex items-center gap-1 text-label-sm font-label-sm text-on-primary-fixed-variant bg-primary-fixed px-2 py-0.5 rounded-full">
-                    <span className="material-symbols-outlined text-[14px]" data-icon="check_circle" style={{ fontVariationSettings: '"FILL" 1' }}>check_circle</span>
+                    <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: '"FILL" 1' }}>check_circle</span>
                     VERIFIED
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-title-md font-title-md text-on-surface">
-                  <span className="material-symbols-outlined text-primary text-[20px]" data-icon="account_balance">account_balance</span>
+                  <span className="material-symbols-outlined text-primary text-[20px]">account_balance</span>
                   <span>Verified IBAN ending in 4820</span>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </ProfileCard>
+        </div>
 
-        {/* Business & Tax Details Card */}
-        <section className="lg:col-span-12 bg-surface-container-lowest rounded-xl border border-outline-variant p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-lg bg-surface-container-low flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined" data-icon="business_center">business_center</span>
-              </div>
-              <div>
-                <h2 className="text-title-md font-title-md text-on-surface">Business &amp; Tax Details</h2>
-                <p className="text-body-sm font-body-sm text-on-surface-variant">Verified corporate registration and European VAT compliance</p>
-              </div>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            <div>
-              <label className="block text-label-lg font-label-lg text-on-surface mb-1.5" htmlFor="legalName">Company Legal Name</label>
-              <input
+        <div className="lg:col-span-12">
+          <ProfileCard
+            icon="business_center"
+            title="Business & Tax Details"
+            subtitle="Verified corporate registration and European VAT compliance"
+          >
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+              <ProfileField
                 id="legalName"
-                type="text"
+                label="Company Legal Name"
                 value={legalName}
-                onChange={(e) => setLegalName(e.target.value)}
-                className="w-full h-[52px] px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface focus:outline-none focus:border-2 focus:border-primary-container transition-colors"
+                onChange={setLegalName}
               />
-            </div>
-            <div>
-              <label className="block text-label-lg font-label-lg text-on-surface mb-1.5" htmlFor="vatId">Tax / VAT ID</label>
-              <input
+              <ProfileField
                 id="vatId"
-                type="text"
+                label="Tax / VAT ID"
                 value={vatId}
-                onChange={(e) => setVatId(e.target.value)}
-                className="w-full h-[52px] px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface focus:outline-none focus:border-2 focus:border-primary-container transition-colors"
+                onChange={setVatId}
               />
-            </div>
-            <div>
-              <label className="block text-label-lg font-label-lg text-on-surface mb-1.5" htmlFor="regNumber">Business Registration</label>
-              <input
+              <ProfileField
                 id="regNumber"
-                type="text"
+                label="Business Registration"
                 value={regNumber}
-                onChange={(e) => setRegNumber(e.target.value)}
-                className="w-full h-[52px] px-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface focus:outline-none focus:border-2 focus:border-primary-container transition-colors"
+                onChange={setRegNumber}
+              />
+              <ProfileField
+                id="warehouseLocation"
+                label="Warehouse Dispatch Location"
+                value={warehouseLocation}
+                onChange={setWarehouseLocation}
+                icon="location_on"
               />
             </div>
-            <div>
-              <label className="block text-label-lg font-label-lg text-on-surface mb-1.5" htmlFor="warehouseLocation">Warehouse Dispatch Location</label>
-              <div className="relative">
-                <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" data-icon="location_on">location_on</span>
-                <input
-                  id="warehouseLocation"
-                  type="text"
-                  value={warehouseLocation}
-                  onChange={(e) => setWarehouseLocation(e.target.value)}
-                  className="w-full h-[52px] pl-11 pr-3.5 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface focus:outline-none focus:border-2 focus:border-primary-container transition-colors"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
+          </ProfileCard>
+        </div>
       </div>
     </main>
   );
