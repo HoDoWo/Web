@@ -1,14 +1,15 @@
 import Image, { type StaticImageData } from "next/image";
 import { BrandMark } from "./_components/BrandMark";
+import { Icon } from "./_components/Icon";
+import { PublicHeader } from "./_components/PublicHeader";
+import { getBackendUrl, isDynamicServerError, isRecord } from "./_lib/utils";
 import arScreenshot from "../../img/ar.png";
 import arControlsScreenshot from "../../img/ar2.png";
 import chatScreenshot from "../../img/chat.png";
 import diagnosisScreenshot from "../../img/diagnosis.png";
 import homeScreenshot from "../../img/home.png";
 import marketScreenshot from "../../img/market.png";
-import partScreenshot from "../../img/part.png";
 import profileScreenshot from "../../img/profile.png";
-import suggestedPartScreenshot from "../../img/suggest-part.png";
 
 type MarketplaceItem = {
   id: string;
@@ -34,10 +35,6 @@ type HomepageData = {
 type DataResult =
   | { state: "loaded"; data: HomepageData; backendUrl: string }
   | { state: "unavailable" };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 function parseHomepageCounts(value: unknown): HomepageData["counts"] {
   if (!isRecord(value)) {
@@ -109,9 +106,7 @@ function parseHomepageData(value: unknown): HomepageData {
 }
 
 async function getHomepageData(): Promise<DataResult> {
-  const backendUrl = (
-    process.env.HODOWO_BACKEND_URL || "http://localhost:8000"
-  ).replace(/\/+$/, "");
+  const backendUrl = getBackendUrl();
 
   try {
     const response = await fetch(`${backendUrl}/api/public/home`, {
@@ -129,11 +124,7 @@ async function getHomepageData(): Promise<DataResult> {
       backendUrl,
     };
   } catch (error) {
-    if (
-      isRecord(error) &&
-      (error.digest === "DYNAMIC_SERVER_USAGE" ||
-        error.digest === "HANGING_PROMISE_REJECTION")
-    ) {
+    if (isDynamicServerError(error)) {
       throw error;
     }
 
@@ -162,20 +153,6 @@ function formatPrice(price: number, currency: string) {
     style: "currency",
     currency,
   }).format(price);
-}
-
-function Icon({
-  children,
-  className = "",
-}: {
-  children: string;
-  className?: string;
-}) {
-  return (
-    <span className={`material-symbols-outlined ${className}`} aria-hidden="true">
-      {children}
-    </span>
-  );
 }
 
 function ProductCard({
@@ -344,52 +321,7 @@ export default async function Home() {
 
   return (
     <>
-      <header className="fixed left-0 right-0 top-0 z-50 bg-surface-container-lowest/90 shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-6 px-6 lg:px-12">
-          <a className="flex items-center gap-3" href="#home" aria-label="HoDoWo home">
-            <BrandMark className="h-10 w-10" />
-            <span className="flex flex-col">
-              <span className="font-headline-md text-headline-md leading-tight tracking-tight text-primary">
-                Howdowo
-              </span>
-              <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                Diagnostic &amp; Parts
-              </span>
-            </span>
-          </a>
-          <nav className="hidden items-center gap-8 xl:flex" aria-label="Main navigation">
-            <a className="font-label-lg text-label-lg text-primary" href="#home" aria-current="page">
-              Home
-            </a>
-            <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="#ai-diagnosis">
-              AI Diagnosis
-            </a>
-            <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="#ar-repair">
-              AR Repair
-            </a>
-            <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="#marketplace">
-              Marketplace
-            </a>
-            <a className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/seller">
-              Seller Portal
-            </a>
-          </nav>
-          <div className="flex items-center gap-4">
-            <a
-              className="hidden items-center justify-center rounded-lg bg-surface-container px-4 py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-high sm:inline-flex"
-              href="/seller"
-            >
-              Seller Login
-            </a>
-            <a
-              className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 font-label-lg text-label-lg text-on-primary shadow-[0_2px_4px_-1px_rgba(38,0,140,0.2)] transition-all hover:bg-primary-container"
-              href="#mobile-app"
-            >
-              Download App
-            </a>
-          </div>
-        </div>
-      </header>
+      <PublicHeader currentPath="home" />
 
       <main id="home" className="min-h-screen w-full bg-surface pt-20">
         <div className="flex w-full flex-col">
@@ -488,13 +420,20 @@ export default async function Home() {
                 </div>
 
                 <div className="relative flex items-center justify-center py-4 lg:col-span-6">
-                  <div className="relative w-full max-w-[340px]">
+                  <div className="relative w-full max-w-[376px]">
                     <div className="overflow-hidden rounded-[46px] bg-inverse-surface p-3 shadow-2xl ring-4 ring-primary/20">
-                      <AppScreenshot
-                        image={suggestedPartScreenshot}
-                        alt="HoDoWo mobile app showing a repair guide and suggested part"
+                      <video
+                        src="/part.mp4"
                         className="block h-[640px] w-full rounded-[38px] object-cover object-top"
-                      />
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        preload="auto"
+                        aria-label="HoDoWo mobile app showing a repair guide and suggested part"
+                      >
+                        Your browser does not support the video tag.
+                      </video>
                     </div>
                     <div className="absolute -bottom-4 -left-10 z-30 hidden items-center gap-3 rounded-xl border border-surface-container bg-surface-container-lowest/95 p-3 shadow-xl backdrop-blur-xl sm:flex">
                       <BrandMark className="h-10 w-10" />
@@ -652,11 +591,18 @@ export default async function Home() {
                     details and prices retrieved from the HoDoWo backend.
                   </p>
                   <div id="marketplace" className="relative mt-auto flex h-[340px] items-center justify-center overflow-hidden rounded-2xl border-2 border-inverse-surface/10 bg-surface-container-low p-3 shadow-lg">
-                    <AppScreenshot
-                      image={partScreenshot}
-                      alt="HoDoWo marketplace spare-parts screen"
+                    <video
+                      src="/part.mp4"
                       className="h-full w-full object-cover object-top"
-                    />
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      preload="auto"
+                      aria-label="HoDoWo marketplace spare-parts screen"
+                    >
+                      Your browser does not support the video tag.
+                    </video>
                   </div>
                   <a
                     className="mt-5 inline-flex items-center gap-2 font-label-md text-label-md text-primary"
