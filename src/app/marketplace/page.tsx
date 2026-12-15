@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BrandMark } from "../_components/BrandMark";
+import { Icon } from "../_components/Icon";
+import { PublicFooter } from "../_components/PublicFooter";
+import { PublicHeader } from "../_components/PublicHeader";
+import { getBackendUrl, isDynamicServerError, isRecord } from "../_lib/utils";
 import arControlsScreenshot from "../../../img/ar2.png";
 import chatScreenshot from "../../../img/chat.png";
 import diagnosisScreenshot from "../../../img/diagnosis.png";
@@ -19,14 +22,8 @@ type Counts = {
   brands: number;
 };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 async function getCounts(): Promise<Counts | null> {
-  const backendUrl = (
-    process.env.HODOWO_BACKEND_URL || "http://localhost:8000"
-  ).replace(/\/+$/, "");
+  const backendUrl = getBackendUrl();
 
   try {
     const response = await fetch(`${backendUrl}/api/public/home`, {
@@ -57,11 +54,7 @@ async function getCounts(): Promise<Counts | null> {
 
     return { listings, brands };
   } catch (error) {
-    if (
-      isRecord(error) &&
-      (error.digest === "DYNAMIC_SERVER_USAGE" ||
-        error.digest === "HANGING_PROMISE_REJECTION")
-    ) {
+    if (isDynamicServerError(error)) {
       throw error;
     }
 
@@ -70,25 +63,11 @@ async function getCounts(): Promise<Counts | null> {
   }
 }
 
-function Icon({
-  children,
-  className = "",
-}: {
-  children: string;
-  className?: string;
-}) {
-  return (
-    <span className={`material-symbols-outlined ${className}`} aria-hidden="true">
-      {children}
-    </span>
-  );
-}
-
 function PhoneVideo({ label }: { label: string }) {
   return (
     <video
       src="/part.mp4"
-      className="absolute inset-0 h-full w-full object-cover object-top"
+      className="h-full w-full object-cover object-top"
       autoPlay
       loop
       muted
@@ -103,46 +82,36 @@ function PhoneVideo({ label }: { label: string }) {
 
 function PhoneFrame({
   children,
-  size,
+  size = "hero",
   className = "",
   statusIcon = "wifi",
 }: {
   children: ReactNode;
-  size: "hero" | "showcase";
+  size?: "hero" | "showcase";
   className?: string;
   statusIcon?: string;
 }) {
   const isHero = size === "hero";
+  const outerWidthClass = isHero
+    ? "w-[240px] sm:w-[260px]"
+    : "w-[180px] sm:w-[200px]";
+  const screenHeightClass = isHero ? "h-[500px]" : "h-[380px]";
 
   return (
     <div
-      className={`${
-        isHero
-          ? "w-[230px] rounded-[36px] sm:w-[260px]"
-          : "w-full max-w-[220px] rounded-[32px]"
-      } bg-inverse-surface p-2 shadow-2xl ring-1 ring-white/10 ${className}`}
+      className={`relative rounded-[36px] bg-[#1e2024] p-2.5 shadow-2xl ring-1 ring-slate-800/10 ${outerWidthClass} ${className}`}
     >
-      <div
-        className={`flex aspect-[9/19.5] flex-col overflow-hidden bg-surface ${
-          isHero ? "rounded-[30px]" : "rounded-[26px]"
-        }`}
-      >
-        <div
-          className={`flex w-full items-center justify-between bg-surface font-semibold text-on-surface ${
-            isHero ? "px-4 pb-1 pt-2.5 text-[11px]" : "px-3.5 pb-1 pt-2 text-[10px]"
-          }`}
-        >
-          <span>09:41</span>
-          <div className="flex items-center gap-1">
-            <Icon className={isHero ? "text-[13px]" : "text-[12px]"}>
-              {statusIcon}
-            </Icon>
-            <Icon className={isHero ? "text-[13px]" : "text-[12px]"}>
-              battery_full
-            </Icon>
-          </div>
+      <div className="absolute left-1/2 top-4 z-20 flex -translate-x-1/2 items-center justify-between px-4 text-[10px] font-medium text-white/80">
+        <span>9:41</span>
+        <div className="flex items-center gap-1">
+          <Icon className="text-[12px]">{statusIcon}</Icon>
+          <Icon className="text-[12px]">battery_full</Icon>
         </div>
-        <div className="relative flex-1 overflow-hidden">{children}</div>
+      </div>
+      <div
+        className={`relative ${screenHeightClass} w-full overflow-hidden rounded-[28px] bg-surface pt-7`}
+      >
+        {children}
       </div>
     </div>
   );
@@ -248,53 +217,10 @@ const features = [
 
 export default async function Marketplace() {
   const counts = await getCounts();
-  const year = new Date().getFullYear();
 
   return (
     <>
-      <header className="fixed left-0 right-0 top-0 z-50 bg-surface-container-lowest/90 shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-6 px-6 lg:px-12">
-          <Link className="flex items-center gap-3" href="/" aria-label="HoDoWo home">
-            <BrandMark className="h-10 w-10" />
-            <span className="flex flex-col">
-              <span className="font-headline-md text-headline-md leading-tight tracking-tight text-primary">
-                Howdowo
-              </span>
-              <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                Diagnostic &amp; Parts
-              </span>
-            </span>
-          </Link>
-          <nav className="hidden items-center gap-8 xl:flex" aria-label="Main navigation">
-            <Link className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/">
-              Home
-            </Link>
-            <Link className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/ai-ar-repair">
-              AI &amp; AR Repair
-            </Link>
-            <Link className="font-label-lg text-label-lg text-primary" href="/marketplace" aria-current="page">
-              Marketplace
-            </Link>
-            <Link className="font-label-lg text-label-lg text-on-surface-variant transition-colors hover:text-on-surface" href="/seller">
-              Seller Portal
-            </Link>
-          </nav>
-          <div className="flex items-center gap-4">
-            <Link
-              className="hidden items-center justify-center rounded-lg bg-surface-container px-4 py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-high sm:inline-flex"
-              href="/seller"
-            >
-              Seller Login
-            </Link>
-            <Link
-              className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 font-label-lg text-label-lg text-on-primary shadow-[0_2px_4px_-1px_rgba(38,0,140,0.2)] transition-all hover:bg-primary-container"
-              href="/#mobile-app"
-            >
-              Download App
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicHeader currentPath="marketplace" />
 
       <main className="w-full bg-surface pt-20">
         <div className="flex w-full flex-col">
@@ -512,24 +438,7 @@ export default async function Marketplace() {
         </div>
       </main>
 
-      <footer className="w-full bg-surface-container-low py-space-xl">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-space-md px-margin-desktop md:flex-row">
-          <div className="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant">
-            © {year} Howdowo Precision Diagnostics. All rights reserved.
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-space-lg font-body-sm text-body-sm text-on-surface-variant">
-            <Link className="transition-colors hover:text-on-surface" href="/ai-ar-repair">
-              AI &amp; AR Repair
-            </Link>
-            <Link className="transition-colors hover:text-on-surface" href="/marketplace" aria-current="page">
-              Marketplace
-            </Link>
-            <Link className="transition-colors hover:text-on-surface" href="/seller">
-              Seller Portal
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter currentPath="marketplace" />
     </>
   );
 }
