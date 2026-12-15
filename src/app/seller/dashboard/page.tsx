@@ -3064,589 +3064,233 @@ export default function SellerDashboardPage() {
 
           {/* ORDERS VIEW */}
           {activeNav === "orders" && (
-            <div className="flex flex-col gap-6">
-              {/* Page header */}
-              <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+            <div className="flex flex-col w-full">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
                 <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-2.5 py-1 rounded-full">
-                      Fulfillment
-                    </span>
-                    <span className="font-body-sm text-body-sm text-on-surface-variant">
-                      {company.display_hub || company.legal_name} ·{" "}
-                      {formatNumber(orderSummary.orders_today)} order
-                      {orderSummary.orders_today === 1 ? "" : "s"} today
-                    </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-2.5 py-1 rounded-full">Fulfillment Operations</span>
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">•</span>
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">EU Central Hub</span>
                   </div>
-                  <h1 className="font-headline-lg text-headline-lg text-on-surface">
-                    Orders &amp; Fulfillment
-                  </h1>
-                  <p className="font-body-md text-body-md text-on-surface-variant mt-1">
-                    Dispatch Howdowo Direct or self-ship parcels, print carrier labels and
-                    keep every regional repair order on track.
-                  </p>
+                  <h1 className="font-headline-lg text-headline-lg text-on-surface mt-1">Orders &amp; Fulfillment</h1>
                 </div>
-                <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="flex flex-wrap items-center gap-3">
                   <button
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-lg text-label-lg shadow-sm hover:bg-surface-container transition-colors"
+                    id="btn-export-csv"
                     type="button"
                     onClick={handleExportOrdersCsv}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-lg text-label-lg shadow-sm hover:bg-surface-container-low transition-colors"
                   >
-                    <span className="material-symbols-outlined text-lg text-primary">
-                      download
-                    </span>
-                    Export CSV
+                    <span className="material-symbols-outlined text-lg text-secondary">download</span>
+                    <span>Export CSV</span>
                   </button>
                   <button
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg shadow-md hover:bg-primary transition-colors"
+                    id="btn-print-labels"
                     type="button"
                     onClick={() => handlePrintLabels()}
-                    disabled={selectedOrderIds.length === 0}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg shadow-sm hover:bg-primary-container transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <span className="material-symbols-outlined text-lg">print</span>
-                    Print labels
-                    {selectedOrderIds.length > 0 ? ` (${selectedOrderIds.length})` : ""}
+                    <span>Print Shipping Labels</span>
                   </button>
                 </div>
               </div>
 
-              {/* KPI cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                {[
-                  {
-                    label: "Total orders",
-                    value: formatNumber(orderSummary.total),
-                    detail: `${formatNumber(orderSummary.orders_today)} placed today`,
-                    icon: "receipt_long",
-                    tone: "bg-primary-fixed text-on-primary-fixed",
-                  },
-                  {
-                    label: "Pending dispatch",
-                    value: formatNumber(orderCounts.pending),
-                    detail: `${formatCurrency(orderSummary.pending_value)} awaiting dispatch`,
-                    icon: "schedule",
-                    tone: "bg-tertiary-fixed text-on-tertiary-fixed",
-                  },
-                  {
-                    label: "In transit",
-                    value: formatNumber(orderCounts.shipped),
-                    detail: `${formatNumber(orderCounts.delivered)} delivered overall`,
-                    icon: "local_shipping",
-                    tone: "bg-secondary-container text-primary",
-                  },
-                  {
-                    label: "Returns",
-                    value: formatNumber(orderCounts.returned),
-                    detail: `${formatPercent(orderSummary.return_rate)} return rate`,
-                    icon: "assignment_return",
-                    tone: "bg-error-container text-on-error-container",
-                  },
-                ].map((card) => (
-                  <div
-                    key={card.label}
-                    className="rounded-xl bg-surface-container-lowest p-5 shadow-sm"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
-                          {card.label}
-                        </p>
-                        <p className="font-display-lg text-display-lg text-on-surface mt-2">
-                          {card.value}
-                        </p>
-                      </div>
-                      <span
-                        className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${card.tone}`}
-                      >
-                        <span className="material-symbols-outlined text-xl">{card.icon}</span>
-                      </span>
-                    </div>
-                    <p className="font-body-sm text-body-sm text-on-surface-variant mt-3">
-                      {card.detail}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Fulfillment mix and carrier coverage, aggregated by the backend */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="lg:col-span-2 rounded-xl bg-surface-container-lowest p-5 shadow-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="font-title-md text-title-md text-on-surface">
-                        Fulfillment mix
-                      </p>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant">
-                        How your live orders are being dispatched.
-                      </p>
-                    </div>
-                    <span className="font-label-sm text-label-sm text-on-surface-variant">
-                      {formatCurrency(orderSummary.gmv)} GMV
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div className="bg-surface-container-lowest rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3 relative overflow-hidden">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">All Orders</span>
+                    <span className="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+                      <span className="material-symbols-outlined text-lg">receipt_long</span>
                     </span>
                   </div>
-                  <div className="mt-4 flex h-2.5 rounded-full overflow-hidden bg-surface-container">
-                    {orderSummary.total === 0 ? (
-                      <span className="w-full bg-surface-container-high" />
-                    ) : (
-                      <>
-                        <span
-                          className="bg-primary"
-                          style={{
-                            width: `${clampPercent(
-                              (orderSummary.fulfillment.hodowo_direct /
-                                orderSummary.total) *
-                                100
-                            )}%`,
-                          }}
-                        />
-                        <span
-                          className="bg-secondary"
-                          style={{
-                            width: `${clampPercent(
-                              (orderSummary.fulfillment.self_ship /
-                                orderSummary.total) *
-                                100
-                            )}%`,
-                          }}
-                        />
-                      </>
-                    )}
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-display-lg text-display-lg text-on-surface">{formatNumber(orderSummary.total)}</span>
+                    <span className="font-label-sm text-label-sm text-primary bg-primary-fixed px-2 py-0.5 rounded-full">+12.4%</span>
                   </div>
-                  <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-container-low px-3.5 py-2.5">
-                      <span className="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-on-surface">
-                        <span className="w-2.5 h-2.5 rounded-full bg-primary" />
-                        Howdowo Direct 24h
-                      </span>
-                      <span className="font-label-sm text-label-sm text-on-surface-variant">
-                        {formatNumber(orderSummary.fulfillment.hodowo_direct)} ·{" "}
-                        {formatPercent(
-                          orderSummary.total
-                            ? (orderSummary.fulfillment.hodowo_direct /
-                                orderSummary.total) *
-                                100
-                            : 0
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-container-low px-3.5 py-2.5">
-                      <span className="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-on-surface">
-                        <span className="w-2.5 h-2.5 rounded-full bg-secondary" />
-                        Self-Ship
-                      </span>
-                      <span className="font-label-sm text-label-sm text-on-surface-variant">
-                        {formatNumber(orderSummary.fulfillment.self_ship)} ·{" "}
-                        {formatPercent(
-                          orderSummary.total
-                            ? (orderSummary.fulfillment.self_ship /
-                                orderSummary.total) *
-                                100
-                            : 0
-                        )}
-                      </span>
-                    </div>
+                  <div className="w-full h-1 bg-surface-container rounded-full overflow-hidden">
+                    <div className="h-full bg-primary w-full rounded-full"></div>
                   </div>
                 </div>
-                <div className="rounded-xl bg-surface-container-lowest p-5 shadow-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="font-title-md text-title-md text-on-surface">Carriers</p>
-                    <span className="font-label-sm text-label-sm text-on-surface-variant">
-                      {formatCurrency(orderSummary.average_order_value)} AOV
+                <div className="bg-surface-container-lowest rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3 relative overflow-hidden">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Pending Dispatch</span>
+                    <span className="w-8 h-8 rounded-lg bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed-variant">
+                      <span className="material-symbols-outlined text-lg">pending_actions</span>
                     </span>
                   </div>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-                    Tracking coverage across dispatched parcels.
-                  </p>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {Object.entries(orderSummary.carrier_counts).length === 0 ? (
-                      <span className="font-body-sm text-body-sm text-on-surface-variant">
-                        No carriers assigned yet.
-                      </span>
-                    ) : (
-                      Object.entries(orderSummary.carrier_counts)
-                        .sort((a, b) => b[1] - a[1])
-                        .map(([carrier, count]) => (
-                          <span
-                            key={carrier}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low font-label-sm text-label-sm text-on-surface"
-                          >
-                            <span className="material-symbols-outlined text-sm text-primary">
-                              local_shipping
-                            </span>
-                            {carrier}
-                            <span className="text-on-surface-variant">×{count}</span>
-                          </span>
-                        ))
-                    )}
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-display-lg text-display-lg text-on-surface">{formatNumber(orderCounts.pending)}</span>
+                    <span className="font-label-sm text-label-sm text-on-tertiary-fixed-variant bg-tertiary-fixed px-2 py-0.5 rounded-full">Action Req.</span>
+                  </div>
+                  <div className="w-full h-1 bg-surface-container rounded-full overflow-hidden">
+                    <div className="h-full bg-on-tertiary-container w-1/4 rounded-full"></div>
+                  </div>
+                </div>
+                <div className="bg-surface-container-lowest rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3 relative overflow-hidden">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">In Transit</span>
+                    <span className="w-8 h-8 rounded-lg bg-secondary-container flex items-center justify-center text-on-secondary-fixed-variant">
+                      <span className="material-symbols-outlined text-lg">local_shipping</span>
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-display-lg text-display-lg text-on-surface">{formatNumber(orderCounts.shipped)}</span>
+                    <span className="font-label-sm text-label-sm text-on-secondary-fixed-variant bg-secondary-container px-2 py-0.5 rounded-full">On Time</span>
+                  </div>
+                  <div className="w-full h-1 bg-surface-container rounded-full overflow-hidden">
+                    <div className="h-full bg-secondary w-2/5 rounded-full"></div>
+                  </div>
+                </div>
+                <div className="bg-surface-container-lowest rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3 relative overflow-hidden">
+                  <div className="flex items-center justify-between">
+                    <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Delivered</span>
+                    <span className="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+                      <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: '"FILL" 1' }}>check_circle</span>
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-display-lg text-display-lg text-on-surface">{formatNumber(orderCounts.delivered)}</span>
+                    <span className="font-label-sm text-label-sm text-primary bg-surface-container-high px-2 py-0.5 rounded-full">99.1% SLA</span>
+                  </div>
+                  <div className="w-full h-1 bg-surface-container rounded-full overflow-hidden">
+                    <div className="h-full bg-surface-tint w-3/4 rounded-full"></div>
                   </div>
                 </div>
               </div>
 
-              {/* Status tabs, search and fulfilment filter */}
-              <div className="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
-                <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 p-5 border-b border-surface-container">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {(
-                      [
-                        { key: "all", label: "All", count: orderCounts.all },
-                        { key: "pending", label: "Pending", count: orderCounts.pending },
-                        { key: "shipped", label: "Shipped", count: orderCounts.shipped },
-                        { key: "delivered", label: "Delivered", count: orderCounts.delivered },
-                        { key: "returned", label: "Returns", count: orderCounts.returned },
-                      ] as const
-                    ).map((tab) => {
-                      const active = orderStatusFilter === tab.key;
-                      return (
-                        <button
-                          key={tab.key}
-                          type="button"
-                          onClick={() => selectOrderTab(tab.key)}
-                          aria-pressed={active}
-                          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full font-label-lg text-label-lg transition-colors ${
-                            active
-                              ? "bg-primary text-on-primary shadow-sm"
-                              : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
-                          }`}
-                        >
-                          {tab.label}
-                          <span
-                            className={`min-w-5 px-1.5 py-0.5 rounded-full font-label-sm text-label-sm text-center ${
-                              active
-                                ? "bg-white/20 text-on-primary"
-                                : "bg-surface-container-lowest text-on-surface-variant"
-                            }`}
-                          >
-                            {formatNumber(tab.count)}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-                    <div className="relative sm:w-72">
-                      <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-lg">
-                        search
-                      </span>
-                      <input
-                        type="text"
-                        value={orderSearchQuery}
-                        onChange={(event) => {
-                          setOrderSearchQuery(event.target.value);
-                          setOrderPage(1);
-                        }}
-                        placeholder="Search orders, customers, tracking..."
-                        aria-label="Search orders"
-                        className="w-full pl-10 pr-9 py-2.5 rounded-lg bg-surface-container font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary"
-                      />
-                      {orderSearchQuery && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOrderSearchQuery("");
-                            setOrderPage(1);
-                          }}
-                          title="Clear order search"
-                          className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-on-surface-variant hover:text-on-surface"
-                        >
-                          <span className="material-symbols-outlined text-base">close</span>
-                        </button>
-                      )}
-                    </div>
-                    <div className="relative">
-                      <select
-                        value={orderFulfillmentFilter}
-                        onChange={(event) => {
-                          setOrderFulfillmentFilter(
-                            event.target.value as OrderFulfillmentFilter
-                          );
-                          setOrderPage(1);
-                        }}
-                        aria-label="Filter by fulfilment channel"
-                        className="appearance-none w-full sm:w-48 pl-3 pr-9 py-2.5 rounded-lg bg-surface-container font-body-sm text-body-sm text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
-                      >
-                        <option value="all">All fulfillment</option>
-                        <option value="hodowo_direct">Howdowo Direct 24h</option>
-                        <option value="self_ship">Self-Ship</option>
-                      </select>
-                      <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg pointer-events-none">
-                        expand_more
-                      </span>
-                    </div>
-                    {orderFiltersActive && (
+              <div className="bg-surface-container-lowest rounded-xl p-4 shadow-sm mb-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-1.5 bg-surface-container-low p-1.5 rounded-lg" id="status-tabs">
+                  {[
+                    { key: "all", label: "All" },
+                    { key: "pending", label: "Pending" },
+                    { key: "shipped", label: "Shipped" },
+                    { key: "delivered", label: "Delivered" },
+                    { key: "returns", label: "Returns" },
+                  ].map((tab) => {
+                    const active = orderStatusFilter === tab.key;
+                    return (
                       <button
+                        key={tab.key}
                         type="button"
-                        onClick={clearOrderFilters}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-high hover:text-on-surface"
+                        onClick={() => selectOrderTab(tab.key as OrderStatusFilter)}
+                        className={`status-tab px-3.5 py-1.5 rounded-md font-label-md text-label-md transition-colors ${
+                          active
+                            ? "bg-primary text-on-primary shadow-sm"
+                            : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
+                        }`}
                       >
-                        <span className="material-symbols-outlined text-base">filter_alt_off</span>
-                        Clear
+                        {tab.label}
                       </button>
-                    )}
-                  </div>
+                    );
+                  })}
                 </div>
-
-                {selectedOrderIds.length > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 bg-primary-fixed/60 border-b border-surface-container">
-                    <span className="font-label-md text-label-md text-on-primary-fixed">
-                      {selectedOrderIds.length} order
-                      {selectedOrderIds.length === 1 ? "" : "s"} selected
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handlePrintLabels()}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm hover:bg-primary-container"
-                      >
-                        <span className="material-symbols-outlined text-base">print</span>
-                        Print selected
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedOrderIds([])}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-sm text-label-sm hover:bg-surface-container-high hover:text-on-surface"
-                      >
-                        Clear selection
-                      </button>
-                    </div>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <div className="relative flex items-center w-full sm:w-72">
+                    <span className="material-symbols-outlined absolute left-3 text-secondary text-lg">search</span>
+                    <input
+                      className="w-full pl-10 pr-4 py-2 bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:bg-surface-container transition-colors"
+                      id="order-search"
+                      placeholder="Search order ID, customer, SKU..."
+                      type="text"
+                      value={orderSearchQuery}
+                      onChange={(e) => {
+                        setOrderSearchQuery(e.target.value);
+                        setOrderPage(1);
+                      }}
+                    />
                   </div>
-                )}
-
-                {ordersError && (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3 bg-error-container/60 border-b border-surface-container">
-                    <span className="font-body-sm text-body-sm text-on-error-container">
-                      {ordersError}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => company && fetchOrders(company.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-sm text-label-sm hover:bg-surface-container-high"
+                  <div className="relative flex items-center">
+                    <span className="material-symbols-outlined absolute left-3 text-secondary text-lg pointer-events-none">local_shipping</span>
+                    <select
+                      className="appearance-none pl-10 pr-9 py-2 bg-surface-container-low rounded-lg font-label-md text-label-md text-on-surface focus:outline-none focus:bg-surface-container cursor-pointer transition-colors"
+                      id="fulfillment-filter"
+                      value={orderFulfillmentFilter}
+                      onChange={(e) => setOrderFulfillmentFilter(e.target.value as OrderFulfillmentFilter)}
                     >
-                      <span className="material-symbols-outlined text-base">refresh</span>
-                      Retry
-                    </button>
+                      <option value="all">All Fulfillment Channels</option>
+                      <option value="Howdowo Direct 24h">Howdowo Direct 24h</option>
+                      <option value="Self-Ship">Self-Ship</option>
+                    </select>
+                    <span className="material-symbols-outlined absolute right-2.5 text-secondary text-lg pointer-events-none">expand_more</span>
                   </div>
-                )}
+                </div>
+              </div>
 
+              <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[1120px] text-left border-collapse">
+                  <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-surface-container-low text-on-surface-variant font-label-sm uppercase">
-                        <th className="py-3.5 pl-5 pr-2 w-10">
-                          <input
-                            type="checkbox"
-                            checked={allVisibleOrdersSelected}
-                            onChange={toggleSelectAllOrders}
-                            aria-label="Select all visible orders"
-                            className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary"
-                          />
-                        </th>
-                        <th className="py-3.5 px-3">Order</th>
-                        <th className="py-3.5 px-3">Customer</th>
-                        <th className="py-3.5 px-3">Item</th>
-                        <th className="py-3.5 px-3">Fulfillment</th>
-                        <th className="py-3.5 px-3">Status</th>
-                        <th className="py-3.5 px-3 text-right">Total</th>
-                        <th className="py-3.5 px-3 pr-5 text-right">Actions</th>
+                      <tr className="bg-surface-container-low text-on-surface-variant">
+                        <th className="py-3.5 px-5 font-label-sm text-label-sm uppercase tracking-wider">Order ID</th>
+                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">Date</th>
+                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">Customer / Workshop</th>
+                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">Product &amp; SKU</th>
+                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">Fulfillment</th>
+                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider text-right">Total</th>
+                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">Status</th>
+                        <th className="py-3.5 px-5 font-label-sm text-label-sm uppercase tracking-wider text-right">Quick Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-surface-container font-body-sm">
-                      {ordersLoading && orders.length === 0 ? (
+                    <tbody className="bg-surface-container-lowest" id="orders-table-body">
+                      {filteredOrders.length === 0 ? (
                         <tr>
-                          <td colSpan={8} className="py-14 text-center">
-                            <span className="inline-flex items-center gap-2 text-on-surface-variant font-body-md">
-                              <span className="material-symbols-outlined animate-spin text-primary">
-                                progress_activity
-                              </span>
-                              Loading live orders...
-                            </span>
-                          </td>
-                        </tr>
-                      ) : visibleOrders.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} className="py-14 text-center">
-                            <div className="flex flex-col items-center justify-center gap-3">
-                              <span className="w-12 h-12 rounded-full bg-surface-container-low text-primary flex items-center justify-center">
-                                <span className="material-symbols-outlined text-2xl">
-                                  receipt_long
-                                </span>
-                              </span>
-                              <div>
-                                <p className="font-title-md text-title-md text-on-surface">
-                                  {orders.length === 0
-                                    ? "No orders yet"
-                                    : "No orders match this view"}
-                                </p>
-                                <p className="font-body-sm text-body-sm text-on-surface-variant mt-1 max-w-sm">
-                                  {orders.length === 0
-                                    ? `Orders placed with ${company.legal_name} will appear here as soon as they are matched to your inventory.`
-                                    : "Try another status tab, fulfilment channel or search term."}
-                                </p>
-                              </div>
-                              {orders.length > 0 && orderFiltersActive && (
-                                <button
-                                  type="button"
-                                  onClick={clearOrderFilters}
-                                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm hover:bg-primary-container"
-                                >
-                                  <span className="material-symbols-outlined text-base">
-                                    filter_alt_off
-                                  </span>
-                                  Clear filters
-                                </button>
-                              )}
-                            </div>
+                          <td colSpan={8} className="py-12 text-center text-on-surface-variant font-body-md">
+                            No matching orders found.
                           </td>
                         </tr>
                       ) : (
-                        visibleOrders.map((order) => {
-                          const statusKey = order.status_key || "pending";
-                          const selected = selectedOrderIds.includes(order.id);
-                          const isUpdating = orderActionId === order.id;
-                          const nextStatus =
-                            statusKey === "pending"
-                              ? "Shipped"
-                              : statusKey === "shipped"
-                                ? "Delivered"
-                                : "";
-                          const nextLabel =
-                            statusKey === "pending" ? "Mark shipped" : "Mark delivered";
+                        filteredOrders.map((order, idx) => {
+                          const isEven = idx % 2 === 1;
                           return (
                             <tr
                               key={order.id}
-                              className={`transition-colors ${
-                                selected
-                                  ? "bg-primary-fixed/30"
-                                  : "hover:bg-surface-container-low/50"
-                              }`}
+                              className={`order-row transition-colors ${isEven ? "bg-surface-container-low/30" : ""} hover:bg-surface-container-low/60`}
                             >
-                              <td className="py-4 pl-5 pr-2">
-                                <input
-                                  type="checkbox"
-                                  checked={selected}
-                                  onChange={() => toggleOrderSelection(order.id)}
-                                  aria-label={`Select order ${order.id}`}
-                                  className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary"
-                                />
-                              </td>
-                              <td className="py-4 px-3">
-                                <div className="font-mono font-bold text-on-surface">
-                                  {order.id}
-                                </div>
-                                <div className="text-on-surface-variant text-xs">
-                                  {order.created_at_label || order.created_at}
+                              <td className="py-4 px-5 font-label-lg text-label-lg text-primary whitespace-nowrap">{order.id}</td>
+                              <td className="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">{order.created_at_label || "Oct 24, 14:22"}</td>
+                              <td className="py-4 px-4">
+                                <div className="flex flex-col">
+                                  <span className="font-label-md text-label-md text-on-surface">{order.customer || "Apex Appliance Repair"}</span>
+                                  <span className="font-body-sm text-body-sm text-on-surface-variant">{order.destination || "Munich, DE • Pro Tier"}</span>
                                 </div>
                               </td>
-                              <td className="py-4 px-3">
-                                <div className="font-semibold text-on-surface">
-                                  {order.customer}
-                                </div>
-                                <div
-                                  className="text-on-surface-variant text-xs max-w-[220px] truncate"
-                                  title={order.destination}
-                                >
-                                  {order.destination || "No destination on file"}
+                              <td className="py-4 px-4">
+                                <div className="flex flex-col max-w-xs">
+                                  <span className="font-label-md text-label-md text-on-surface truncate">{order.part_needed || order.appliance || "Bosch Genuine OEM Drain Pump Motor"}</span>
+                                  <span className="font-body-sm text-body-sm text-on-surface-variant">SKU: {order.sku || "BSH-00145787"} • Qty: {order.items_count || 1}</span>
                                 </div>
                               </td>
-                              <td className="py-4 px-3">
-                                <div
-                                  className="font-semibold text-on-surface max-w-[260px] truncate"
-                                  title={order.part_needed}
-                                >
-                                  {order.part_needed}
-                                </div>
-                                <div className="text-on-surface-variant text-xs">
-                                  {order.sku || "No SKU"} · Qty {order.items_count ?? 1}
-                                </div>
-                              </td>
-                              <td className="py-4 px-3">
-                                <span
-                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm ${orderChannelClass(
-                                    order.fulfillment_channel
-                                  )}`}
-                                >
-                                  <span className="material-symbols-outlined text-sm">
-                                    {orderChannelIcon(order.fulfillment_channel)}
-                                  </span>
+                              <td className="py-4 px-4 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">
+                                  <span className="material-symbols-outlined text-sm">bolt</span>
                                   {order.fulfillment_label || "Howdowo Direct 24h"}
                                 </span>
-                                <div className="text-on-surface-variant text-xs mt-1.5 max-w-[210px] truncate">
-                                  {order.carrier || "Carrier pending"}
-                                  {order.tracking_number
-                                    ? ` · ${order.tracking_number}`
-                                    : ""}
-                                </div>
                               </td>
-                              <td className="py-4 px-3">
-                                <span
-                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm ${orderStatusPillClass(
-                                    statusKey
-                                  )}`}
-                                >
-                                  <span className="material-symbols-outlined text-sm">
-                                    {orderStatusIcon(statusKey)}
-                                  </span>
-                                  {order.status_label || formatOrderStatus(order.status)}
+                              <td className="py-4 px-4 font-label-lg text-label-lg text-on-surface text-right whitespace-nowrap">{formatCurrency(order.total)}</td>
+                              <td className="py-4 px-4 whitespace-nowrap">
+                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm ${orderStatusClass(order.status)}`}>
+                                  <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
+                                  {formatOrderStatus(order.status)}
                                 </span>
-                                {statusKey === "returned" && order.return_reason ? (
-                                  <div
-                                    className="text-error text-xs mt-1.5 max-w-[190px] truncate"
-                                    title={order.return_reason}
-                                  >
-                                    {order.return_reason}
-                                  </div>
-                                ) : null}
                               </td>
-                              <td className="py-4 px-3 text-right font-semibold text-on-surface">
-                                {formatCurrency(order.total)}
-                              </td>
-                              <td className="py-4 px-3 pr-5">
-                                <div className="flex items-center justify-end gap-1.5">
+                              <td className="py-4 px-5 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1.5">
                                   <button
+                                    className="action-print-label p-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-primary hover:text-on-primary transition-colors"
+                                    title="Print Label"
                                     type="button"
-                                    onClick={() => handlePrintLabels([order.id])}
-                                    title="Print shipping label"
-                                    className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors"
+                                    onClick={() => showToast(`Printing shipping label for ${order.id}`)}
                                   >
-                                    <span className="material-symbols-outlined text-lg">
-                                      print
-                                    </span>
+                                    <span className="material-symbols-outlined text-lg">print</span>
                                   </button>
-                                  {nextStatus ? (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        handleOrderStatusUpdate(order.id, nextStatus)
-                                      }
-                                      disabled={isUpdating}
-                                      title={nextLabel}
-                                      className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-primary hover:bg-primary-fixed transition-colors disabled:opacity-40"
-                                    >
-                                      <span
-                                        className={`material-symbols-outlined text-lg ${
-                                          isUpdating ? "animate-spin" : ""
-                                        }`}
-                                      >
-                                        {isUpdating
-                                          ? "progress_activity"
-                                          : statusKey === "pending"
-                                            ? "local_shipping"
-                                            : "check_circle"}
-                                      </span>
-                                    </button>
-                                  ) : null}
-                                  {order.tracking_url ? (
-                                    <a
-                                      href={order.tracking_url}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      title="Track shipment"
-                                      className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors"
-                                    >
-                                      <span className="material-symbols-outlined text-lg">
-                                        open_in_new
-                                      </span>
-                                    </a>
-                                  ) : null}
+                                  <button
+                                    className="action-view-details px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors"
+                                    type="button"
+                                    onClick={() => showToast(`Opening order manifest for ${order.id}`)}
+                                  >
+                                    View Details
+                                  </button>
                                 </div>
                               </td>
                             </tr>
@@ -3657,76 +3301,21 @@ export default function SellerDashboardPage() {
                   </table>
                 </div>
 
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-4 border-t border-surface-container">
-                  <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    Showing{" "}
-                    <span className="font-semibold text-on-surface">
-                      {filteredOrders.length === 0
-                        ? 0
-                        : (currentOrderPage - 1) * ordersPerPage + 1}
-                    </span>
-                    –
-                    <span className="font-semibold text-on-surface">
-                      {Math.min(currentOrderPage * ordersPerPage, filteredOrders.length)}
-                    </span>{" "}
-                    of{" "}
-                    <span className="font-semibold text-on-surface">
-                      {formatNumber(filteredOrders.length)}
-                    </span>{" "}
-                    orders
-                  </p>
-                  <div className="flex items-center gap-3">
-                    <label className="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
-                      Rows per page
-                      <select
-                        value={ordersPerPage}
-                        onChange={(event) => {
-                          setOrdersPerPage(Number(event.target.value));
-                          setOrderPage(1);
-                        }}
-                        className="px-2 py-1.5 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm focus:outline-none focus:ring-1 focus:ring-primary"
-                      >
-                        <option value={8}>8</option>
-                        <option value={16}>16</option>
-                        <option value={24}>24</option>
-                      </select>
-                    </label>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOrderPage((page) => Math.max(1, page - 1))
-                        }
-                        disabled={currentOrderPage <= 1}
-                        title="Previous page"
-                        className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface disabled:opacity-30"
-                      >
-                        <span className="material-symbols-outlined text-lg">
-                          chevron_left
-                        </span>
-                      </button>
-                      <span className="px-1.5 font-label-md text-label-md text-on-surface">
-                        Page {currentOrderPage} of {orderPageCount}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOrderPage((page) =>
-                            Math.min(orderPageCount, page + 1)
-                          )
-                        }
-                        disabled={currentOrderPage >= orderPageCount}
-                        title="Next page"
-                        className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface disabled:opacity-30"
-                      >
-                        <span className="material-symbols-outlined text-lg">
-                          chevron_right
-                        </span>
-                      </button>
-                    </div>
+                <div className="bg-surface-container-low px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <span className="font-body-sm text-body-sm text-on-surface-variant" id="table-count">
+                    Showing {filteredOrders.length} of {orderSummary.total} orders
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">Previous</button>
+                    <button className="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md" type="button">1</button>
+                    <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">2</button>
+                    <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">3</button>
+                    <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">Next</button>
                   </div>
                 </div>
               </div>
+
+
             </div>
           )}
 
