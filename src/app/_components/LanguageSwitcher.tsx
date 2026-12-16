@@ -76,14 +76,14 @@ export function LanguageSwitcher({ currentLocale, className = "" }: LanguageSwit
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-label-sm text-label-sm text-on-surface hover:bg-surface-container transition-colors ${className}`}
+        className={`flex items-center gap-1 rounded-lg p-2 font-label-sm text-label-sm text-on-surface hover:bg-surface-container transition-colors ${className}`}
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         aria-label={t(activeLocale, "header.changeLanguage")}
+        title={t(activeLocale, "header.changeLanguage")}
       >
         <FlagIcon code={activeLanguage.flagCode} />
-        <span className="hidden sm:inline">{activeLanguage.label}</span>
         <span className="material-symbols-outlined text-[16px]">expand_more</span>
       </button>
 
