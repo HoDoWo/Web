@@ -5,9 +5,10 @@ import type { DeviceColor } from "react-mockframe";
 import "react-mockframe/styles/mockframe-android.css";
 import type { ReactNode } from "react";
 
-// Pixel 10 layout box: 412x924 screen + bezels on every side.
+// Pixel 10 layout box optimized for screenshot aspect ratios:
+// Screen: 412x810 + 21.5px top/bottom bezels = 455x853.
 const FRAME_WIDTH = 455;
-const FRAME_HEIGHT = 967;
+const FRAME_HEIGHT = 853;
 
 export function DeviceFrame({
   children,
@@ -35,7 +36,9 @@ export function DeviceFrame({
         zoom={zoom}
         style={{ transformOrigin: "top left" }}
       >
-        {children}
+        <div className="relative w-[412px] h-[810px] overflow-hidden rounded-[36px]">
+          {children}
+        </div>
       </MockFrame>
     </div>
   );

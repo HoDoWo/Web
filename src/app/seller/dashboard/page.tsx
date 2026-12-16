@@ -73,6 +73,15 @@ type KPIs = {
 
 type OrderStatusKey = "pending" | "shipped" | "delivered" | "returned";
 
+type TrackingEvent = {
+  code: string;
+  at: number;
+  at_iso?: string;
+  at_label?: string;
+  description: string;
+  location?: string | null;
+};
+
 type Order = {
   id: string;
   appliance: string;
@@ -93,6 +102,9 @@ type Order = {
   carrier_key?: string;
   tracking_number?: string;
   tracking_url?: string;
+  tracking_status?: string;
+  tracking_events?: TrackingEvent[];
+  has_label?: boolean;
   label_url?: string;
   weight_kg?: number;
   created_at: string;
@@ -848,6 +860,10 @@ export default function SellerDashboardPage() {
   const [ordersPerPage, setOrdersPerPage] = useState(8);
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
   const [orderActionId, setOrderActionId] = useState<string | null>(null);
+  const [orderDetail, setOrderDetail] = useState<Order | null>(null);
+  const [orderDetailRefreshing, setOrderDetailRefreshing] = useState(false);
+  const [orderDetailError, setOrderDetailError] = useState("");
+  const [labelLoadingId, setLabelLoadingId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // Overview analytics state
@@ -1908,6 +1924,76 @@ export default function SellerDashboardPage() {
       `Prepared ${labelOrders.length} shipping label${labelOrders.length === 1 ? "" : "s"}.`,
       "print"
     );
+  };
+
+  // Open an order manifest and refresh its carrier tracking timeline.
+  const handleOpenOrderDetail = async (order: Order) => {
+    setOrderDetail(order);
+    setOrderDetailError("");
+    if (!company) return;
+    setOrderDetailRefreshing(true);
+    try {
+      const res = await fetch(
+        `/api/sellers/orders/${encodeURIComponent(order.id)}?company_id=${encodeURIComponent(company.id)}`,
+        { cache: "no-store", headers: sellerAuthHeaders() }
+      );
+      if (!res.ok) {
+        if (redirectIfUnauthorized(res.status)) return;
+        throw new Error("Order detail failed");
+      }
+      const data = await res.json();
+      const fresh = data.order as Order | undefined;
+      if (fresh) {
+        setOrderDetail(fresh);
+        setOrders((current) =>
+          current.map((item) => (item.id === fresh.id ? { ...item, ...fresh } : item))
+        );
+      }
+    } catch {
+      setOrderDetailError("Could not refresh tracking. Showing the last known status.");
+    } finally {
+      setOrderDetailRefreshing(false);
+    }
+  };
+
+  // Download the carrier label when the backend has one; otherwise print the test label.
+  const handleOrderLabel = async (order: Order, format: "pdf" | "png" = "pdf") => {
+    if (!company) return;
+    if (!order.has_label && !order.label_url) {
+      handlePrintLabels([order.id]);
+      return;
+    }
+    setLabelLoadingId(order.id);
+    try {
+      const res = await fetch(
+        `/api/sellers/orders/${encodeURIComponent(order.id)}/label?company_id=${encodeURIComponent(
+          company.id
+        )}&file_format=${format}`,
+        { headers: sellerAuthHeaders() }
+      );
+      if (!res.ok) {
+        if (redirectIfUnauthorized(res.status)) return;
+        if (res.status === 409) {
+          handlePrintLabels([order.id]);
+          return;
+        }
+        throw new Error("Label download failed");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `label-${order.id}.${format}`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast(`Downloaded shipping label for ${order.id}.`, "download");
+    } catch {
+      showToast("Could not download the shipping label.", "error");
+    } finally {
+      setLabelLoadingId(null);
+    }
   };
 
   // Advance an order through the fulfilment pipeline.
@@ -3277,17 +3363,20 @@ export default function SellerDashboardPage() {
                               <td className="py-4 px-5 text-right whitespace-nowrap">
                                 <div className="inline-flex items-center gap-1.5">
                                   <button
-                                    className="action-print-label p-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-primary hover:text-on-primary transition-colors"
-                                    title="Print Label"
+                                    className="action-print-label p-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-primary hover:text-on-primary transition-colors disabled:opacity-50"
+                                    title={order.has_label || order.label_url ? "Download Label" : "Print Label"}
                                     type="button"
-                                    onClick={() => showToast(`Printing shipping label for ${order.id}`)}
+                                    disabled={labelLoadingId === order.id}
+                                    onClick={() => void handleOrderLabel(order)}
                                   >
-                                    <span className="material-symbols-outlined text-lg">print</span>
+                                    <span className={`material-symbols-outlined text-lg ${labelLoadingId === order.id ? "animate-spin" : ""}`}>
+                                      {labelLoadingId === order.id ? "progress_activity" : "print"}
+                                    </span>
                                   </button>
                                   <button
                                     className="action-view-details px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors"
                                     type="button"
-                                    onClick={() => showToast(`Opening order manifest for ${order.id}`)}
+                                    onClick={() => void handleOpenOrderDetail(order)}
                                   >
                                     View Details
                                   </button>
@@ -4293,6 +4382,205 @@ export default function SellerDashboardPage() {
               >
                 <span className="material-symbols-outlined text-base">delete_forever</span>
                 Confirm Deletion
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Order Manifest / Tracking Timeline Modal */}
+      {orderDetail && (
+        <div
+          className="fixed inset-0 z-50 bg-inverse-surface/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setOrderDetail(null);
+          }}
+        >
+          <div className="bg-surface-container-lowest max-w-2xl w-full rounded-2xl shadow-xl flex flex-col max-h-[90vh] overflow-hidden">
+            <div className="flex items-start justify-between gap-4 p-6 border-b border-outline-variant/40">
+              <div className="flex flex-col gap-1">
+                <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
+                  Order manifest
+                </span>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h3 className="font-headline-md text-headline-md text-on-surface tracking-tight">
+                    {orderDetail.id}
+                  </h3>
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm ${orderStatusClass(
+                      orderDetail.status
+                    )}`}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
+                    {formatOrderStatus(orderDetail.status)}
+                  </span>
+                </div>
+                <span className="font-body-sm text-body-sm text-on-surface-variant">
+                  {orderDetail.created_at_label || orderDetail.created_at}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOrderDetail(null)}
+                className="text-on-surface-variant hover:text-on-surface p-1 rounded-lg"
+                aria-label="Close order details"
+              >
+                <span className="material-symbols-outlined text-xl">close</span>
+              </button>
+            </div>
+
+            <div className="p-6 flex flex-col gap-5 overflow-y-auto">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-xl bg-surface-container-low p-4 flex flex-col gap-1">
+                  <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
+                    Customer
+                  </span>
+                  <span className="font-label-lg text-label-lg text-on-surface">
+                    {orderDetail.customer || "Buyer"}
+                  </span>
+                  <span className="font-body-sm text-body-sm text-on-surface-variant">
+                    {orderDetail.destination || "Address on file"}
+                  </span>
+                </div>
+                <div className="rounded-xl bg-surface-container-low p-4 flex flex-col gap-1">
+                  <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
+                    Item
+                  </span>
+                  <span className="font-label-lg text-label-lg text-on-surface">
+                    {orderDetail.part_needed || orderDetail.appliance}
+                  </span>
+                  <span className="font-body-sm text-body-sm text-on-surface-variant">
+                    SKU: {orderDetail.sku || "—"} • Qty {orderDetail.items_count ?? 1} •{" "}
+                    {formatCurrency(orderDetail.total)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-outline-variant/50 p-4 flex flex-col gap-3">
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-3">
+                    <span className="w-10 h-10 rounded-lg bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-xl">local_shipping</span>
+                    </span>
+                    <div className="flex flex-col">
+                      <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
+                        Carrier
+                      </span>
+                      <span className="font-label-lg text-label-lg text-on-surface">
+                        {orderDetail.carrier || "Carrier pending"}
+                      </span>
+                    </div>
+                  </div>
+                  {orderDetail.tracking_number && (
+                    <div className="flex flex-col items-end">
+                      <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
+                        Tracking number
+                      </span>
+                      {orderDetail.tracking_url ? (
+                        <a
+                          href={orderDetail.tracking_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-mono text-label-md text-primary underline decoration-primary/40 hover:decoration-primary"
+                        >
+                          {orderDetail.tracking_number}
+                        </a>
+                      ) : (
+                        <span className="font-mono text-label-md text-on-surface">
+                          {orderDetail.tracking_number}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    disabled={labelLoadingId === orderDetail.id}
+                    onClick={() => void handleOrderLabel(orderDetail, "pdf")}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors disabled:opacity-60"
+                  >
+                    <span className="material-symbols-outlined text-lg">
+                      {labelLoadingId === orderDetail.id ? "progress_activity" : "download"}
+                    </span>
+                    {labelLoadingId === orderDetail.id
+                      ? "Preparing label…"
+                      : orderDetail.has_label || orderDetail.label_url
+                        ? "Download PDF label"
+                        : "Print test label"}
+                  </button>
+                  {orderDetail.has_label && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container text-primary font-label-sm text-label-sm">
+                      <span className="material-symbols-outlined text-sm">verified</span>
+                      Carrier label ready
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-label-lg text-label-lg text-on-surface">
+                    Tracking timeline
+                  </span>
+                  {orderDetailRefreshing && (
+                    <span className="inline-flex items-center gap-1.5 font-label-sm text-label-sm text-on-surface-variant">
+                      <span className="material-symbols-outlined text-base animate-spin">
+                        progress_activity
+                      </span>
+                      Refreshing
+                    </span>
+                  )}
+                </div>
+
+                {orderDetailError && (
+                  <div className="rounded-lg bg-tertiary-fixed text-on-tertiary-fixed px-3 py-2 font-body-sm text-body-sm flex items-center gap-2">
+                    <span className="material-symbols-outlined text-base">info</span>
+                    {orderDetailError}
+                  </div>
+                )}
+
+                {orderDetail.tracking_events && orderDetail.tracking_events.length > 0 ? (
+                  <ol className="relative border-l-2 border-outline-variant/60 ml-2 pl-5 flex flex-col gap-4">
+                    {[...orderDetail.tracking_events].reverse().map((event, index) => (
+                      <li key={`${event.code}-${event.at}-${index}`} className="relative">
+                        <span
+                          className={`absolute -left-[1.65rem] top-1 w-3 h-3 rounded-full border-2 border-surface-container-lowest ${
+                            index === 0 ? "bg-primary" : "bg-outline-variant"
+                          }`}
+                        />
+                        <p className="font-label-md text-label-md text-on-surface">
+                          {event.description || formatOrderStatus(event.code)}
+                        </p>
+                        <p className="font-body-sm text-body-sm text-on-surface-variant">
+                          {[
+                            event.at_label ||
+                              (event.at ? new Date(event.at).toLocaleString() : ""),
+                            event.location || "",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="rounded-xl bg-surface-container-low p-4 font-body-sm text-body-sm text-on-surface-variant">
+                    No carrier updates yet. Tracking will appear here as soon as the carrier scans
+                    the parcel.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-outline-variant/40 bg-surface-container-low">
+              <button
+                type="button"
+                onClick={() => setOrderDetail(null)}
+                className="px-4 py-2.5 rounded-lg bg-surface-container-high text-on-surface font-label-lg text-label-lg hover:bg-surface-container transition-colors"
+              >
+                Close
               </button>
             </div>
           </div>

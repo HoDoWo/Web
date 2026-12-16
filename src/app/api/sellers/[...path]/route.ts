@@ -40,12 +40,20 @@ async function proxyRequest(
       cache: "no-store",
     });
 
-    const data = await upstream.text();
-    return new NextResponse(data, {
+    const contentType = upstream.headers.get("content-type") || "application/json";
+    const isText =
+      contentType.includes("json") ||
+      contentType.startsWith("text/") ||
+      contentType.includes("xml");
+    const payload: BodyInit = isText
+      ? await upstream.text()
+      : await upstream.arrayBuffer();
+    const responseHeaders: Record<string, string> = { "content-type": contentType };
+    const disposition = upstream.headers.get("content-disposition");
+    if (disposition) responseHeaders["content-disposition"] = disposition;
+    return new NextResponse(payload, {
       status: upstream.status,
-      headers: {
-        "content-type": upstream.headers.get("content-type") || "application/json",
-      },
+      headers: responseHeaders,
     });
   } catch (err) {
     // The backend address and the network error stay in the server log, not in the answer.
