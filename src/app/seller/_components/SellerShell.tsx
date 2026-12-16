@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { BrandMark } from "../../_components/BrandMark";
+import { LanguageSwitcher, useCookieLanguage } from "../../_components/LanguageSwitcher";
+import { t } from "../../_lib/i18n";
 
 export type SellerCompany = {
   id: string;
@@ -40,16 +42,16 @@ export type SellerView =
   | "company-profile"
   | "worker-profile";
 
-const NAV_ITEMS: ReadonlyArray<{ view: SellerView; label: string; icon: string; href: string }> = [
-  { view: "overview", label: "Overview", icon: "dashboard", href: "/seller/dashboard?view=overview" },
-  { view: "inventory", label: "Inventory Products", icon: "inventory_2", href: "/seller/dashboard?view=inventory" },
-  { view: "add-product", label: "Add Product", icon: "add_circle", href: "/seller/add-product" },
-  { view: "orders", label: "Orders", icon: "receipt_long", href: "/seller/dashboard?view=orders" },
-  { view: "analytics", label: "Analytics", icon: "monitoring", href: "/seller/dashboard?view=analytics" },
-  { view: "approvals", label: "Team Approvals", icon: "how_to_reg", href: "/seller/dashboard?view=approvals" },
-  { view: "company-review", label: "Company Reviews", icon: "fact_check", href: "/seller/dashboard?view=company-review" },
-  { view: "company-profile", label: "Company Profile", icon: "business", href: "/seller/dashboard?view=company-profile" },
-  { view: "worker-profile", label: "Worker Profile", icon: "badge", href: "/seller/dashboard?view=worker-profile" },
+const NAV_ITEMS: ReadonlyArray<{ view: SellerView; labelKey: string; icon: string; href: string }> = [
+  { view: "overview", labelKey: "sellerNav.overview", icon: "dashboard", href: "/seller/dashboard?view=overview" },
+  { view: "inventory", labelKey: "sellerNav.inventory", icon: "inventory_2", href: "/seller/dashboard?view=inventory" },
+  { view: "add-product", labelKey: "sellerNav.add-product", icon: "add_circle", href: "/seller/add-product" },
+  { view: "orders", labelKey: "sellerNav.orders", icon: "receipt_long", href: "/seller/dashboard?view=orders" },
+  { view: "analytics", labelKey: "sellerNav.analytics", icon: "monitoring", href: "/seller/dashboard?view=analytics" },
+  { view: "approvals", labelKey: "sellerNav.approvals", icon: "how_to_reg", href: "/seller/dashboard?view=approvals" },
+  { view: "company-review", labelKey: "sellerNav.company-review", icon: "fact_check", href: "/seller/dashboard?view=company-review" },
+  { view: "company-profile", labelKey: "sellerNav.company-profile", icon: "business", href: "/seller/dashboard?view=company-profile" },
+  { view: "worker-profile", labelKey: "sellerNav.worker-profile", icon: "badge", href: "/seller/dashboard?view=worker-profile" },
 ];
 
 const ACTIVE_NAV_CLASS =
@@ -74,6 +76,7 @@ export function SellerSidebar({
   showBackToStore = false,
   onSignOut,
 }: SellerSidebarProps) {
+  const lang = useCookieLanguage();
   return (
     <aside className="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between">
       <div className="flex flex-col">
@@ -125,7 +128,7 @@ export function SellerSidebar({
             const content = (
               <>
                 <span className="material-symbols-outlined text-xl">{item.icon}</span>
-                {item.label}
+                {t(lang, item.labelKey)}
               </>
             );
 
@@ -225,6 +228,7 @@ export function SellerTopBar({
   onProfileClick,
   avatarClassName = "bg-primary-container text-on-primary",
 }: SellerTopBarProps) {
+  const lang = useCookieLanguage();
   return (
     <header className="fixed top-0 left-64 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-8">
       <form
@@ -238,7 +242,7 @@ export function SellerTopBar({
           <span className="material-symbols-outlined absolute left-3 text-secondary text-lg">search</span>
           <input
             className="w-full pl-10 pr-4 py-2 bg-surface-container rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary"
-            placeholder="Search SKUs, order tokens, serials..."
+            placeholder={t(lang, "topbar.search")}
             type="text"
             aria-label="Search products"
             value={searchValue}
@@ -251,20 +255,16 @@ export function SellerTopBar({
         <button
           type="button"
           onClick={onNotificationsClick}
-          title="Notifications"
+          title={t(lang, "topbar.notifications")}
           className="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
         >
           <span className="material-symbols-outlined text-xl">notifications</span>
           <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error" />
         </button>
-        <button
-          type="button"
-          onClick={onQuickActionClick}
-          title="Quick actions"
-          className="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
-        >
-          <span className="material-symbols-outlined text-xl">tune</span>
-        </button>
+
+        {/* Flag Dropdown Language Switcher replacing settings icon */}
+        <LanguageSwitcher className="bg-surface-container/60 px-3 py-2 font-label-md text-label-md" />
+
         <button
           type="button"
           onClick={onProfileClick}

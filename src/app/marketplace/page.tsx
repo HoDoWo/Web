@@ -7,17 +7,19 @@ import { ScreenImage, ScreenVideo } from "../_components/DeviceFrameContent";
 import { Icon } from "../_components/Icon";
 import { PublicFooter } from "../_components/PublicFooter";
 import { PublicHeader } from "../_components/PublicHeader";
+import { getLanguage } from "../_lib/language-server";
+import { getMessages, type Messages } from "../_lib/messages";
 import { getBackendUrl, isDynamicServerError, isRecord } from "../_lib/utils";
 import arControlsScreenshot from "../../../img/ar2.png";
 import chatScreenshot from "../../../img/chat.png";
 import diagnosisScreenshot from "../../../img/diagnosis.png";
 import marketScreenshot from "../../../img/market.png";
 
-export const metadata: Metadata = {
-  title: "Marketplace | Howdowo",
-  description:
-    "Explore the Howdowo mobile marketplace: browse current parts and appliance listings, suggested parts, AI diagnosis, and camera-assisted repair guidance.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await getLanguage();
+  const messages = getMessages(lang);
+  return { title: messages.marketplace.title, description: messages.marketplace.description };
+}
 
 type Counts = {
   listings: number;
@@ -78,41 +80,39 @@ type ShowcaseItem =
       imageAlt: string;
     };
 
-const showcaseItems: ShowcaseItem[] = [
-  {
-    title: "Marketplace Home",
-    description:
-      "Browse parts and appliance listings supplied by HoDoWo sellers.",
-    image: marketScreenshot,
-    imageAlt: "Howdowo marketplace home screen",
-  },
-  {
-    title: "Suggested Parts",
-    description:
-      "See a suggested replacement part flow in the mobile app.",
-    videoLabel: "Howdowo suggested replacement part flow",
-  },
-  {
-    title: "AI Diagnosis",
-    description:
-      "Describe a fault or error code to explore troubleshooting guidance.",
-    image: diagnosisScreenshot,
-    imageAlt: "Howdowo appliance diagnosis screen",
-  },
-  {
-    title: "AR Repair Guidance",
-    description:
-      "Use camera-assisted tools to inspect appliance controls.",
-    image: arControlsScreenshot,
-    imageAlt: "Howdowo camera-assisted appliance controls screen",
-  },
-  {
-    title: "AI Chat",
-    description: "Ask about an appliance problem and review the guidance.",
-    image: chatScreenshot,
-    imageAlt: "Howdowo AI chat screen",
-  },
-];
+function buildShowcaseItems(m: Messages["marketplace"]): ShowcaseItem[] {
+  return [
+    {
+      title: m.marketplaceHome,
+      description: m.marketplaceHomeDesc,
+      image: marketScreenshot,
+      imageAlt: m.imageAltMarket,
+    },
+    {
+      title: m.suggestedParts,
+      description: m.suggestedPartsDesc,
+      videoLabel: m.videoLabelSuggested,
+    },
+    {
+      title: m.aiDiagnosisTitle,
+      description: m.aiDiagnosisDesc,
+      image: diagnosisScreenshot,
+      imageAlt: m.imageAltDiagnosis,
+    },
+    {
+      title: m.arRepairGuidance,
+      description: m.arRepairGuidanceDesc,
+      image: arControlsScreenshot,
+      imageAlt: m.imageAltArControls,
+    },
+    {
+      title: m.aiChat,
+      description: m.aiChatDesc,
+      image: chatScreenshot,
+      imageAlt: m.imageAltChatScreen,
+    },
+  ];
+}
 
 function showcaseScreen(item: ShowcaseItem): ReactNode {
   if ("videoLabel" in item) {
@@ -121,25 +121,20 @@ function showcaseScreen(item: ShowcaseItem): ReactNode {
   return <ScreenImage image={item.image} alt={item.imageAlt} sizes="220px" />;
 }
 
-const features = [
-  {
-    icon: "document_scanner",
-    title: "Fitment Details Up Front",
-    text: "Review brand, model, listing details and current price from the seller listing before you choose a part.",
-  },
-  {
-    icon: "verified",
-    title: "Official Seller Listings",
-    text: "Parts and appliances come from sellers in the HoDoWo marketplace, with details retrieved from the live catalogue.",
-  },
-  {
-    icon: "storefront",
-    title: "Parts & Appliance Marketplace",
-    text: "Browse replacement parts and second-hand appliances, then follow repair guidance in the app.",
-  },
-];
+function buildFeatures(m: Messages["marketplace"]) {
+  return [
+    { icon: "document_scanner", title: m.fitmentDetails, text: m.fitmentDetailsDesc },
+    { icon: "verified", title: m.officialSellerListings, text: m.officialSellerListingsDesc },
+    { icon: "storefront", title: m.partsMarketplace, text: m.partsMarketplaceDesc },
+  ];
+}
 
 export default async function Marketplace() {
+  const lang = await getLanguage();
+  const messages = getMessages(lang);
+  const m = messages.marketplace;
+  const showcaseItems = buildShowcaseItems(m);
+  const features = buildFeatures(m);
   const counts = await getCounts();
 
   return (
@@ -153,15 +148,13 @@ export default async function Marketplace() {
               <div className="flex flex-1 flex-col gap-space-md">
                 <div className="inline-flex w-fit items-center gap-2 rounded-full bg-secondary-container px-3 py-1.5 font-label-md text-label-md text-primary">
                   <Icon className="text-[18px]">phone_iphone</Icon>
-                  <span>Mobile Experience</span>
+                  <span>{m.mobileExperience}</span>
                 </div>
                 <h1 className="font-headline-lg text-headline-lg font-bold tracking-tight text-on-surface lg:text-[40px] lg:leading-[48px]">
-                  Explore the Howdowo Mobile Marketplace
+                  {m.exploreMarketplace}
                 </h1>
                 <p className="max-w-2xl font-body-lg text-body-lg text-on-surface-variant">
-                  Browse current parts and appliance listings from the
-                  HoDoWo marketplace, review seller listing details and
-                  prices, and check suggested parts in the mobile app.
+                  {m.browsePartsDesc}
                 </p>
                 <div className="flex flex-wrap items-center gap-space-md pt-space-sm">
                   <Link
@@ -169,14 +162,14 @@ export default async function Marketplace() {
                     href="/#mobile-app"
                   >
                     <Icon className="text-[22px]">download</Icon>
-                    <span>Download for Android</span>
+                    <span>{m.downloadAndroid}</span>
                   </Link>
                   <Link
                     className="flex h-12 items-center gap-space-sm rounded-xl bg-surface-container px-space-lg font-label-lg text-label-lg text-on-surface shadow-sm transition-all hover:bg-surface-container-high"
                     href="/#featured-items"
                   >
                     <Icon className="text-[22px] text-primary">storefront</Icon>
-                    <span>See live listings</span>
+                    <span>{m.seeLiveListings}</span>
                   </Link>
                 </div>
                 <div className="flex flex-wrap items-center gap-space-lg pt-space-xs font-label-sm text-label-sm text-on-surface-variant">
@@ -184,16 +177,16 @@ export default async function Marketplace() {
                     <Icon className="text-primary text-[18px]">verified</Icon>
                     <span>
                       {counts
-                        ? `${counts.listings} live listings`
-                        : "Live HoDoWo marketplace"}
+                        ? m.liveListings.replace("{count}", String(counts.listings))
+                        : m.liveMarketplaceFallback}
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
                     <Icon className="text-primary text-[18px]">security</Icon>
                     <span>
                       {counts && counts.brands > 0
-                        ? `${counts.brands} brands in current listings`
-                        : "Official HoDoWo sellers"}
+                        ? m.brandsInCatalogue.replace("{count}", String(counts.brands))
+                        : m.officialSellers}
                     </span>
                   </div>
                 </div>
@@ -204,7 +197,7 @@ export default async function Marketplace() {
                   <DeviceFrame zoom={0.52} className="z-10">
                     <ScreenImage
                       image={marketScreenshot}
-                      alt="Howdowo marketplace home screen"
+                      alt={m.imageAltMarket}
                       sizes="(max-width: 640px) 230px, 260px"
                     />
                   </DeviceFrame>
@@ -212,7 +205,7 @@ export default async function Marketplace() {
                     zoom={0.48}
                     className="z-0 -mt-6 hidden sm:block sm:-mt-10"
                   >
-                    <ScreenVideo label="Howdowo suggested replacement part flow" />
+                    <ScreenVideo label={m.videoLabelSuggested} />
                   </DeviceFrame>
                 </div>
               </div>
@@ -224,14 +217,13 @@ export default async function Marketplace() {
               <div className="mx-auto mb-space-xl max-w-2xl text-center">
                 <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-secondary-container px-3 py-1 font-label-sm text-label-sm text-primary">
                   <Icon className="text-[16px]">devices</Icon>
-                  <span>App Showcase</span>
+                  <span>{m.appShowcase}</span>
                 </div>
                 <h2 className="font-headline-md text-headline-md font-bold text-on-surface lg:text-[28px] lg:leading-[36px]">
-                  Every Step of the Repair Marketplace
+                  {m.everyStepRepair}
                 </h2>
                 <p className="mt-2 font-body-md text-body-md text-on-surface-variant">
-                  From part discovery to repair guidance, explore the mobile
-                  experience.
+                  {m.fromDiscoveryGuidance}
                 </p>
               </div>
 
@@ -262,11 +254,10 @@ export default async function Marketplace() {
             <div className="mx-auto max-w-7xl px-margin-desktop">
               <div className="mx-auto mb-space-xl max-w-2xl text-center">
                 <h2 className="font-headline-md text-headline-md font-semibold tracking-tight text-on-surface">
-                  Designed for Instant Appliance Problem Solving
+                  {m.designedForSolving}
                 </h2>
                 <p className="mt-2 font-body-md text-body-md text-on-surface-variant">
-                  Diagnosis, repair guidance, and current marketplace
-                  listings in one mobile experience.
+                  {m.diagnosisRepairListings}
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-space-lg md:grid-cols-3">
@@ -296,27 +287,26 @@ export default async function Marketplace() {
                 <div className="flex flex-1 flex-col gap-space-md">
                   <div className="inline-flex w-fit items-center gap-2 rounded-full bg-surface-container px-3 py-1 font-label-sm text-label-sm text-on-secondary-container">
                     <Icon className="text-[16px]">play_circle</Icon>
-                    <span>Preview</span>
+                    <span>{m.preview}</span>
                   </div>
                   <h2 className="font-headline-md text-headline-md font-bold tracking-tight text-on-surface lg:text-[28px] lg:leading-[36px]">
-                    Experience the Mobile Marketplace
+                    {m.experienceMarketplace}
                   </h2>
                   <p className="font-body-md text-body-md text-on-surface-variant">
-                    Watch the suggested-part flow in the app, then check
-                    current listings and prices in the live marketplace.
+                    {m.watchSuggestedPart}
                   </p>
                   <ul className="flex flex-col gap-space-sm pt-space-xs font-body-sm text-body-sm text-on-surface">
                     <li className="flex items-center gap-space-sm">
                       <Icon className="text-primary text-[20px]">check_circle</Icon>
-                      <span>AI appliance diagnosis guidance in chat</span>
+                      <span>{m.aiDiagnosisGuidance}</span>
                     </li>
                     <li className="flex items-center gap-space-sm">
                       <Icon className="text-primary text-[20px]">check_circle</Icon>
-                      <span>Camera-assisted AR repair tools</span>
+                      <span>{m.cameraAssistedAr}</span>
                     </li>
                     <li className="flex items-center gap-space-sm">
                       <Icon className="text-primary text-[20px]">check_circle</Icon>
-                      <span>Live parts and appliance listings from HoDoWo sellers</span>
+                      <span>{m.livePartsListings}</span>
                     </li>
                   </ul>
                   <div className="pt-space-sm">
@@ -325,7 +315,7 @@ export default async function Marketplace() {
                       href="/#mobile-app"
                     >
                       <Icon className="text-[18px]">download</Icon>
-                      <span>Get the App Now</span>
+                      <span>{m.getAppNow}</span>
                     </Link>
                   </div>
                 </div>
@@ -340,18 +330,18 @@ export default async function Marketplace() {
                       muted
                       playsInline
                       preload="auto"
-                      aria-label="Howdowo mobile marketplace tour preview"
+                      aria-label={m.videoTourLabel}
                     >
-                      Your browser does not support the video tag.
+                      {m.videoUnsupported}
                     </video>
                     <div className="absolute bottom-3 left-3 rounded bg-surface-container-lowest/90 px-2.5 py-1 font-label-sm text-label-sm font-medium text-on-surface">
-                      Howdowo Mobile Tour
+                      {m.mobileTour}
                     </div>
                   </div>
                   <div className="flex items-center justify-between px-1 font-label-sm text-label-sm text-on-surface-variant">
-                    <span>HoDoWo Android app</span>
+                    <span>{m.androidApp}</span>
                     <Link className="font-semibold text-primary" href="/#mobile-app">
-                      Free download
+                      {m.freeDownload}
                     </Link>
                   </div>
                 </div>

@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandMark } from "../_components/BrandMark";
+import { LanguageSwitcher, useCookieLanguage } from "../_components/LanguageSwitcher";
+import { tLogin } from "../_lib/seller-login-i18n";
 
 type Company = {
   id: string;
@@ -31,6 +33,8 @@ function detailMessage(data: unknown, fallback: string): string {
 
 export default function SellerPortalPage() {
   const router = useRouter();
+  const lang = useCookieLanguage();
+  const tl = (key: string) => tLogin(lang, key);
 
   // Auth tab state
   const [authTab, setAuthTab] = useState<"login" | "register">("register");
@@ -182,7 +186,7 @@ export default function SellerPortalPage() {
 
       const data = await response.json();
       if (!response.ok) {
-        setErrorMessage(detailMessage(data, "Registration failed. Please check your inputs."));
+        setErrorMessage(detailMessage(data, tl("errRegisterFailed")));
         setIsSubmitting(false);
         return;
       }
@@ -195,14 +199,14 @@ export default function SellerPortalPage() {
       setResendNotice(null);
       setVerificationInfo({
         status: "pending_email",
-        message: data.message || "Enter the verification code sent to your work email.",
+        message: data.message || tl("errCodeSent"),
         companyId: data.company_id,
         domain: data.domain,
       });
       setVerificationCode("");
       setRegistrationStep("verify");
     } catch {
-      setErrorMessage("Unable to connect to the backend server. Please verify the backend is running.");
+      setErrorMessage(tl("errBackendRunning"));
     } finally {
       setIsSubmitting(false);
     }
@@ -226,14 +230,14 @@ export default function SellerPortalPage() {
       });
       const data = await response.json();
       if (!response.ok) {
-        setErrorMessage(detailMessage(data, "The verification code is incorrect."));
+        setErrorMessage(detailMessage(data, tl("errCodeIncorrect")));
         return;
       }
 
       const info = data.verification || {};
       setVerificationInfo({
         status: data.status,
-        message: info.message || "Your email is verified.",
+        message: info.message || tl("errEmailVerified"),
         companyId: info.company_id || data.company?.id,
         domain: info.domain,
         gleif: info.gleif,
@@ -244,7 +248,7 @@ export default function SellerPortalPage() {
         setRegistrationStep("waiting");
       }
     } catch {
-      setErrorMessage("Unable to connect to the backend server. Please try again.");
+      setErrorMessage(tl("errBackendRetry"));
     } finally {
       setIsSubmitting(false);
     }
@@ -263,17 +267,17 @@ export default function SellerPortalPage() {
       });
       const data = await response.json();
       if (!response.ok) {
-        setErrorMessage(detailMessage(data, "Could not resend the verification code."));
+        setErrorMessage(detailMessage(data, tl("errResendFailed")));
         return;
       }
       setDevCode(data.dev_code || null);
       setEmailConfigured(
         typeof data.email_configured === "boolean" ? data.email_configured : null
       );
-      setResendNotice(data.message || "A new verification code was sent.");
+      setResendNotice(data.message || tl("errCodeResent"));
       setVerificationCode("");
     } catch {
-      setErrorMessage("Unable to connect to the backend server. Please try again.");
+      setErrorMessage(tl("errBackendRetry"));
     } finally {
       setIsResending(false);
     }
@@ -300,7 +304,7 @@ export default function SellerPortalPage() {
       });
       const data = await response.json();
       if (!response.ok) {
-        setErrorMessage(detailMessage(data, "Could not resume verification."));
+        setErrorMessage(detailMessage(data, tl("errResumeFailed")));
         return;
       }
       const info = data.verification || {};
@@ -308,14 +312,14 @@ export default function SellerPortalPage() {
       setAuthTab("register");
       setVerificationInfo({
         status: data.status,
-        message: info.message || "Your account is still pending verification.",
+        message: info.message || tl("errStillPending"),
         companyId: info.company_id,
         domain: info.domain,
         gleif: info.gleif,
       });
       setRegistrationStep(data.status === "active" ? "done" : "waiting");
     } catch {
-      setErrorMessage("Unable to connect to the backend server. Please try again.");
+      setErrorMessage(tl("errBackendRetry"));
     } finally {
       setIsSubmitting(false);
     }
@@ -352,7 +356,7 @@ export default function SellerPortalPage() {
           await resumeVerification(loginEmail.trim(), loginPassword);
           return;
         }
-        setErrorMessage(detailMessage(data, "Invalid business email or password."));
+        setErrorMessage(detailMessage(data, tl("errInvalidLogin")));
         setIsSubmitting(false);
         return;
       }
@@ -368,7 +372,7 @@ export default function SellerPortalPage() {
 
       router.push("/seller/dashboard");
     } catch {
-      setErrorMessage("Unable to connect to the backend server. Please verify the backend is running.");
+      setErrorMessage(tl("errBackendRunning"));
       setIsSubmitting(false);
     }
   };
@@ -386,7 +390,7 @@ export default function SellerPortalPage() {
                   Howdowo
                 </span>
                 <span className="font-label-sm text-label-sm text-secondary uppercase tracking-widest mt-0.5 font-bold">
-                  Seller Central
+                  {tl("sellerCentral")}
                 </span>
               </div>
             </Link>
@@ -398,18 +402,19 @@ export default function SellerPortalPage() {
               className="font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors px-space-sm py-1.5 rounded-lg hover:bg-surface-container-low flex items-center gap-1.5"
             >
               <span className="material-symbols-outlined text-lg">storefront</span>
-              <span className="hidden sm:inline">Back to Marketplace</span>
+              <span className="hidden sm:inline">{tl("backToMarketplace")}</span>
             </Link>
             <a
               href="#help"
               className="font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors px-space-sm py-1.5 rounded-lg hover:bg-surface-container-low"
             >
-              Help &amp; Support
+              {tl("helpSupport")}
             </a>
             <div className="h-5 w-px bg-outline-variant/40 ml-space-xs hidden sm:block" />
+            <LanguageSwitcher />
             <span className="inline-flex items-center gap-1 text-primary bg-primary-fixed px-2.5 py-1 rounded-full text-label-sm font-bold uppercase tracking-wider">
               <span className="material-symbols-outlined text-sm">verified</span>
-              <span>OEM Verified</span>
+              <span>{tl("oemVerified")}</span>
             </span>
           </nav>
         </div>
@@ -424,13 +429,13 @@ export default function SellerPortalPage() {
               <div className="flex flex-col gap-space-xs">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm font-bold uppercase tracking-wider self-start">
                   <span className="material-symbols-outlined text-sm">verified_user</span>
-                  <span>Merchant Onboarding</span>
+                  <span>{tl("merchantOnboarding")}</span>
                 </div>
                 <h1 className="font-headline-lg text-headline-lg text-on-surface font-extrabold tracking-tight">
                   Howdowo Seller Central
                 </h1>
                 <p className="font-body-md text-secondary leading-relaxed">
-                  Connect your warehouse dispatch hubs and certified parts catalog directly to real-time appliance repair diagnostics.
+                  {tl("heroText")}
                 </p>
               </div>
 
@@ -438,24 +443,24 @@ export default function SellerPortalPage() {
                 <div className="flex items-center gap-3 p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/30">
                   <span className="material-symbols-outlined text-primary text-xl">hub</span>
                   <div className="flex flex-col">
-                    <span className="font-label-md font-bold text-on-surface">Direct Telemetry Feeds</span>
-                    <span className="font-body-sm text-secondary">Automatic match from field repair diagnostics to certified OEM parts.</span>
+                    <span className="font-label-md font-bold text-on-surface">{tl("feat1Title")}</span>
+                    <span className="font-body-sm text-secondary">{tl("feat1Text")}</span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/30">
                   <span className="material-symbols-outlined text-primary text-xl">corporate_fare</span>
                   <div className="flex flex-col">
-                    <span className="font-label-md font-bold text-on-surface">Company Registry &amp; Multi-Seller</span>
-                    <span className="font-body-sm text-secondary">Start typing your company name to autofill details, or create a new company instantly.</span>
+                    <span className="font-label-md font-bold text-on-surface">{tl("feat2Title")}</span>
+                    <span className="font-body-sm text-secondary">{tl("feat2Text")}</span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/30">
                   <span className="material-symbols-outlined text-primary text-xl">verified</span>
                   <div className="flex flex-col">
-                    <span className="font-label-md font-bold text-on-surface">Tier 1 Verified Dispatch</span>
-                    <span className="font-body-sm text-secondary">Certified genuine parts routed straight to regional technician depots.</span>
+                    <span className="font-label-md font-bold text-on-surface">{tl("feat3Title")}</span>
+                    <span className="font-body-sm text-secondary">{tl("feat3Text")}</span>
                   </div>
                 </div>
               </div>
@@ -463,9 +468,9 @@ export default function SellerPortalPage() {
               <div className="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-surface-container-high text-on-surface border border-outline-variant/30 font-label-sm">
                 <div className="flex items-center gap-2 font-semibold">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Dispatch Network Active</span>
+                  <span>{tl("networkActive")}</span>
                 </div>
-                <span className="text-secondary font-mono">1,420+ Regional Depots</span>
+                <span className="text-secondary font-mono">{tl("depots")}</span>
               </div>
             </div>
 
@@ -488,7 +493,7 @@ export default function SellerPortalPage() {
                     type="button"
                   >
                     <span className="material-symbols-outlined text-base">login</span>
-                    <span>Sign In</span>
+                    <span>{tl("signInTab")}</span>
                   </button>
                   <button
                     className={`flex-1 py-2.5 px-space-md rounded-lg font-label-lg text-label-lg transition-all duration-200 text-center flex items-center justify-center gap-space-xs ${
@@ -504,7 +509,7 @@ export default function SellerPortalPage() {
                     type="button"
                   >
                     <span className="material-symbols-outlined text-base">domain_add</span>
-                    <span>Create Seller Account</span>
+                    <span>{tl("createAccountTab")}</span>
                   </button>
                 </div>
 
@@ -520,10 +525,10 @@ export default function SellerPortalPage() {
                   <div className="flex flex-col gap-space-lg" id="view-login">
                     <div className="flex flex-col gap-space-xs">
                       <h2 className="font-headline-md text-headline-md text-on-surface font-bold">
-                        Sign in to Seller Central
+                        {tl("loginTitle")}
                       </h2>
                       <p className="font-body-md text-body-md text-secondary">
-                        Access catalog dispatch, telemetry logs, and repair order feeds.
+                        {tl("loginText")}
                       </p>
                     </div>
 
@@ -533,7 +538,7 @@ export default function SellerPortalPage() {
                           className="font-label-md text-label-md text-on-surface font-semibold flex items-center justify-between"
                           htmlFor="signin-email"
                         >
-                          <span>Business Email</span>
+                          <span>{tl("businessEmail")}</span>
                           <span className="font-body-sm text-body-sm text-secondary">
                             e.g. logistics@oem-brand.com
                           </span>
@@ -560,13 +565,13 @@ export default function SellerPortalPage() {
                             className="font-label-md text-label-md text-on-surface font-semibold"
                             htmlFor="signin-password"
                           >
-                            Password
+                            {tl("password")}
                           </label>
                           <a
                             className="font-label-md text-label-md text-primary font-semibold hover:underline"
                             href="#forgot-password"
                           >
-                            Forgot password?
+                            {tl("forgotPassword")}
                           </a>
                         </div>
                         <div className="relative flex items-center">
@@ -586,7 +591,7 @@ export default function SellerPortalPage() {
                             className="absolute right-3.5 text-secondary hover:text-on-surface transition-colors flex items-center justify-center p-1"
                             onClick={() => setShowLoginPassword(!showLoginPassword)}
                             type="button"
-                            aria-label="Toggle password visibility"
+                            aria-label={tl("togglePassword")}
                           >
                             <span className="material-symbols-outlined text-lg">
                               {showLoginPassword ? "visibility_off" : "visibility"}
@@ -607,7 +612,7 @@ export default function SellerPortalPage() {
                           className="font-body-sm text-body-sm text-on-surface select-none cursor-pointer"
                           htmlFor="remember-device"
                         >
-                          Remember this workstation for 30 days
+                          {tl("rememberDevice")}
                         </label>
                       </div>
 
@@ -616,13 +621,13 @@ export default function SellerPortalPage() {
                         type="submit"
                         disabled={isSubmitting}
                       >
-                        <span>{isSubmitting ? "Signing In..." : "Sign In to Seller Central"}</span>
+                        <span>{isSubmitting ? tl("signingIn") : tl("signInCta")}</span>
                         <span className="material-symbols-outlined text-lg">arrow_forward</span>
                       </button>
                     </form>
 
                     <div className="flex items-center justify-center gap-space-xs text-secondary font-body-sm text-body-sm">
-                      <span>Need an enterprise account?</span>
+                      <span>{tl("needEnterprise")}</span>
                       <button
                         className="text-primary font-label-md text-label-md font-bold hover:underline"
                         onClick={() => {
@@ -631,7 +636,7 @@ export default function SellerPortalPage() {
                         }}
                         type="button"
                       >
-                        Create seller account
+                        {tl("createSellerAccountLink")}
                       </button>
                     </div>
                   </div>
@@ -643,13 +648,13 @@ export default function SellerPortalPage() {
                     <div className="flex flex-col gap-space-xs">
                       <div className="flex items-center gap-space-xs text-primary-container font-label-sm text-label-sm font-bold uppercase tracking-wider">
                         <span className="material-symbols-outlined text-base">verified</span>
-                        <span>Tier 1 Merchant Onboarding</span>
+                        <span>{tl("tierOnboarding")}</span>
                       </div>
                       <h2 className="font-headline-md text-headline-md text-on-surface font-bold">
-                        Create your Seller Central Account
+                        {tl("registerTitle")}
                       </h2>
                       <p className="font-body-md text-body-md text-secondary">
-                        Register your certified parts distribution company or join an existing company account.
+                        {tl("registerText")}
                       </p>
                     </div>
 
@@ -662,16 +667,16 @@ export default function SellerPortalPage() {
                             </span>
                             <span>
                               {registrationStep === "verify"
-                                ? "Verify your work email"
-                                : "Verification in progress"}
+                                ? tl("verifyEyebrow")
+                                : tl("verificationInProgress")}
                             </span>
                           </div>
                           <h2 className="font-headline-md text-headline-md text-on-surface font-bold">
                             {registrationStep === "verify"
-                              ? "Enter the 6-digit code"
+                              ? tl("enterCodeTitle")
                               : registrationStep === "done"
-                                ? "You are verified"
-                                : "Waiting for verification"}
+                                ? tl("verifiedTitle")
+                                : tl("waitingTitle")}
                           </h2>
                           <p className="font-body-md text-body-md text-secondary">
                             {verificationInfo.message}
@@ -685,7 +690,7 @@ export default function SellerPortalPage() {
                                 className="font-label-md text-label-md text-on-surface font-semibold"
                                 htmlFor="reg-code"
                               >
-                                Verification code sent to {workEmail}
+                                {tl("codeLabel").replace("{email}", workEmail)}
                               </label>
                               <div className="relative flex items-center">
                                 <span className="material-symbols-outlined absolute left-3.5 text-secondary text-lg pointer-events-none">
@@ -705,16 +710,15 @@ export default function SellerPortalPage() {
                               </div>
                               {devCode && (
                                 <p className="font-body-sm text-body-sm text-secondary">
-                                  Development code:{" "}
+                                  {tl("devCodeLabel")}{" "}
                                   <span className="font-mono font-bold text-on-surface">{devCode}</span>
                                 </p>
                               )}
                               {emailConfigured === false && !devCode && (
                                 <p className="font-body-sm text-body-sm text-amber-700">
-                                  This server has no email transport configured, so the code
-                                  cannot be delivered. Ask an administrator to set
+                                  {tl("emailNotConfiguredA")}
                                   <span className="font-mono"> RESEND_API_KEY </span>
-                                  or
+                                  {tl("emailNotConfiguredOr")}
                                   <span className="font-mono"> SMTP_HOST</span>.
                                 </p>
                               )}
@@ -730,7 +734,7 @@ export default function SellerPortalPage() {
                               type="submit"
                               disabled={isSubmitting}
                             >
-                              <span>{isSubmitting ? "Checking code..." : "Verify email"}</span>
+                              <span>{isSubmitting ? tl("checkingCode") : tl("verifyEmail")}</span>
                               <span className="material-symbols-outlined text-lg">arrow_forward</span>
                             </button>
                             <div className="flex items-center justify-between gap-space-sm">
@@ -740,14 +744,14 @@ export default function SellerPortalPage() {
                                 onClick={handleResendCode}
                                 disabled={isResending || isSubmitting}
                               >
-                                {isResending ? "Sending..." : "Resend code"}
+                                {isResending ? tl("sending") : tl("resendCode")}
                               </button>
                               <button
                                 className="text-secondary font-label-md text-label-md font-semibold hover:text-on-surface"
                                 type="button"
                                 onClick={resetRegistration}
                               >
-                                Start over
+                                {tl("startOver")}
                               </button>
                             </div>
                           </form>
@@ -759,10 +763,10 @@ export default function SellerPortalPage() {
                               <span className="material-symbols-outlined text-primary">hourglass_top</span>
                               <p className="font-body-sm text-body-sm text-secondary">
                                 {verificationInfo.status === "pending_admin_approval"
-                                  ? "An existing administrator of this company must approve your account. They have been notified."
+                                  ? tl("waitingAdmin")
                                   : verificationInfo.gleif?.found === false
-                                    ? "We could not find the company in the GLEIF registry. Our partner team will check the legal details manually. You will be able to sign in once approved."
-                                    : "Our partner team reviews the company details manually. You will be able to sign in once approved."}
+                                    ? tl("waitingGleif")
+                                    : tl("waitingPartner")}
                               </p>
                             </div>
                             <button
@@ -773,7 +777,7 @@ export default function SellerPortalPage() {
                                 setErrorMessage(null);
                               }}
                             >
-                              <span>Go to sign in</span>
+                              <span>{tl("goSignIn")}</span>
                               <span className="material-symbols-outlined text-lg">login</span>
                             </button>
                           </div>
@@ -789,7 +793,7 @@ export default function SellerPortalPage() {
                               setErrorMessage(null);
                             }}
                           >
-                            <span>Sign in to Seller Central</span>
+                            <span>{tl("signInCta")}</span>
                             <span className="material-symbols-outlined text-lg">login</span>
                           </button>
                         )}
@@ -802,15 +806,15 @@ export default function SellerPortalPage() {
                           className="font-label-md text-label-md text-on-surface font-semibold flex items-center justify-between"
                           htmlFor="reg-company"
                         >
-                          <span>Company Legal Name</span>
+                          <span>{tl("companyLegalName")}</span>
                           {linkedCompany ? (
                             <span className="font-label-sm text-primary font-bold bg-primary-fixed px-2 py-0.5 rounded flex items-center gap-1">
                               <span className="material-symbols-outlined text-xs">check</span>
-                              Verified Company Linked
+                              {tl("verifiedLinked")}
                             </span>
                           ) : (
                             <span className="font-body-sm text-body-sm text-secondary">
-                              Type to find registered company
+                              {tl("typeToFind")}
                             </span>
                           )}
                         </label>
@@ -843,7 +847,7 @@ export default function SellerPortalPage() {
                                 setWarehouse("");
                                 setPhone("");
                               }}
-                              title="Clear company selection"
+                              title={tl("clearCompanyTitle")}
                               className="absolute right-3 text-secondary hover:text-on-surface p-1"
                             >
                               <span className="material-symbols-outlined text-sm">close</span>
@@ -854,7 +858,7 @@ export default function SellerPortalPage() {
                         {showCompanySuggestions && companyName.trim().length > 0 && (
                           <div className="absolute top-[100%] left-0 w-full mt-1 bg-surface-container-lowest border border-outline-variant/60 rounded-xl shadow-xl z-30 overflow-hidden max-h-60 overflow-y-auto divide-y divide-surface-container">
                             <div className="px-3 py-1.5 bg-surface-container-low text-secondary font-label-sm uppercase font-semibold">
-                              Registered Companies in Registry (Click to Autofill)
+                              {tl("registryHeader")}
                             </div>
                             {filteredCompanies.length > 0 ? (
                               filteredCompanies.map((comp) => (
@@ -879,7 +883,7 @@ export default function SellerPortalPage() {
                               ))
                             ) : (
                               <div className="px-4 py-3 text-body-sm text-secondary">
-                                No registered company matching &quot;{companyName}&quot;.
+                                {tl("noMatchingCompany").replace("{name}", companyName)}
                               </div>
                             )}
                             <button
@@ -891,7 +895,7 @@ export default function SellerPortalPage() {
                               className="w-full px-4 py-2 text-left bg-surface-container-low hover:bg-surface-container text-primary font-label-sm font-semibold flex items-center gap-1.5 transition-colors"
                             >
                               <span className="material-symbols-outlined text-sm">add</span>
-                              <span>Create &quot;{companyName}&quot; as a new company</span>
+                              <span>{tl("createNewCompany").replace("{name}", companyName)}</span>
                             </button>
                           </div>
                         )}
@@ -904,7 +908,7 @@ export default function SellerPortalPage() {
                             className="font-label-md text-label-md text-on-surface font-semibold"
                             htmlFor="reg-classification"
                           >
-                            Seller Classification / Partner Tier
+                            {tl("classificationLabel")}
                           </label>
                           <div className="relative flex items-center">
                             <span className="material-symbols-outlined absolute left-3.5 text-secondary text-lg pointer-events-none">
@@ -921,10 +925,10 @@ export default function SellerPortalPage() {
                                 )
                               }
                             >
-                              <option value="oem">OEM Manufacturer &amp; Tier 1 Supplier</option>
-                              <option value="depot">Independent Repair Depot (Large Scale)</option>
-                              <option value="refurb">Authorized Refurbisher (Certified Grade-A)</option>
-                              <option value="aftermarket">Aftermarket Precision Fabricator</option>
+                              <option value="oem">{tl("optOem")}</option>
+                              <option value="depot">{tl("optDepot")}</option>
+                              <option value="refurb">{tl("optRefurb")}</option>
+                              <option value="aftermarket">{tl("optAftermarket")}</option>
                             </select>
                             <span className="material-symbols-outlined absolute right-3 text-secondary pointer-events-none">
                               expand_more
@@ -937,9 +941,9 @@ export default function SellerPortalPage() {
                             className="font-label-md text-label-md text-on-surface font-semibold flex items-center justify-between"
                             htmlFor="reg-vat"
                           >
-                            <span>Tax / VAT Identification Number</span>
+                            <span>{tl("vatLabel")}</span>
                             {linkedCompany && (
-                              <span className="font-label-sm text-primary font-bold">Autofilled</span>
+                              <span className="font-label-sm text-primary font-bold">{tl("autofilled")}</span>
                             )}
                           </label>
                           <div className="relative flex items-center">
@@ -963,9 +967,9 @@ export default function SellerPortalPage() {
                             className="font-label-md text-label-md text-on-surface font-semibold flex items-center justify-between"
                             htmlFor="reg-lei"
                           >
-                            <span>LEI (optional)</span>
+                            <span>{tl("leiLabel")}</span>
                             <span className="font-body-sm text-body-sm text-secondary">
-                              Speeds up GLEIF verification
+                              {tl("leiHint")}
                             </span>
                           </label>
                           <div className="relative flex items-center">
@@ -989,7 +993,7 @@ export default function SellerPortalPage() {
                             className="font-label-md text-label-md text-on-surface font-semibold"
                             htmlFor="reg-contact"
                           >
-                            Authorized Representative / Admin Name
+                            {tl("representativeLabel")}
                           </label>
                           <div className="relative flex items-center">
                             <span className="material-symbols-outlined absolute left-3.5 text-secondary text-lg pointer-events-none">

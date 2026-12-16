@@ -5,16 +5,18 @@ import { DeviceMockup } from "./_components/DeviceMockup";
 import { Icon } from "../_components/Icon";
 import { PublicFooter } from "../_components/PublicFooter";
 import { PublicHeader } from "../_components/PublicHeader";
+import { getLanguage } from "../_lib/language-server";
+import { getMessages, type Messages } from "../_lib/messages";
 import arScreenshot from "../../../img/ar.png";
 import arControlsScreenshot from "../../../img/ar2.png";
 import chatScreenshot from "../../../img/chat.png";
 import diagnosisScreenshot from "../../../img/diagnosis.png";
 
-export const metadata: Metadata = {
-  title: "AI & AR Repair | Howdowo",
-  description:
-    "Instant AI diagnosis and live AR repair guidance in the Howdowo app: photograph an appliance issue, follow plain-language repair steps, and check current part listings.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await getLanguage();
+  const messages = getMessages(lang);
+  return { title: messages.aiArRepair.title, description: messages.aiArRepair.description };
+}
 
 function StepVisual({
   image,
@@ -62,83 +64,61 @@ type Step = {
   caption: string;
 };
 
-const steps: Step[] = [
-  {
-    id: "step-1",
-    pill: "Step 1 • AI Instant Diagnosis",
-    pillClassName: "bg-primary-fixed text-on-primary-fixed",
-    title: "Snap a Photo. Get Repair Guidance.",
-    text: "Point your camera at an appliance display, error code, or model tag. Howdowo AI helps identify the issue and delivers repair guidance in the app.",
-    bullets: [
-      {
-        icon: "photo_camera",
-        title: "Photo Error-Code Recognition",
-        text: "Photograph a display or flashing error code to start a diagnosis in the app.",
-      },
-      {
-        icon: "schema",
-        title: "Annotated Repair Diagrams",
-        text: "Visual guidance can help highlight access panels, plugs, and parts to inspect. Available guidance varies by model.",
-      },
-      {
-        icon: "chat",
-        title: "Plain-Language Steps",
-        text: "Clear instructions you can follow without technical experience.",
-      },
-    ],
-    image: diagnosisScreenshot,
-    imageAlt: "Howdowo appliance diagnosis screen",
-    caption: "AI diagnosis in the Howdowo app",
-  },
-  {
-    id: "step-2",
-    pill: "Step 2 • ARCore Live Repair",
-    pillClassName: "bg-secondary-fixed text-on-secondary-fixed",
-    title: "Follow Live Guidance on Your Appliance",
-    text: "Use the camera-assisted AR tools to inspect appliance controls and follow the repair guidance available in the Android app.",
-    bullets: [
-      {
-        icon: "view_in_ar",
-        title: "Camera-Assisted Inspection",
-        text: "Live camera overlays help you locate the controls and parts to check.",
-      },
-      {
-        icon: "fact_check",
-        title: "Step-by-Step Guidance",
-        text: "Follow the repair steps for your appliance on screen while you work.",
-      },
-      {
-        icon: "handyman",
-        title: "Guidance While You Work",
-        text: "Keep the guidance visible and move through each repair step at your pace.",
-      },
-    ],
-    image: arControlsScreenshot,
-    imageAlt: "Howdowo camera-assisted appliance controls screen",
-    caption: "Camera-assisted repair in the Howdowo app",
-  },
-];
+function buildSteps(m: Messages["aiArRepair"]): Step[] {
+  return [
+    {
+      id: "step-1",
+      pill: m.step1Pill,
+      pillClassName: "bg-primary-fixed text-on-primary-fixed",
+      title: m.step1Title,
+      text: m.step1Text,
+      bullets: [
+        { icon: "photo_camera", title: m.photoErrorRecognition, text: m.photoErrorRecognitionDesc },
+        { icon: "schema", title: m.annotatedDiagrams, text: m.annotatedDiagramsDesc },
+        { icon: "chat", title: m.plainLanguageSteps, text: m.plainLanguageStepsDesc },
+      ],
+      image: diagnosisScreenshot,
+      imageAlt: m.imageAltDiagnosis,
+      caption: m.captionDiagnosis,
+    },
+    {
+      id: "step-2",
+      pill: m.step2Pill,
+      pillClassName: "bg-secondary-fixed text-on-secondary-fixed",
+      title: m.step2Title,
+      text: m.step2Text,
+      bullets: [
+        { icon: "view_in_ar", title: m.cameraInspection, text: m.cameraInspectionDesc },
+        { icon: "fact_check", title: m.stepByStepGuidance, text: m.stepByStepGuidanceDesc },
+        { icon: "handyman", title: m.guidanceWhileWorking, text: m.guidanceWhileWorkingDesc },
+      ],
+      image: arControlsScreenshot,
+      imageAlt: m.imageAltArControls,
+      caption: m.captionAr,
+    },
+  ];
+}
 
-const capabilities = [
-  {
-    icon: "bolt",
-    title: "Photo to Guidance in Seconds",
-    text: "Snap a photo of an appliance or error code and review relevant troubleshooting guidance immediately in the app.",
-  },
-  {
-    icon: "view_in_ar",
-    title: "Camera-Assisted AR Guidance",
-    text: "Use live camera overlays to inspect appliance controls while following the repair steps available for your model.",
-  },
-  {
-    icon: "build_circle",
-    title: "Part Matching in the Marketplace",
-    text: "If a component needs replacing, check current part listings and prices in the live HoDoWo marketplace.",
-    link: { href: "/marketplace", label: "Browse the marketplace" },
-  },
-];
+function buildCapabilities(m: Messages["aiArRepair"]) {
+  return [
+    { icon: "bolt", title: m.photoToGuidance, text: m.photoToGuidanceDesc },
+    { icon: "view_in_ar", title: m.cameraAssistedGuidance, text: m.cameraAssistedGuidanceDesc },
+    {
+      icon: "build_circle",
+      title: m.partMatchingMarketplace,
+      text: m.partMatchingMarketplaceDesc,
+      link: { href: "/marketplace", label: m.browseMarketplace },
+    },
+  ];
+}
 
-export default function AiArRepair() {
+export default async function AiArRepair() {
+  const lang = await getLanguage();
+  const messages = getMessages(lang);
+  const m = messages.aiArRepair;
+  const common = messages.common;
+  const steps = buildSteps(m);
+  const capabilities = buildCapabilities(m);
   return (
     <>
       <PublicHeader currentPath="ai-ar-repair" />
@@ -149,15 +129,13 @@ export default function AiArRepair() {
             <div className="flex flex-col items-start gap-space-lg text-left lg:col-span-6">
               <div className="inline-flex items-center gap-space-xs rounded-full bg-secondary-container px-3 py-1 font-label-sm text-label-sm uppercase tracking-wider text-on-secondary-fixed">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-primary-container" />
-                <span>AI Diagnostics + ARCore 3D Guidance</span>
+                <span>{m.aiDiagnosticsAr}</span>
               </div>
               <h1 className="font-display-lg text-display-lg tracking-tight text-on-surface">
-                Instant AI Diagnosis &amp; Live AR Repair
+                {m.instantAiAr}
               </h1>
               <p className="max-w-xl font-body-lg text-body-lg text-on-surface-variant">
-                Snap a photo of an appliance or a flashing error code for AI
-                troubleshooting guidance, then switch to camera-assisted
-                ARCore step-by-step repair guidance in the app.
+                {m.instantAiArDesc}
               </p>
               <div className="flex flex-wrap items-center gap-space-md pt-space-xs">
                 <Link
@@ -165,24 +143,24 @@ export default function AiArRepair() {
                   href="/#mobile-app"
                 >
                   <Icon className="text-[20px]">download</Icon>
-                  <span>Download App</span>
+                  <span>{common.downloadApp}</span>
                 </Link>
                 <a
                   className="inline-flex items-center justify-center gap-space-xs rounded-lg border border-surface-container-high bg-surface-container-lowest px-space-lg py-3 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-low"
                   href="#workflow"
                 >
                   <Icon className="text-primary-container text-[20px]">play_circle</Icon>
-                  <span>See How It Works</span>
+                  <span>{common.seeHowItWorks}</span>
                 </a>
               </div>
               <div className="flex flex-wrap items-center gap-space-lg pt-space-xs font-body-sm text-body-sm text-on-surface-variant">
                 <div className="flex items-center gap-1.5">
                   <Icon className="text-primary-container text-[18px]">check_circle</Icon>
-                  <span>AI diagnosis guidance</span>
+                  <span>{m.aiDiagnosisGuidance}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Icon className="text-primary-container text-[18px]">view_in_ar</Icon>
-                  <span>Camera-assisted AR tools</span>
+                  <span>{m.cameraAssistedAr}</span>
                 </div>
               </div>
             </div>
@@ -195,14 +173,14 @@ export default function AiArRepair() {
               <div className="relative flex flex-wrap items-start justify-center gap-5 sm:gap-10">
                 <DeviceMockup
                   image={chatScreenshot}
-                  alt="Howdowo AI chat diagnosis screen"
+                  alt={m.imageAltChat}
                   color="obsidian"
                   zoom={0.52}
                   className="z-10"
                 />
                 <DeviceMockup
                   image={arScreenshot}
-                  alt="Howdowo ARCore live repair screen"
+                  alt={m.imageAltArCore}
                   color="frost"
                   zoom={0.48}
                   className="z-0 translate-y-8"
@@ -214,14 +192,13 @@ export default function AiArRepair() {
           <section className="flex flex-col gap-12 pt-space-lg" id="workflow">
             <div className="mx-auto flex max-w-2xl flex-col items-center gap-space-xs text-center">
               <span className="font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary-container">
-                Two-Step Workflow
+                {m.twoStepWorkflow}
               </span>
               <h2 className="font-headline-lg text-headline-lg text-on-surface">
-                From Error Code to Completed Repair
+                {m.fromErrorToRepair}
               </h2>
               <p className="font-body-md text-body-md text-on-surface-variant">
-                Howdowo combines AI diagnostics with camera-assisted AR
-                guidance so you can follow the repair step by step.
+                {m.workflowDesc}
               </p>
             </div>
 
@@ -275,10 +252,10 @@ export default function AiArRepair() {
           <section className="flex flex-col gap-space-lg pb-space-lg">
             <div className="mx-auto flex max-w-2xl flex-col items-center gap-space-xs text-center">
               <span className="font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary-container">
-                Key Capabilities
+                {m.keyCapabilities}
               </span>
               <h2 className="font-headline-lg text-headline-lg text-on-surface">
-                Built for Precision DIY Repair
+                {m.builtForPrecision}
               </h2>
             </div>
             <div className="grid grid-cols-1 gap-space-lg md:grid-cols-3">

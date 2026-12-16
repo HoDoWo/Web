@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { getLanguage } from "./_lib/language-server";
+import { getMessages } from "./_lib/messages";
 
-export const metadata: Metadata = {
-  title: "Howdowo | Diagnostic & Parts",
-  description:
-    "Troubleshoot appliance issues, follow repair guidance, and browse available parts with HoDoWo.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await getLanguage();
+  const messages = getMessages(lang);
+  return { title: messages.metadata.title, description: messages.metadata.description };
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const lang = await getLanguage();
   return (
-    <html lang="en">
+    <html lang={lang}>
       <body className="bg-surface font-body-md text-on-surface">{children}</body>
     </html>
   );
