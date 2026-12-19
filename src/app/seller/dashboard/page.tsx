@@ -7,10 +7,12 @@ import {
   SellerSidebar,
   SellerTopBar,
   type SellerCompany as Company,
+  type SellerNotification,
   type SellerPerson,
 } from "../_components/SellerShell";
 import { CompanyProfileSection } from "../_components/CompanyProfileSection";
 import { WorkerProfileSection } from "../_components/WorkerProfileSection";
+import { useSellerT, type SellerT } from "@/app/_lib/seller-i18n";
 
 /**
  * Seller APIs are authenticated with the signed session token. Reads happen
@@ -435,10 +437,10 @@ function formatOrderStatus(status: string): string {
     .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
-function deltaLabel(value: number | null): string {
-  if (value === null) return "No previous period data";
+function deltaLabel(value: number | null, tr: SellerT): string {
+  if (value === null) return tr("No previous period data");
   const sign = value > 0 ? "+" : "";
-  return `${sign}${value.toFixed(1)}% vs previous period`;
+  return tr("{value}% vs previous period", { value: `${sign}${value.toFixed(1)}` });
 }
 
 function orderStatusClass(status: string): string {
@@ -520,13 +522,14 @@ function orderSearchValue(order: Order): string {
 }
 
 function RevenueOrdersChart({ series }: { series: OverviewSeriesPoint[] }) {
+  const tr = useSellerT();
   if (
     series.length === 0 ||
     !series.some((point) => point.revenue > 0 || point.orders > 0)
   ) {
     return (
       <div className="h-64 flex items-center justify-center text-on-surface-variant font-body-md">
-        No orders recorded for this period.
+        {tr("No orders recorded for this period.")}
       </div>
     );
   }
@@ -563,7 +566,7 @@ function RevenueOrdersChart({ series }: { series: OverviewSeriesPoint[] }) {
         viewBox={`0 0 ${width} ${height}`}
         className="w-full min-w-[620px] h-auto"
         role="img"
-        aria-label="Revenue and orders over the selected period"
+        aria-label={tr("Revenue and orders over the selected period")}
       >
         <defs>
           <linearGradient id="overview-revenue-fill" x1="0" y1="0" x2="0" y2="1">
@@ -611,7 +614,7 @@ function RevenueOrdersChart({ series }: { series: OverviewSeriesPoint[] }) {
                 rx="5"
                 fill="#dae2fd"
               >
-                <title>{`${point.label}: ${point.orders} order${point.orders === 1 ? "" : "s"}`}</title>
+                <title>{`${point.label}: ${point.orders === 1 ? tr("1 order") : tr("{count} orders", { count: point.orders })}`}</title>
               </rect>
               <text
                 x={center}
@@ -696,6 +699,7 @@ function AnalyticsSparkline({
 }
 
 function AnalyticsTrendChart({ series }: { series: AnalyticsSeriesPoint[] }) {
+  const tr = useSellerT();
   if (
     series.length === 0 ||
     !series.some(
@@ -704,7 +708,7 @@ function AnalyticsTrendChart({ series }: { series: AnalyticsSeriesPoint[] }) {
   ) {
     return (
       <div className="h-64 flex items-center justify-center text-on-surface-variant font-body-md">
-        No orders or telemetry recorded for this period.
+        {tr("No orders or telemetry recorded for this period.")}
       </div>
     );
   }
@@ -740,7 +744,7 @@ function AnalyticsTrendChart({ series }: { series: AnalyticsSeriesPoint[] }) {
         viewBox={`0 0 ${width} ${height}`}
         className="w-full min-w-[620px] h-auto"
         role="img"
-        aria-label="Revenue and AI matches over the selected period"
+        aria-label={tr("Revenue and AI matches over the selected period")}
       >
         {gridLines.map((ratio) => {
           const y = baseline - ratio * plotHeight;
@@ -780,7 +784,7 @@ function AnalyticsTrendChart({ series }: { series: AnalyticsSeriesPoint[] }) {
                 rx="5"
                 fill="#c8bfff"
               >
-                <title>{`${point.label}: ${formatCurrency(point.revenue)} revenue, ${point.ai_matches} AI match${point.ai_matches === 1 ? "" : "es"}, ${point.product_views} product views`}</title>
+                <title>{`${point.label}: ${tr("{revenue} revenue, {matches} AI matches, {views} product views", { revenue: formatCurrency(point.revenue), matches: point.ai_matches, views: point.product_views })}`}</title>
               </rect>
               <text
                 x={center}
@@ -811,7 +815,7 @@ function AnalyticsTrendChart({ series }: { series: AnalyticsSeriesPoint[] }) {
             r="3.5"
             fill="#ef9900"
           >
-            <title>{`${point.label}: ${point.ai_matches} AI match${point.ai_matches === 1 ? "" : "es"}`}</title>
+            <title>{`${point.label}: ${tr("{count} AI matches", { count: point.ai_matches })}`}</title>
           </circle>
         ))}
       </svg>
@@ -820,6 +824,7 @@ function AnalyticsTrendChart({ series }: { series: AnalyticsSeriesPoint[] }) {
 }
 
 export default function SellerDashboardPage() {
+  const tr = useSellerT();
   const router = useRouter();
 
   // Session state
@@ -1095,11 +1100,11 @@ export default function SellerDashboardPage() {
         return;
       }
     } catch {
-      showToast("Could not reach backend inventory service.", "error");
+      showToast(tr("Could not reach backend inventory service."), "error");
     } finally {
       setIsLoading(false);
     }
-  }, [showToast]);
+  }, [showToast, tr]);
 
   const fetchOrders = useCallback(async (companyId: string) => {
     setOrdersLoading(true);
@@ -1116,14 +1121,14 @@ export default function SellerDashboardPage() {
       } else if (redirectIfUnauthorized(res.status)) {
         return;
       } else {
-        setOrdersError("Could not load orders from the seller service.");
+        setOrdersError(tr("Could not load orders from the seller service."));
       }
     } catch {
-      setOrdersError("Could not reach the order service.");
+      setOrdersError(tr("Could not reach the order service."));
     } finally {
       setOrdersLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   const fetchOverview = useCallback(async (companyId: string, range: OverviewRange) => {
     setOverviewError("");
@@ -1138,15 +1143,15 @@ export default function SellerDashboardPage() {
       } else {
         if (redirectIfUnauthorized(res.status)) return;
         setOverview(null);
-        setOverviewError("Could not load overview analytics.");
+        setOverviewError(tr("Could not load overview analytics."));
       }
     } catch {
       setOverview(null);
-      setOverviewError("Could not reach the analytics service.");
+      setOverviewError(tr("Could not reach the analytics service."));
     } finally {
       setOverviewLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   const fetchAnalytics = useCallback(
     async (companyId: string, range: AnalyticsRange) => {
@@ -1165,13 +1170,13 @@ export default function SellerDashboardPage() {
         setAnalytics(data);
       } catch {
         setAnalyticsError(
-          "Could not load live analytics from the seller service."
+          tr("Could not load live analytics from the seller service.")
         );
       } finally {
         setAnalyticsLoading(false);
       }
     },
-    []
+    [tr]
   );
 
   const fetchApprovals = useCallback(async () => {
@@ -1187,11 +1192,11 @@ export default function SellerDashboardPage() {
       setApprovals(Array.isArray(data.approvals) ? data.approvals : []);
     } catch {
       setApprovals([]);
-      setApprovalsError("Could not load pending team members.");
+      setApprovalsError(tr("Could not load pending team members."));
     } finally {
       setApprovalsLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   const handleApproval = useCallback(
     async (sellerId: string, action: "approve" | "reject") => {
@@ -1203,14 +1208,14 @@ export default function SellerDashboardPage() {
         if (!res.ok) throw new Error("Approval request failed");
         setApprovals((prev) => prev.filter((row) => row.id !== sellerId));
         showToast(
-          action === "approve" ? "Seller access approved." : "Seller request rejected.",
+          action === "approve" ? tr("Seller access approved.") : tr("Seller request rejected."),
           action === "approve" ? "check_circle" : "block"
         );
       } catch {
-        showToast("Could not update the seller request.", "error");
+        showToast(tr("Could not update the seller request."), "error");
       }
     },
-    [showToast]
+    [showToast, tr]
   );
 
   const fetchCompanyReviews = useCallback(async () => {
@@ -1230,12 +1235,12 @@ export default function SellerDashboardPage() {
     } catch (err) {
       setCompanyReviews([]);
       setCompanyReviewsError(
-        err instanceof Error ? err.message : "Could not load companies awaiting review."
+        err instanceof Error ? err.message : tr("Could not load companies awaiting review.")
       );
     } finally {
       setCompanyReviewsLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   const handleCompanyReview = useCallback(
     async (companyId: string, action: "approve" | "reject") => {
@@ -1253,26 +1258,26 @@ export default function SellerDashboardPage() {
         if (!res.ok) {
           const detail = data?.detail;
           throw new Error(
-            typeof detail === "string" ? detail : "Could not update the company review."
+            typeof detail === "string" ? detail : tr("Could not update the company review.")
           );
         }
         setCompanyReviews((prev) => prev.filter((row) => row.id !== companyId));
         showToast(
           action === "approve"
-            ? "Company verified and sellers activated."
-            : "Company registration rejected.",
+            ? tr("Company verified and sellers activated.")
+            : tr("Company registration rejected."),
           action === "approve" ? "verified" : "block"
         );
       } catch (err) {
         showToast(
-          err instanceof Error ? err.message : "Could not update the company review.",
+          err instanceof Error ? err.message : tr("Could not update the company review."),
           "error"
         );
       } finally {
         setCompanyReviewBusyId(null);
       }
     },
-    [showToast]
+    [showToast, tr]
   );
 
   const handleInvite = useCallback(async (e: React.FormEvent) => {
@@ -1289,23 +1294,23 @@ export default function SellerDashboardPage() {
         if (!res.ok) {
           const detail = data?.detail;
           throw new Error(
-            typeof detail === "string" ? detail : "Could not send the invitation."
+            typeof detail === "string" ? detail : tr("Could not send the invitation.")
           );
         }
         setInviteMessage(
           data?.email_sent
-            ? `Invitation sent to ${inviteEmail.trim()}.`
-            : `Invitation recorded for ${inviteEmail.trim()}. The colleague can now register with that email.`
+            ? tr("Invitation sent to {email}.", { email: inviteEmail.trim() })
+            : tr("Invitation recorded for {email}. The colleague can now register with that email.", { email: inviteEmail.trim() })
         );
         setInviteEmail("");
         setInviteName("");
       } catch (err) {
-        setInviteMessage(err instanceof Error ? err.message : "Could not send the invitation.");
+        setInviteMessage(err instanceof Error ? err.message : tr("Could not send the invitation."));
       } finally {
         setInviteSubmitting(false);
       }
     },
-    [inviteEmail, inviteName]
+    [inviteEmail, inviteName, tr]
   );
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -1526,9 +1531,9 @@ export default function SellerDashboardPage() {
           await fetchProducts(company.id);
           void fetchOverview(company.id, overviewRange);
           setProductModalOpen(false);
-          showToast("Product updated in catalog.");
+          showToast(tr("Product updated in catalog."));
         } else {
-          showToast("Failed to update product.", "error");
+          showToast(tr("Failed to update product."), "error");
         }
       } else {
         const res = await fetch("/api/sellers/products", {
@@ -1551,13 +1556,13 @@ export default function SellerDashboardPage() {
           void fetchOverview(company.id, overviewRange);
           setProductModalOpen(false);
           setActiveNav("inventory");
-          showToast("New product added to active catalog.");
+          showToast(tr("New product added to active catalog."));
         } else {
-          showToast("Failed to add product.", "error");
+          showToast(tr("Failed to add product."), "error");
         }
       }
     } catch {
-      showToast("Backend connection error.", "error");
+      showToast(tr("Backend connection error."), "error");
     } finally {
       setIsSavingProduct(false);
     }
@@ -1586,7 +1591,7 @@ export default function SellerDashboardPage() {
         );
       }
     } catch {
-      showToast("Failed to update listing status.", "error");
+      showToast(tr("Failed to update listing status."), "error");
     }
   };
 
@@ -1602,10 +1607,10 @@ export default function SellerDashboardPage() {
         setSelectedIds((prev) => prev.filter((id) => id !== deleteTarget.id));
         await fetchProducts(company.id);
         void fetchOverview(company.id, overviewRange);
-        showToast("Product successfully removed from active catalog.", "delete");
+        showToast(tr("Product successfully removed from active catalog."), "delete");
       }
     } catch {
-      showToast("Failed to remove product.", "error");
+      showToast(tr("Failed to remove product."), "error");
     } finally {
       setDeleteTarget(null);
     }
@@ -1628,10 +1633,10 @@ export default function SellerDashboardPage() {
         setSelectedIds([]);
         await fetchProducts(company.id);
         void fetchOverview(company.id, overviewRange);
-        showToast(`Removed ${count} products from catalog.`, "delete");
+        showToast(tr("Removed {count} products from catalog.", { count }), "delete");
       }
     } catch {
-      showToast("Batch delete failed.", "error");
+      showToast(tr("Batch delete failed."), "error");
     }
   };
 
@@ -1653,10 +1658,10 @@ export default function SellerDashboardPage() {
         setSelectedIds([]);
         await fetchProducts(company.id);
         void fetchOverview(company.id, overviewRange);
-        showToast(`Paused ${count} selected listings.`);
+        showToast(tr("Paused {count} selected listings.", { count }));
       }
     } catch {
-      showToast("Batch pause failed.", "error");
+      showToast(tr("Batch pause failed."), "error");
     }
   };
 
@@ -1684,13 +1689,13 @@ export default function SellerDashboardPage() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    showToast("Exported inventory CSV.");
+    showToast(tr("Exported inventory CSV."));
   };
 
   // Export the live overview report
   const handleExportOverviewCsv = () => {
     if (!overview) {
-      showToast("Overview analytics are still loading.", "error");
+      showToast(tr("Overview analytics are still loading."), "error");
       return;
     }
 
@@ -1753,13 +1758,13 @@ export default function SellerDashboardPage() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    showToast("Exported overview CSV.");
+    showToast(tr("Exported overview CSV."));
   };
 
   // Export the current order view (filters included) as a CSV file.
   const handleExportOrdersCsv = () => {
     if (filteredOrders.length === 0) {
-      showToast("There are no orders in this view to export.", "error");
+      showToast(tr("There are no orders in this view to export."), "error");
       return;
     }
     const escape = (value: string | number) =>
@@ -1798,7 +1803,7 @@ export default function SellerDashboardPage() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    showToast(`Exported ${filteredOrders.length} orders to CSV.`);
+    showToast(tr("Exported {count} orders to CSV.", { count: filteredOrders.length }));
   };
 
   // Print 4x6 shipping labels for the selected orders (or a single row).
@@ -1806,7 +1811,7 @@ export default function SellerDashboardPage() {
     const ids = explicitIds && explicitIds.length > 0 ? explicitIds : selectedOrderIds;
     const labelOrders = orders.filter((order) => ids.includes(order.id));
     if (labelOrders.length === 0) {
-      showToast("Select at least one order to print its label.", "error");
+      showToast(tr("Select at least one order to print its label."), "error");
       return;
     }
     const entities: Record<string, string> = {
@@ -1880,7 +1885,7 @@ export default function SellerDashboardPage() {
 
     const printWindow = window.open("", "_blank", "width=900,height=1000");
     if (!printWindow) {
-      showToast("Allow pop-ups in your browser to print labels.", "error");
+      showToast(tr("Allow pop-ups in your browser to print labels."), "error");
       return;
     }
     printWindow.document.write(`<!doctype html>
@@ -1926,7 +1931,9 @@ export default function SellerDashboardPage() {
     printWindow.focus();
     printWindow.setTimeout(() => printWindow.print(), 300);
     showToast(
-      `Prepared ${labelOrders.length} shipping label${labelOrders.length === 1 ? "" : "s"}.`,
+      labelOrders.length === 1
+        ? tr("Prepared 1 shipping label.")
+        : tr("Prepared {count} shipping labels.", { count: labelOrders.length }),
       "print"
     );
   };
@@ -1955,7 +1962,7 @@ export default function SellerDashboardPage() {
         );
       }
     } catch {
-      setOrderDetailError("Could not refresh tracking. Showing the last known status.");
+      setOrderDetailError(tr("Could not refresh tracking. Showing the last known status."));
     } finally {
       setOrderDetailRefreshing(false);
     }
@@ -1993,9 +2000,9 @@ export default function SellerDashboardPage() {
       link.click();
       document.body.removeChild(link);
       window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast(`Downloaded shipping label for ${order.id}.`, "download");
+      showToast(tr("Downloaded shipping label for {id}.", { id: order.id }), "download");
     } catch {
-      showToast("Could not download the shipping label.", "error");
+      showToast(tr("Could not download the shipping label."), "error");
     } finally {
       setLabelLoadingId(null);
     }
@@ -2023,9 +2030,9 @@ export default function SellerDashboardPage() {
       if (activeNav === "analytics") {
         void fetchAnalytics(company.id, analyticsRange);
       }
-      showToast(`Order ${orderId} marked as ${status}.`);
+      showToast(tr("Order {id} marked as {status}.", { id: orderId, status: tr(formatOrderStatus(status)) }));
     } catch {
-      showToast("Could not update the order status.", "error");
+      showToast(tr("Could not update the order status."), "error");
     } finally {
       setOrderActionId(null);
     }
@@ -2034,15 +2041,103 @@ export default function SellerDashboardPage() {
   // Download the live analytics view as a PDF via the browser print dialog
   const handleDownloadReport = () => {
     showToast(
-      'Opening the print dialog. Choose "Save as PDF" to download the report.',
+      tr("Opening the print dialog. Choose \"Save as PDF\" to download the report."),
       "picture_as_pdf"
     );
     window.setTimeout(() => window.print(), 60);
   };
 
   if (!isReady || !seller || !company) {
-    return <SellerLoadingScreen message="Loading Seller Central..." />;
+    return <SellerLoadingScreen message={tr("Loading Seller Central...")} />;
   }
+
+  const pendingDispatch = orderSummary.counts.pending;
+  const notifications: SellerNotification[] = [];
+  if (pendingDispatch > 0) {
+    notifications.push({
+      id: `pending-dispatch-${pendingDispatch}`,
+      icon: "local_shipping",
+      tone: "warning",
+      title: tr("Orders waiting for dispatch"),
+      body:
+        pendingDispatch === 1
+          ? tr("1 order is ready to be shipped.")
+          : tr("{count} orders are ready to be shipped.", { count: pendingDispatch }),
+      onSelect: () => {
+        setOrderStatusFilter("pending");
+        setActiveNav("orders");
+      },
+    });
+  }
+  if (kpis.out_of_stock_count > 0) {
+    notifications.push({
+      id: `out-of-stock-${kpis.out_of_stock_count}`,
+      icon: "production_quantity_limits",
+      tone: "error",
+      title: tr("Out of Stock"),
+      body:
+        kpis.out_of_stock_count === 1
+          ? tr("1 listing has no units left.")
+          : tr("{count} listings have no units left.", { count: kpis.out_of_stock_count }),
+      onSelect: () => {
+        setStatusFilter("Out of Stock");
+        setActiveNav("inventory");
+      },
+    });
+  }
+  if (kpis.low_stock_count > 0) {
+    notifications.push({
+      id: `low-stock-${kpis.low_stock_count}`,
+      icon: "inventory",
+      tone: "warning",
+      title: tr("Low Stock Alerts"),
+      body:
+        kpis.low_stock_count === 1
+          ? tr("1 listing is at or below 10 units.")
+          : tr("{count} listings are at or below 10 units.", { count: kpis.low_stock_count }),
+      onSelect: () => {
+        setStatusFilter("Low Stock");
+        setActiveNav("inventory");
+      },
+    });
+  }
+  const draftCount = kpis.draft_count ?? 0;
+  if (draftCount > 0) {
+    notifications.push({
+      id: `drafts-${draftCount}`,
+      icon: "edit_note",
+      tone: "info",
+      title: tr("Drafts"),
+      body:
+        draftCount === 1
+          ? tr("1 product draft is not published yet.")
+          : tr("{count} product drafts are not published yet.", { count: draftCount }),
+      onSelect: () => {
+        setStatusFilter("Draft");
+        setActiveNav("inventory");
+      },
+    });
+  }
+  if (seller.is_admin && approvals.length > 0) {
+    notifications.push({
+      id: `approvals-${approvals.map((item) => item.id).join(",")}`,
+      icon: "group_add",
+      tone: "info",
+      title: tr("Team Access Requests"),
+      body:
+        approvals.length === 1
+          ? tr("1 colleague is waiting for approval.")
+          : tr("{count} colleagues are waiting for approval.", { count: approvals.length }),
+      onSelect: () => setActiveNav("approvals"),
+    });
+  }
+  notifications.push({
+    id: "system-status",
+    icon: "check_circle",
+    tone: "success",
+    title: tr("System status"),
+    body: tr("All telemetry feeds & warehouse nodes online."),
+  });
 
   return (
     <div className="bg-surface font-body-md text-on-surface min-h-screen">
@@ -2074,7 +2169,7 @@ export default function SellerDashboardPage() {
             setSearchQuery(value);
             if (activeNav !== "inventory") setActiveNav("inventory");
           }}
-          onNotificationsClick={() => showToast("All telemetry feeds & warehouse nodes online.")}
+          notifications={notifications}
           onQuickActionClick={() => setActiveNav("overview")}
           onProfileClick={() => setActiveNav("worker-profile")}
           avatarClassName="bg-primary-container text-on-primary"
@@ -2106,10 +2201,10 @@ export default function SellerDashboardPage() {
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-8">
                 <div className="flex flex-col">
                   <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight">
-                    Product Inventory &amp; Catalog
+                    {tr("Product Inventory & Catalog")}
                   </h1>
                   <p className="font-body-md text-body-md text-on-surface-variant mt-1">
-                    Manage your active OEM parts, brand-new appliances, stock levels, and store listings.
+                    {tr("Manage your active OEM parts, brand-new appliances, stock levels, and store listings.")}
                   </p>
                 </div>
 
@@ -2121,7 +2216,7 @@ export default function SellerDashboardPage() {
                     className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-high transition-colors shadow-sm font-label-lg text-label-lg"
                   >
                     <span className="material-symbols-outlined text-lg text-secondary">download</span>
-                    Export CSV
+                    {tr("Export CSV")}
                   </button>
                   <button
                     type="button"
@@ -2129,7 +2224,7 @@ export default function SellerDashboardPage() {
                     className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container-high transition-colors shadow-sm font-label-lg text-label-lg"
                   >
                     <span className="material-symbols-outlined text-lg text-secondary">edit_note</span>
-                    Bulk Edit
+                    {tr("Bulk Edit")}
                   </button>
                   <button
                     type="button"
@@ -2137,7 +2232,7 @@ export default function SellerDashboardPage() {
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-all shadow-md hover:shadow-lg font-label-lg text-label-lg"
                   >
                     <span className="material-symbols-outlined text-lg">add_circle</span>
-                    Add New Product
+                    {tr("Add New Product")}
                   </button>
                 </div>
               </div>
@@ -2149,7 +2244,7 @@ export default function SellerDashboardPage() {
                   <div className="flex items-start justify-between">
                     <div className="flex flex-col">
                       <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                        Total Active Listings
+                        {tr("Total Active Listings")}
                       </span>
                       <span className="font-display-lg text-display-lg text-on-surface mt-1 tracking-tight">
                         {kpis.total_listings}
@@ -2162,9 +2257,9 @@ export default function SellerDashboardPage() {
                   <div className="flex items-center gap-2 mt-4 pt-3 bg-surface-container-low/50 -mx-5 -mb-5 px-5 py-2.5 rounded-b-xl">
                     <span className="material-symbols-outlined text-primary text-base">trending_up</span>
                     <span className="font-label-sm text-label-sm text-primary">
-                      {kpis.active_count} active listings
+                      {kpis.active_count} {tr("active listings")}
                     </span>
-                    <span className="text-on-surface-variant text-label-sm ml-auto font-body-sm">Live Sync</span>
+                    <span className="text-on-surface-variant text-label-sm ml-auto font-body-sm">{tr("Live Sync")}</span>
                   </div>
                 </div>
 
@@ -2173,7 +2268,7 @@ export default function SellerDashboardPage() {
                   <div className="flex items-start justify-between">
                     <div className="flex flex-col">
                       <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                        Total Units in Stock
+                        {tr("Total Units in Stock")}
                       </span>
                       <span className="font-display-lg text-display-lg text-on-surface mt-1 tracking-tight">
                         {kpis.total_stock_units.toLocaleString()}
@@ -2186,9 +2281,9 @@ export default function SellerDashboardPage() {
                   <div className="flex items-center gap-2 mt-4 pt-3 bg-surface-container-low/50 -mx-5 -mb-5 px-5 py-2.5 rounded-b-xl">
                     <span className="material-symbols-outlined text-on-tertiary-container text-base">warning</span>
                     <span className="font-label-sm text-label-sm text-on-tertiary-container">
-                      {kpis.low_stock_count} {kpis.low_stock_count === 1 ? "item" : "items"} below threshold
+                      {kpis.low_stock_count} {kpis.low_stock_count === 1 ? tr("item") : tr("items")} {tr("below threshold")}
                     </span>
-                    <span className="text-on-surface-variant text-label-sm ml-auto font-body-sm">Restock ready</span>
+                    <span className="text-on-surface-variant text-label-sm ml-auto font-body-sm">{tr("Restock ready")}</span>
                   </div>
                 </div>
 
@@ -2197,7 +2292,7 @@ export default function SellerDashboardPage() {
                   <div className="flex items-start justify-between">
                     <div className="flex flex-col">
                       <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                        Order Sales Volume
+                        {tr("Order Sales Volume")}
                       </span>
                       <span className="font-display-lg text-display-lg text-on-surface mt-1 tracking-tight">
                         ${kpis.monthly_sales.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -2210,10 +2305,10 @@ export default function SellerDashboardPage() {
                   <div className="flex items-center gap-2 mt-4 pt-3 bg-surface-container-low/50 -mx-5 -mb-5 px-5 py-2.5 rounded-b-xl">
                     <span className="material-symbols-outlined text-primary text-base">shopping_bag</span>
                     <span className="font-label-sm text-label-sm text-primary">
-                      {kpis.order_count ?? orders.length} {(kpis.order_count ?? orders.length) === 1 ? "order" : "orders"} ({kpis.pending_orders_count ?? 0} pending)
+                      {kpis.order_count ?? orders.length} {(kpis.order_count ?? orders.length) === 1 ? tr("order") : tr("orders")} ({kpis.pending_orders_count ?? 0} {tr("pending)")}
                     </span>
                     <span className="text-on-surface-variant text-label-sm ml-auto font-body-sm">
-                      {company.legal_name.split(" ")[0]} Store
+                      {company.legal_name.split(" ")[0]} {tr("Store")}
                     </span>
                   </div>
                 </div>
@@ -2223,7 +2318,7 @@ export default function SellerDashboardPage() {
                   <div className="flex items-start justify-between">
                     <div className="flex flex-col">
                       <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                        Store Quality &amp; Rating
+                        {tr("Store Quality & Rating")}
                       </span>
                       <div className="flex items-baseline gap-1.5 mt-1">
                         <span className="font-display-lg text-display-lg text-on-surface tracking-tight">
@@ -2242,11 +2337,13 @@ export default function SellerDashboardPage() {
                     <span className="material-symbols-outlined text-secondary text-base">reviews</span>
                     <span className="font-label-sm text-label-sm text-on-surface-variant">
                       {kpis.review_count > 0
-                        ? `${kpis.review_count.toLocaleString()} verified buyer ${kpis.review_count === 1 ? "review" : "reviews"}`
-                        : "No buyer reviews yet"}
+                        ? kpis.review_count === 1
+                          ? tr("1 verified buyer review")
+                          : tr("{count} verified buyer reviews", { count: kpis.review_count.toLocaleString() })
+                        : tr("No buyer reviews yet")}
                     </span>
                     <span className="font-label-sm text-label-sm text-primary ml-auto font-semibold">
-                      Tier {company.partner_tier}
+                      {tr("Tier")} {company.partner_tier}
                     </span>
                   </div>
                 </div>
@@ -2263,7 +2360,7 @@ export default function SellerDashboardPage() {
                     <input
                       className="w-full pl-11 pr-10 py-2.5 bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary transition-all"
                       id="product-search-input"
-                      placeholder="Search SKU, product title, or appliance model compatibility..."
+                      placeholder={tr("Search SKU, product title, or appliance model compatibility...")}
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
@@ -2286,10 +2383,10 @@ export default function SellerDashboardPage() {
                       onChange={(e) => setSelectedCategory(e.target.value)}
                       className="px-3 py-2 bg-surface-container-low text-on-surface rounded-lg font-label-md text-label-md hover:bg-surface-container-high transition-colors focus:outline-none cursor-pointer"
                     >
-                      <option value="All Categories">All Categories</option>
+                      <option value="All Categories">{tr("All Categories")}</option>
                       {categories.map((cat) => (
                         <option key={cat} value={cat}>
-                          {cat}
+                          {tr(cat)}
                         </option>
                       ))}
                     </select>
@@ -2299,10 +2396,10 @@ export default function SellerDashboardPage() {
                       onChange={(e) => setSelectedCondition(e.target.value)}
                       className="px-3 py-2 bg-surface-container-low text-on-surface rounded-lg font-label-md text-label-md hover:bg-surface-container-high transition-colors focus:outline-none cursor-pointer"
                     >
-                      <option value="All Conditions">All Conditions</option>
+                      <option value="All Conditions">{tr("All Conditions")}</option>
                       {conditions.map((cond) => (
                         <option key={cond} value={cond}>
-                          {cond}
+                          {tr(cond)}
                         </option>
                       ))}
                     </select>
@@ -2314,10 +2411,10 @@ export default function SellerDashboardPage() {
                       }
                       className="px-3 py-2 bg-surface-container-low text-on-surface rounded-lg font-label-md text-label-md hover:bg-surface-container-high transition-colors focus:outline-none cursor-pointer"
                     >
-                      <option value="recent">Sort: Recently Added</option>
-                      <option value="price-asc">Price: Low to High</option>
-                      <option value="price-desc">Price: High to Low</option>
-                      <option value="stock-asc">Stock: Low to High</option>
+                      <option value="recent">{tr("Sort: Recently Added")}</option>
+                      <option value="price-asc">{tr("Price: Low to High")}</option>
+                      <option value="price-desc">{tr("Price: High to Low")}</option>
+                      <option value="stock-asc">{tr("Stock: Low to High")}</option>
                     </select>
                   </div>
                 </div>
@@ -2333,7 +2430,7 @@ export default function SellerDashboardPage() {
                         : "bg-surface-container text-on-surface hover:bg-surface-container-high"
                     }`}
                   >
-                    <span>All Items</span>
+                    <span>{tr("All Items")}</span>
                     <span className="px-1.5 rounded-full bg-on-primary/20 text-[10px]">
                       {kpis.total_listings}
                     </span>
@@ -2348,7 +2445,7 @@ export default function SellerDashboardPage() {
                     }`}
                   >
                     <span className="w-2 h-2 rounded-full bg-primary" />
-                    <span>Active</span>
+                    <span>{tr("Active")}</span>
                     <span className="text-[11px] font-normal">({kpis.active_count})</span>
                   </button>
                   <button
@@ -2361,7 +2458,7 @@ export default function SellerDashboardPage() {
                     }`}
                   >
                     <span className="w-2 h-2 rounded-full bg-secondary" />
-                    <span>Drafts</span>
+                    <span>{tr("Drafts")}</span>
                     <span className="text-[11px] font-normal">({kpis.draft_count ?? 0})</span>
                   </button>
                   <button
@@ -2374,7 +2471,7 @@ export default function SellerDashboardPage() {
                     }`}
                   >
                     <span className="w-2 h-2 rounded-full bg-tertiary-fixed-dim" />
-                    <span>Low Stock</span>
+                    <span>{tr("Low Stock")}</span>
                     <span className="px-1.5 rounded-full bg-tertiary-fixed text-tertiary text-[10px] font-bold">
                       {kpis.low_stock_count}
                     </span>
@@ -2389,12 +2486,12 @@ export default function SellerDashboardPage() {
                     }`}
                   >
                     <span className="w-2 h-2 rounded-full bg-error" />
-                    <span>Out of Stock</span>
+                    <span>{tr("Out of Stock")}</span>
                     <span className="text-[11px] font-normal">({kpis.out_of_stock_count})</span>
                   </button>
                   <div className="ml-auto text-on-surface-variant text-label-sm font-label-sm hidden sm:flex items-center gap-2">
                     <span className="material-symbols-outlined text-sm">schedule</span>
-                    <span>Live Backend Sync</span>
+                    <span>{tr("Live Backend Sync")}</span>
                   </div>
                 </div>
               </div>
@@ -2407,7 +2504,7 @@ export default function SellerDashboardPage() {
                     <div className="flex items-center gap-3">
                       <span className="material-symbols-outlined text-primary text-xl">check_box</span>
                       <span className="font-label-md text-label-md">
-                        {selectedIds.length} {selectedIds.length === 1 ? "item" : "items"} selected
+                        {selectedIds.length === 1 ? tr("1 item selected") : tr("{count} items selected", { count: selectedIds.length })}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -2416,7 +2513,7 @@ export default function SellerDashboardPage() {
                         onClick={handleBatchPause}
                         className="px-3 py-1 bg-surface-container-lowest text-on-surface rounded-lg font-label-sm text-label-sm hover:bg-surface-container shadow-xs"
                       >
-                        Pause All
+                        {tr("Pause All")}
                       </button>
                       <button
                         type="button"
@@ -2424,7 +2521,7 @@ export default function SellerDashboardPage() {
                         className="px-3 py-1 bg-error text-on-error rounded-lg font-label-sm text-label-sm hover:opacity-95 shadow-xs flex items-center gap-1"
                       >
                         <span className="material-symbols-outlined text-sm">delete</span>
-                        Delete Selected
+                        {tr("Delete Selected")}
                       </button>
                     </div>
                   </div>
@@ -2443,13 +2540,13 @@ export default function SellerDashboardPage() {
                             onChange={(e) => toggleSelectAll(e.target.checked)}
                           />
                         </th>
-                        <th className="py-3.5 px-4 min-w-[280px]">Product / Part Details</th>
-                        <th className="py-3.5 px-4 min-w-[180px]">Appliance Compatibility</th>
-                        <th className="py-3.5 px-4">Condition</th>
-                        <th className="py-3.5 px-4">Unit Price</th>
-                        <th className="py-3.5 px-4 min-w-[130px]">Stock Level</th>
-                        <th className="py-3.5 px-4 text-center">Sales</th>
-                        <th className="py-3.5 px-4 text-right pr-6">Quick Actions</th>
+                        <th className="py-3.5 px-4 min-w-[280px]">{tr("Product / Part Details")}</th>
+                        <th className="py-3.5 px-4 min-w-[180px]">{tr("Appliance Compatibility")}</th>
+                        <th className="py-3.5 px-4">{tr("Condition")}</th>
+                        <th className="py-3.5 px-4">{tr("Unit Price")}</th>
+                        <th className="py-3.5 px-4 min-w-[130px]">{tr("Stock Level")}</th>
+                        <th className="py-3.5 px-4 text-center">{tr("Sales")}</th>
+                        <th className="py-3.5 px-4 text-right pr-6">{tr("Quick Actions")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y-0 text-on-surface font-body-sm text-body-sm">
@@ -2505,7 +2602,7 @@ export default function SellerDashboardPage() {
                                       </span>
                                       {isPaused && (
                                         <span className="px-1.5 py-0.5 rounded bg-surface-container-high text-secondary text-[10px] font-bold">
-                                          PAUSED
+                                          {tr("PAUSED")}
                                         </span>
                                       )}
                                     </div>
@@ -2513,7 +2610,7 @@ export default function SellerDashboardPage() {
                                       {product.title}
                                     </span>
                                     <span className="text-on-surface-variant text-[11px]">
-                                      Category: {product.category}
+                                      {tr("Category:")} {tr(product.category)}
                                     </span>
                                   </div>
                                 </div>
@@ -2531,7 +2628,7 @@ export default function SellerDashboardPage() {
                               <td className="py-4 px-4">
                                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-secondary-container text-on-secondary-fixed font-label-sm text-label-sm">
                                   <span className="material-symbols-outlined text-xs">verified</span>
-                                  {product.condition}
+                                  {tr(product.condition)}
                                 </span>
                               </td>
                               <td className="py-4 px-4">
@@ -2570,10 +2667,10 @@ export default function SellerDashboardPage() {
                                       }`}
                                     >
                                       {isDraft
-                                        ? "Draft (Step 1)"
+                                        ? tr("Draft (Step 1)")
                                         : isLowStock
-                                        ? `${product.stock} left (Low)`
-                                        : `${product.stock} in stock`}
+                                        ? tr("{count} left (Low)", { count: product.stock })
+                                        : tr("{count} in stock", { count: product.stock })}
                                     </span>
                                     <span className="text-[10px] text-on-surface-variant">
                                       {product.warehouse_note}
@@ -2583,7 +2680,7 @@ export default function SellerDashboardPage() {
                               </td>
                               <td className="py-4 px-4 text-center">
                                 <span className="font-label-md text-label-md text-on-surface">
-                                  {product.sales} sold
+                                  {tr("{count} sold", { count: product.sales })}
                                 </span>
                               </td>
                               <td className="py-4 px-4 text-right pr-6">
@@ -2592,7 +2689,7 @@ export default function SellerDashboardPage() {
                                     type="button"
                                     onClick={() => openEditModal(product)}
                                     className="p-2 rounded-lg text-secondary hover:text-on-surface hover:bg-surface-container transition-colors"
-                                    title="Edit Product"
+                                    title={tr("Edit Product")}
                                   >
                                     <span className="material-symbols-outlined text-lg">edit</span>
                                   </button>
@@ -2600,7 +2697,7 @@ export default function SellerDashboardPage() {
                                     type="button"
                                     onClick={() => handleTogglePause(product)}
                                     className="p-2 rounded-lg text-secondary hover:text-on-surface hover:bg-surface-container transition-colors"
-                                    title={isPaused ? "Resume Listing" : "Pause Listing"}
+                                    title={isPaused ? tr("Resume Listing") : tr("Pause Listing")}
                                   >
                                     <span className="material-symbols-outlined text-lg">
                                       {isPaused ? "play_circle" : "pause_circle"}
@@ -2610,7 +2707,7 @@ export default function SellerDashboardPage() {
                                     type="button"
                                     onClick={() => setDeleteTarget(product)}
                                     className="p-2 rounded-lg text-error hover:bg-error-container hover:text-on-error-container transition-colors"
-                                    title="Remove Product"
+                                    title={tr("Remove Product")}
                                   >
                                     <span className="material-symbols-outlined text-lg">delete</span>
                                   </button>
@@ -2630,10 +2727,10 @@ export default function SellerDashboardPage() {
                       <span className="material-symbols-outlined text-3xl">search_off</span>
                     </div>
                     <p className="font-headline-md text-headline-md text-on-surface">
-                      No products match your search
+                      {tr("No products match your search")}
                     </p>
                     <p className="font-body-md text-body-md text-on-surface-variant max-w-sm mt-1">
-                      Try modifying your query or reset the applied filters to see all catalog parts.
+                      {tr("Try modifying your query or reset the applied filters to see all catalog parts.")}
                     </p>
                     <button
                       type="button"
@@ -2645,7 +2742,7 @@ export default function SellerDashboardPage() {
                       }}
                       className="mt-4 px-4 py-2 rounded-lg bg-surface-container-high text-on-surface font-label-lg text-label-lg hover:bg-surface-container transition-colors"
                     >
-                      Reset Search Filters
+                      {tr("Reset Search Filters")}
                     </button>
                   </div>
                 )}
@@ -2654,13 +2751,13 @@ export default function SellerDashboardPage() {
                 <div className="px-6 py-4 bg-surface-container-low flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <span className="font-body-sm text-body-sm text-on-surface-variant">
-                      Showing <span className="font-semibold text-on-surface">{visibleProducts.length > 0 ? 1 : 0}</span> to{" "}
-                      <span className="font-semibold text-on-surface">{visibleProducts.length}</span> of{" "}
-                      <span className="font-semibold text-on-surface">{filteredProducts.length}</span> products
+                      {tr("Showing")} <span className="font-semibold text-on-surface">{visibleProducts.length > 0 ? 1 : 0}</span> {tr("to")}{" "}
+                      <span className="font-semibold text-on-surface">{visibleProducts.length}</span> {tr("of")}{" "}
+                      <span className="font-semibold text-on-surface">{filteredProducts.length}</span> {tr("products")}
                     </span>
                     <div className="h-4 w-px bg-outline-variant hidden sm:block" />
                     <div className="flex items-center gap-2">
-                      <span className="font-body-sm text-body-sm text-on-surface-variant">Rows:</span>
+                      <span className="font-body-sm text-body-sm text-on-surface-variant">{tr("Rows:")}</span>
                       <select
                         value={rowsPerPage}
                         onChange={(e) => setRowsPerPage(Number(e.target.value))}
@@ -2685,9 +2782,9 @@ export default function SellerDashboardPage() {
                 <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
                   <span className="material-symbols-outlined text-3xl">lock</span>
                 </div>
-                <h3 className="text-2xl font-bold text-on-surface">Overview Restricted in Tier 3 / Standard</h3>
+                <h3 className="text-2xl font-bold text-on-surface">{tr("Overview Restricted in Tier 3 / Standard")}</h3>
                 <p className="text-on-surface-variant text-sm max-w-md mx-auto">
-                  Overview analytics and sales metrics are restricted for Tier 3 / Standard sellers ($29/mo). Upgrade to Tier 2 ($79/mo) or Tier 1 ($199/mo) to unlock these features.
+                  {tr("Overview analytics and sales metrics are restricted for Tier 3 / Standard sellers ($29/mo). Upgrade to Tier 2 ($79/mo) or Tier 1 ($199/mo) to unlock these features.")}
                 </p>
                 <div className="pt-4 flex justify-center gap-4">
                   <button
@@ -2695,14 +2792,14 @@ export default function SellerDashboardPage() {
                     onClick={() => setActiveNav("inventory")}
                     className="px-6 py-2.5 bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-semibold rounded-lg transition-colors"
                   >
-                    Go to Inventory
+                    {tr("Go to Inventory")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveNav("company-profile")}
                     className="px-6 py-2.5 bg-primary hover:bg-primary-container text-on-primary font-semibold rounded-lg shadow-sm transition-colors"
                   >
-                    View Partner Tiers &amp; Upgrade
+                    {tr("View Partner Tiers & Upgrade")}
                   </button>
                 </div>
               </div>
@@ -2711,14 +2808,13 @@ export default function SellerDashboardPage() {
               <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-4">
                 <div>
                   <p className="font-label-md text-label-md text-secondary uppercase tracking-wider">
-                    Seller Overview
+                    {tr("Seller Overview")}
                   </p>
                   <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">
-                    Store Performance
+                    {tr("Store Performance")}
                   </h1>
                   <p className="font-body-md text-body-md text-on-surface-variant mt-1">
-                    {company.legal_name} · {company.warehouse_location} · Live data from the seller
-                    service
+                    {company.legal_name} · {company.warehouse_location} {tr("· Live data from the seller service")}
                   </p>
                 </div>
                 <div className="flex items-center gap-2.5 flex-wrap">
@@ -2726,7 +2822,7 @@ export default function SellerDashboardPage() {
                     <span className="material-symbols-outlined text-lg text-secondary">
                       calendar_month
                     </span>
-                    <span className="sr-only">Reporting period</span>
+                    <span className="sr-only">{tr("Reporting period")}</span>
                     <select
                       value={overviewRange}
                       onChange={(event) => {
@@ -2739,7 +2835,7 @@ export default function SellerDashboardPage() {
                     >
                       {OVERVIEW_RANGE_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>
-                          {option.label}
+                          {tr(option.label)}
                         </option>
                       ))}
                     </select>
@@ -2750,7 +2846,7 @@ export default function SellerDashboardPage() {
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-on-primary hover:bg-primary-container transition-all shadow-md hover:shadow-lg font-label-lg text-label-lg"
                   >
                     <span className="material-symbols-outlined text-lg">download</span>
-                    Export
+                    {tr("Export")}
                   </button>
                   {overviewLoading && overview && (
                     <span className="material-symbols-outlined animate-spin text-secondary">
@@ -2781,7 +2877,7 @@ export default function SellerDashboardPage() {
                     <span className="material-symbols-outlined text-2xl">cloud_off</span>
                   </div>
                   <h2 className="font-title-lg text-title-lg text-on-surface">
-                    Overview analytics unavailable
+                    {tr("Overview analytics unavailable")}
                   </h2>
                   <p className="font-body-md text-on-surface-variant max-w-md">{overviewError}</p>
                   <button
@@ -2792,7 +2888,7 @@ export default function SellerDashboardPage() {
                     }}
                     className="mt-2 px-4 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg hover:bg-primary-container transition-colors"
                   >
-                    Retry
+                    {tr("Retry")}
                   </button>
                 </div>
               ) : overview ? (
@@ -2802,7 +2898,7 @@ export default function SellerDashboardPage() {
                       <div className="flex items-start justify-between">
                         <div className="flex flex-col">
                           <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                            Total Revenue
+                            {tr("Total Revenue")}
                           </span>
                           <span className="font-display-lg text-display-lg text-on-surface mt-1 tracking-tight">
                             {formatCurrency(overview.kpis.revenue)}
@@ -2829,10 +2925,10 @@ export default function SellerDashboardPage() {
                               : "trending_down"}
                         </span>
                         <span className="font-label-sm text-label-sm text-on-surface-variant">
-                          {deltaLabel(overview.kpis.revenue_delta_pct)}
+                          {deltaLabel(overview.kpis.revenue_delta_pct, tr)}
                         </span>
                         <span className="text-on-surface-variant text-label-sm ml-auto font-body-sm">
-                          Avg. {formatCurrency(overview.kpis.average_order_value)}
+                          {tr("Avg.")} {formatCurrency(overview.kpis.average_order_value)}
                         </span>
                       </div>
                     </div>
@@ -2841,7 +2937,7 @@ export default function SellerDashboardPage() {
                       <div className="flex items-start justify-between">
                         <div className="flex flex-col">
                           <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                            Orders
+                            {tr("Orders")}
                           </span>
                           <span className="font-display-lg text-display-lg text-on-surface mt-1 tracking-tight">
                             {overview.kpis.orders.toLocaleString()}
@@ -2856,10 +2952,10 @@ export default function SellerDashboardPage() {
                           pending_actions
                         </span>
                         <span className="font-label-sm text-label-sm text-on-tertiary-container">
-                          {overview.kpis.pending_orders} pending dispatch
+                          {overview.kpis.pending_orders} {tr("pending dispatch")}
                         </span>
                         <span className="text-on-surface-variant text-label-sm ml-auto font-body-sm">
-                          {deltaLabel(overview.kpis.orders_delta_pct)}
+                          {deltaLabel(overview.kpis.orders_delta_pct, tr)}
                         </span>
                       </div>
                     </div>
@@ -2868,7 +2964,7 @@ export default function SellerDashboardPage() {
                       <div className="flex items-start justify-between">
                         <div className="flex flex-col">
                           <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                            Fulfillment Rate
+                            {tr("Fulfillment Rate")}
                           </span>
                           <span className="font-display-lg text-display-lg text-on-surface mt-1 tracking-tight">
                             {overview.kpis.fulfillment_rate.toFixed(1)}%
@@ -2886,7 +2982,7 @@ export default function SellerDashboardPage() {
                           />
                         </div>
                         <p className="font-label-sm text-label-sm text-on-surface-variant mt-2">
-                          {overview.kpis.fulfilled_orders} of {overview.kpis.orders} orders fulfilled
+                          {overview.kpis.fulfilled_orders} {tr("of")} {overview.kpis.orders} {tr("orders fulfilled")}
                         </p>
                       </div>
                     </div>
@@ -2895,7 +2991,7 @@ export default function SellerDashboardPage() {
                       <div className="flex items-start justify-between">
                         <div className="flex flex-col">
                           <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                            Store Rating
+                            {tr("Store Rating")}
                           </span>
                           <div className="flex items-baseline gap-1.5 mt-1">
                             <span className="font-display-lg text-display-lg text-on-surface tracking-tight">
@@ -2918,13 +3014,13 @@ export default function SellerDashboardPage() {
                         </span>
                         <span className="font-label-sm text-label-sm text-on-surface-variant">
                           {overview.kpis.review_count > 0
-                            ? `${overview.kpis.review_count.toLocaleString()} verified ${
-                                overview.kpis.review_count === 1 ? "review" : "reviews"
-                              }`
-                            : "No buyer reviews yet"}
+                            ? overview.kpis.review_count === 1
+                              ? tr("1 verified review")
+                              : tr("{count} verified reviews", { count: overview.kpis.review_count.toLocaleString() })
+                            : tr("No buyer reviews yet")}
                         </span>
                         <span className="font-label-sm text-label-sm text-primary ml-auto font-semibold">
-                          Tier {company.partner_tier}
+                          {tr("Tier")} {company.partner_tier}
                         </span>
                       </div>
                     </div>
@@ -2935,20 +3031,23 @@ export default function SellerDashboardPage() {
                       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
                         <div>
                           <h2 className="font-title-lg text-title-lg text-on-surface">
-                            Revenue &amp; Orders
+                            {tr("Revenue & Orders")}
                           </h2>
                           <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-                            Live order volume and revenue for {overview.range.label.toLowerCase()}
+                            {tr("Live order volume and revenue for")}{" "}
+                            {tr(overview.range.label) === overview.range.label
+                              ? overview.range.label.toLowerCase()
+                              : tr(overview.range.label)}
                           </p>
                         </div>
                         <div className="flex items-center gap-4 font-label-sm text-label-sm text-on-surface-variant">
                           <span className="inline-flex items-center gap-1.5">
                             <span className="w-2.5 h-2.5 rounded-full bg-primary" />
-                            Revenue
+                            {tr("Revenue")}
                           </span>
                           <span className="inline-flex items-center gap-1.5">
                             <span className="w-2.5 h-2.5 rounded-full bg-secondary-fixed-dim" />
-                            Orders
+                            {tr("Orders")}
                           </span>
                         </div>
                       </div>
@@ -2959,10 +3058,10 @@ export default function SellerDashboardPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <h2 className="font-title-lg text-title-lg text-on-surface">
-                            AI Diagnostic Demand
+                            {tr("AI Diagnostic Demand")}
                           </h2>
                           <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-                            Parts requested in real repair orders
+                            {tr("Parts requested in real repair orders")}
                           </p>
                         </div>
                         <div className="w-10 h-10 rounded-xl bg-primary-fixed flex items-center justify-center text-primary shrink-0">
@@ -2976,7 +3075,7 @@ export default function SellerDashboardPage() {
                             insights
                           </span>
                           <p className="font-body-md text-on-surface-variant mt-3 max-w-[220px]">
-                            No diagnostic demand recorded for this period yet.
+                            {tr("No diagnostic demand recorded for this period yet.")}
                           </p>
                         </div>
                       ) : (
@@ -2989,7 +3088,7 @@ export default function SellerDashboardPage() {
                                     {item.label}
                                   </p>
                                   <p className="font-body-sm text-body-sm text-on-surface-variant">
-                                    {item.code ? `Error code ${item.code}` : item.sku || "No SKU linked"}
+                                    {item.code ? tr("Error code {code}", { code: item.code }) : item.sku || tr("No SKU linked")}
                                   </p>
                                 </div>
                                 <div className="text-right shrink-0">
@@ -3018,7 +3117,7 @@ export default function SellerDashboardPage() {
                           onClick={() => setActiveNav("analytics")}
                           className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container-high transition-colors font-label-lg text-label-lg"
                         >
-                          View catalog analytics
+                          {tr("View catalog analytics")}
                           <span className="material-symbols-outlined text-lg">arrow_forward</span>
                         </button>
                       </div>
@@ -3029,9 +3128,9 @@ export default function SellerDashboardPage() {
                     <div className="xl:col-span-2 rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
                       <div className="flex items-center justify-between gap-3 px-6 pt-6 pb-4">
                         <div>
-                          <h2 className="font-title-lg text-title-lg text-on-surface">Recent Orders</h2>
+                          <h2 className="font-title-lg text-title-lg text-on-surface">{tr("Recent Orders")}</h2>
                           <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-                            Latest orders matched to your catalog
+                            {tr("Latest orders matched to your catalog")}
                           </p>
                         </div>
                         <button
@@ -3039,25 +3138,25 @@ export default function SellerDashboardPage() {
                           onClick={() => setActiveNav("orders")}
                           className="inline-flex items-center gap-1.5 font-label-lg text-label-lg text-primary hover:text-primary-container"
                         >
-                          View all
+                          {tr("View all")}
                           <span className="material-symbols-outlined text-lg">arrow_forward</span>
                         </button>
                       </div>
                       {overview.recent_orders.length === 0 ? (
                         <div className="px-6 pb-8 pt-2 text-center text-on-surface-variant font-body-md">
-                          No orders recorded in this period.
+                          {tr("No orders recorded in this period.")}
                         </div>
                       ) : (
                         <div className="overflow-x-auto">
                           <table className="w-full min-w-[720px] text-left border-collapse">
                             <thead>
                               <tr className="bg-surface-container-low text-on-surface-variant font-label-sm uppercase">
-                                <th className="py-3 px-6">Order</th>
-                                <th className="py-3 px-4">Customer</th>
-                                <th className="py-3 px-4">Part</th>
-                                <th className="py-3 px-4 text-right">Total</th>
-                                <th className="py-3 px-4">Status</th>
-                                <th className="py-3 px-6 text-right">Date</th>
+                                <th className="py-3 px-6">{tr("Order")}</th>
+                                <th className="py-3 px-4">{tr("Customer")}</th>
+                                <th className="py-3 px-4">{tr("Part")}</th>
+                                <th className="py-3 px-4 text-right">{tr("Total")}</th>
+                                <th className="py-3 px-4">{tr("Status")}</th>
+                                <th className="py-3 px-6 text-right">{tr("Date")}</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-surface-container font-body-sm">
@@ -3086,7 +3185,7 @@ export default function SellerDashboardPage() {
                                         order.status
                                       )}`}
                                     >
-                                      {formatOrderStatus(order.status)}
+                                      {tr(formatOrderStatus(order.status))}
                                     </span>
                                   </td>
                                   <td className="py-3.5 px-6 text-right text-on-surface-variant">
@@ -3104,15 +3203,15 @@ export default function SellerDashboardPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <h2 className="font-title-lg text-title-lg text-on-surface">
-                            Low Stock Alerts
+                            {tr("Low Stock Alerts")}
                           </h2>
                           <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-                            Listings at or below 10 units
+                            {tr("Listings at or below 10 units")}
                           </p>
                         </div>
                         <span className="px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm">
                           {overview.low_stock.length}{" "}
-                          {overview.low_stock.length === 1 ? "item" : "items"}
+                          {overview.low_stock.length === 1 ? tr("item") : tr("items")}
                         </span>
                       </div>
 
@@ -3122,7 +3221,7 @@ export default function SellerDashboardPage() {
                             inventory
                           </span>
                           <p className="font-body-md text-on-surface-variant mt-3 max-w-[220px]">
-                            All active listings are above the restock threshold.
+                            {tr("All active listings are above the restock threshold.")}
                           </p>
                         </div>
                       ) : (
@@ -3140,12 +3239,12 @@ export default function SellerDashboardPage() {
                                   {item.title}
                                 </p>
                                 <p className="font-body-sm text-body-sm text-on-surface-variant">
-                                  {item.sku || "No SKU"} · {formatCurrency(item.price)}
+                                  {item.sku || tr("No SKU")} · {formatCurrency(item.price)}
                                 </p>
                               </div>
                               <div className="text-right shrink-0">
                                 <p className="font-label-md text-label-md text-error">
-                                  {item.stock === 0 ? "Out of stock" : `${item.stock} left`}
+                                  {item.stock === 0 ? tr("Out of stock") : tr("{count} left", { count: item.stock })}
                                 </p>
                                 <button
                                   type="button"
@@ -3155,7 +3254,7 @@ export default function SellerDashboardPage() {
                                   }}
                                   className="font-label-sm text-label-sm text-primary hover:text-primary-container"
                                 >
-                                  Restock
+                                  {tr("Restock")}
                                 </button>
                               </div>
                             </div>
@@ -3169,7 +3268,7 @@ export default function SellerDashboardPage() {
                           onClick={() => setActiveNav("inventory")}
                           className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface hover:bg-surface-container-high transition-colors font-label-lg text-label-lg"
                         >
-                          Manage inventory
+                          {tr("Manage inventory")}
                           <span className="material-symbols-outlined text-lg">arrow_forward</span>
                         </button>
                       </div>
@@ -3187,11 +3286,11 @@ export default function SellerDashboardPage() {
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-2.5 py-1 rounded-full">Fulfillment Operations</span>
+                    <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-2.5 py-1 rounded-full">{tr("Fulfillment Operations")}</span>
                     <span className="font-label-sm text-label-sm text-on-surface-variant">•</span>
-                    <span className="font-label-sm text-label-sm text-on-surface-variant">EU Central Hub</span>
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">{tr("EU Central Hub")}</span>
                   </div>
-                  <h1 className="font-headline-lg text-headline-lg text-on-surface mt-1">Orders &amp; Fulfillment</h1>
+                  <h1 className="font-headline-lg text-headline-lg text-on-surface mt-1">{tr("Orders & Fulfillment")}</h1>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <button
@@ -3201,7 +3300,7 @@ export default function SellerDashboardPage() {
                     onClick={handleExportOrdersCsv}
                   >
                     <span className="material-symbols-outlined text-lg text-secondary">download</span>
-                    <span>Export CSV</span>
+                    <span>{tr("Export CSV")}</span>
                   </button>
                   <button
                     className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg shadow-md hover:bg-primary transition-colors"
@@ -3210,7 +3309,7 @@ export default function SellerDashboardPage() {
                     onClick={() => handlePrintLabels()}
                   >
                     <span className="material-symbols-outlined text-lg">print</span>
-                    <span>Print Shipping Labels</span>
+                    <span>{tr("Print Shipping Labels")}</span>
                   </button>
                 </div>
               </div>
@@ -3218,7 +3317,7 @@ export default function SellerDashboardPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                 <div className="bg-surface-container-lowest rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3 relative overflow-hidden">
                   <div className="flex items-center justify-between">
-                    <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">All Orders</span>
+                    <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">{tr("All Orders")}</span>
                     <span className="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
                       <span className="material-symbols-outlined text-lg">receipt_long</span>
                     </span>
@@ -3233,14 +3332,14 @@ export default function SellerDashboardPage() {
                 </div>
                 <div className="bg-surface-container-lowest rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3 relative overflow-hidden">
                   <div className="flex items-center justify-between">
-                    <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Pending Dispatch</span>
+                    <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">{tr("Pending Dispatch")}</span>
                     <span className="w-8 h-8 rounded-lg bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed-variant">
                       <span className="material-symbols-outlined text-lg">pending_actions</span>
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between">
                     <span className="font-display-lg text-display-lg text-on-surface">{formatNumber(orderCounts.pending)}</span>
-                    <span className="font-label-sm text-label-sm text-on-tertiary-fixed-variant bg-tertiary-fixed px-2 py-0.5 rounded-full">Action Req.</span>
+                    <span className="font-label-sm text-label-sm text-on-tertiary-fixed-variant bg-tertiary-fixed px-2 py-0.5 rounded-full">{tr("Action Req.")}</span>
                   </div>
                   <div className="w-full h-1 bg-surface-container rounded-full overflow-hidden">
                     <div className="h-full bg-on-tertiary-container w-1/4 rounded-full"></div>
@@ -3248,14 +3347,14 @@ export default function SellerDashboardPage() {
                 </div>
                 <div className="bg-surface-container-lowest rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3 relative overflow-hidden">
                   <div className="flex items-center justify-between">
-                    <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">In Transit</span>
+                    <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">{tr("In Transit")}</span>
                     <span className="w-8 h-8 rounded-lg bg-secondary-container flex items-center justify-center text-on-secondary-fixed-variant">
                       <span className="material-symbols-outlined text-lg">local_shipping</span>
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between">
                     <span className="font-display-lg text-display-lg text-on-surface">{formatNumber(orderCounts.shipped)}</span>
-                    <span className="font-label-sm text-label-sm text-on-secondary-fixed-variant bg-secondary-container px-2 py-0.5 rounded-full">On Time</span>
+                    <span className="font-label-sm text-label-sm text-on-secondary-fixed-variant bg-secondary-container px-2 py-0.5 rounded-full">{tr("On Time")}</span>
                   </div>
                   <div className="w-full h-1 bg-surface-container rounded-full overflow-hidden">
                     <div className="h-full bg-secondary w-2/5 rounded-full"></div>
@@ -3263,14 +3362,14 @@ export default function SellerDashboardPage() {
                 </div>
                 <div className="bg-surface-container-lowest rounded-xl p-5 shadow-sm flex flex-col justify-between gap-3 relative overflow-hidden">
                   <div className="flex items-center justify-between">
-                    <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Delivered</span>
+                    <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">{tr("Delivered")}</span>
                     <span className="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
                       <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: '"FILL" 1' }}>check_circle</span>
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between">
                     <span className="font-display-lg text-display-lg text-on-surface">{formatNumber(orderCounts.delivered)}</span>
-                    <span className="font-label-sm text-label-sm text-primary bg-surface-container-high px-2 py-0.5 rounded-full">99.1% SLA</span>
+                    <span className="font-label-sm text-label-sm text-primary bg-surface-container-high px-2 py-0.5 rounded-full">{tr("99.1% SLA")}</span>
                   </div>
                   <div className="w-full h-1 bg-surface-container rounded-full overflow-hidden">
                     <div className="h-full bg-surface-tint w-3/4 rounded-full"></div>
@@ -3299,7 +3398,7 @@ export default function SellerDashboardPage() {
                             : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
                         }`}
                       >
-                        {tab.label}
+                        {tr(tab.label)}
                       </button>
                     );
                   })}
@@ -3310,7 +3409,7 @@ export default function SellerDashboardPage() {
                     <input
                       className="w-full pl-10 pr-4 py-2 bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:bg-surface-container transition-colors"
                       id="order-search"
-                      placeholder="Search order ID, customer, SKU..."
+                      placeholder={tr("Search order ID, customer, SKU...")}
                       type="text"
                       value={orderSearchQuery}
                       onChange={(e) => {
@@ -3327,9 +3426,9 @@ export default function SellerDashboardPage() {
                       value={orderFulfillmentFilter}
                       onChange={(e) => setOrderFulfillmentFilter(e.target.value as OrderFulfillmentFilter)}
                     >
-                      <option value="all">All Fulfillment Channels</option>
-                      <option value="Howdowo Direct 24h">Howdowo Direct 24h</option>
-                      <option value="Self-Ship">Self-Ship</option>
+                      <option value="all">{tr("All Fulfillment Channels")}</option>
+                      <option value="Howdowo Direct 24h">{tr("Howdowo Direct 24h")}</option>
+                      <option value="Self-Ship">{tr("Self-Ship")}</option>
                     </select>
                     <span className="material-symbols-outlined absolute right-2.5 text-secondary text-lg pointer-events-none">expand_more</span>
                   </div>
@@ -3341,21 +3440,21 @@ export default function SellerDashboardPage() {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-surface-container-low text-on-surface-variant">
-                        <th className="py-3.5 px-5 font-label-sm text-label-sm uppercase tracking-wider">Order ID</th>
-                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">Date</th>
-                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">Customer / Workshop</th>
-                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">Product &amp; SKU</th>
-                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">Fulfillment</th>
-                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider text-right">Total</th>
-                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">Status</th>
-                        <th className="py-3.5 px-5 font-label-sm text-label-sm uppercase tracking-wider text-right">Quick Actions</th>
+                        <th className="py-3.5 px-5 font-label-sm text-label-sm uppercase tracking-wider">{tr("Order ID")}</th>
+                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">{tr("Date")}</th>
+                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">{tr("Customer / Workshop")}</th>
+                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">{tr("Product & SKU")}</th>
+                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">{tr("Fulfillment")}</th>
+                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider text-right">{tr("Total")}</th>
+                        <th className="py-3.5 px-4 font-label-sm text-label-sm uppercase tracking-wider">{tr("Status")}</th>
+                        <th className="py-3.5 px-5 font-label-sm text-label-sm uppercase tracking-wider text-right">{tr("Quick Actions")}</th>
                       </tr>
                     </thead>
                     <tbody className="bg-surface-container-lowest" id="orders-table-body">
                       {filteredOrders.length === 0 ? (
                         <tr>
                           <td colSpan={8} className="py-12 text-center text-on-surface-variant font-body-md">
-                            No matching orders found.
+                            {tr("No matching orders found.")}
                           </td>
                         </tr>
                       ) : (
@@ -3377,27 +3476,27 @@ export default function SellerDashboardPage() {
                               <td className="py-4 px-4">
                                 <div className="flex flex-col max-w-xs">
                                   <span className="font-label-md text-label-md text-on-surface truncate">{order.part_needed || order.appliance || "Bosch Genuine OEM Drain Pump Motor"}</span>
-                                  <span className="font-body-sm text-body-sm text-on-surface-variant">SKU: {order.sku || "BSH-00145787"} • Qty: {order.items_count || 1}</span>
+                                  <span className="font-body-sm text-body-sm text-on-surface-variant">{tr("SKU:")} {order.sku || "BSH-00145787"} {tr("• Qty:")} {order.items_count || 1}</span>
                                 </div>
                               </td>
                               <td className="py-4 px-4 whitespace-nowrap">
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">
                                   <span className="material-symbols-outlined text-sm">bolt</span>
-                                  {order.fulfillment_label || "Howdowo Direct 24h"}
+                                  {order.fulfillment_label || tr("Howdowo Direct 24h")}
                                 </span>
                               </td>
                               <td className="py-4 px-4 font-label-lg text-label-lg text-on-surface text-right whitespace-nowrap">{formatCurrency(order.total)}</td>
                               <td className="py-4 px-4 whitespace-nowrap">
                                 <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm ${orderStatusClass(order.status)}`}>
                                   <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
-                                  {formatOrderStatus(order.status)}
+                                  {tr(formatOrderStatus(order.status))}
                                 </span>
                               </td>
                               <td className="py-4 px-5 text-right whitespace-nowrap">
                                 <div className="inline-flex items-center gap-1.5">
                                   <button
                                     className="action-print-label p-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-primary hover:text-on-primary transition-colors disabled:opacity-50"
-                                    title={order.has_label || order.label_url ? "Download Label" : "Print Label"}
+                                    title={order.has_label || order.label_url ? tr("Download Label") : tr("Print Label")}
                                     type="button"
                                     disabled={labelLoadingId === order.id}
                                     onClick={() => void handleOrderLabel(order)}
@@ -3411,7 +3510,7 @@ export default function SellerDashboardPage() {
                                     type="button"
                                     onClick={() => void handleOpenOrderDetail(order)}
                                   >
-                                    View Details
+                                    {tr("View Details")}
                                   </button>
                                 </div>
                               </td>
@@ -3425,14 +3524,14 @@ export default function SellerDashboardPage() {
 
                 <div className="bg-surface-container-low px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
                   <span className="font-body-sm text-body-sm text-on-surface-variant" id="table-count">
-                    Showing {filteredOrders.length} of {orderSummary.total} orders
+                    {tr("Showing")} {filteredOrders.length} {tr("of")} {orderSummary.total} {tr("orders")}
                   </span>
                   <div className="flex items-center gap-1.5">
-                    <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">Previous</button>
+                    <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">{tr("Previous")}</button>
                     <button className="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md" type="button">1</button>
                     <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">2</button>
                     <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">3</button>
-                    <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">Next</button>
+                    <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">{tr("Next")}</button>
                   </div>
                 </div>
               </div>
@@ -3448,9 +3547,9 @@ export default function SellerDashboardPage() {
                 <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
                   <span className="material-symbols-outlined text-3xl">lock</span>
                 </div>
-                <h3 className="text-2xl font-bold text-on-surface">Analytics Restricted in Tier 3 / Standard</h3>
+                <h3 className="text-2xl font-bold text-on-surface">{tr("Analytics Restricted in Tier 3 / Standard")}</h3>
                 <p className="text-on-surface-variant text-sm max-w-md mx-auto">
-                  Analytics and AI breakdown demand telemetry are restricted for Tier 3 / Standard sellers ($29/mo). Upgrade to Tier 2 ($79/mo) or Tier 1 ($199/mo) to unlock telemetry and reporting.
+                  {tr("Analytics and AI breakdown demand telemetry are restricted for Tier 3 / Standard sellers ($29/mo). Upgrade to Tier 2 ($79/mo) or Tier 1 ($199/mo) to unlock telemetry and reporting.")}
                 </p>
                 <div className="pt-4 flex justify-center gap-4">
                   <button
@@ -3458,14 +3557,14 @@ export default function SellerDashboardPage() {
                     onClick={() => setActiveNav("inventory")}
                     className="px-6 py-2.5 bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-semibold rounded-lg transition-colors"
                   >
-                    Go to Inventory
+                    {tr("Go to Inventory")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveNav("company-profile")}
                     className="px-6 py-2.5 bg-primary hover:bg-primary-container text-on-primary font-semibold rounded-lg shadow-sm transition-colors"
                   >
-                    View Partner Tiers &amp; Upgrade
+                    {tr("View Partner Tiers & Upgrade")}
                   </button>
                 </div>
               </div>
@@ -3475,14 +3574,14 @@ export default function SellerDashboardPage() {
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-2.5 py-1 rounded-full">
-                      Live Telemetry
+                      {tr("Live Telemetry")}
                     </span>
                     <span className="font-body-sm text-body-sm text-on-surface-variant">
-                      Seller ID #{seller.id} • {company.display_hub || company.legal_name}
+                      {tr("Seller ID #")}{seller.id} • {company.display_hub || company.legal_name}
                     </span>
                   </div>
                   <h1 className="font-headline-lg text-headline-lg text-on-surface">
-                    Store Analytics &amp; Telemetry
+                    {tr("Store Analytics & Telemetry")}
                   </h1>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -3491,7 +3590,7 @@ export default function SellerDashboardPage() {
                       <span className="material-symbols-outlined text-base animate-spin">
                         progress_activity
                       </span>
-                      Refreshing
+                      {tr("Refreshing")}
                     </span>
                   )}
                   <div className="relative">
@@ -3506,9 +3605,9 @@ export default function SellerDashboardPage() {
                         calendar_today
                       </span>
                       <span>
-                        {ANALYTICS_RANGE_OPTIONS.find(
+                        {tr(ANALYTICS_RANGE_OPTIONS.find(
                           (option) => option.value === analyticsRange
-                        )?.label ?? "Last 30 Days"}
+                        )?.label ?? "Last 30 Days")}
                       </span>
                       <span className="material-symbols-outlined text-lg text-on-surface-variant">
                         expand_more
@@ -3518,7 +3617,7 @@ export default function SellerDashboardPage() {
                       <>
                         <button
                           type="button"
-                          aria-label="Close date range menu"
+                          aria-label={tr("Close date range menu")}
                           className="fixed inset-0 z-20 cursor-default"
                           onClick={() => setAnalyticsMenuOpen(false)}
                         />
@@ -3543,7 +3642,7 @@ export default function SellerDashboardPage() {
                                     : "font-body-md text-body-md text-on-surface hover:bg-surface-container-low"
                                 }`}
                               >
-                                {option.label}
+                                {tr(option.label)}
                               </button>
                             );
                           })}
@@ -3559,7 +3658,7 @@ export default function SellerDashboardPage() {
                     <span className="material-symbols-outlined text-lg">
                       picture_as_pdf
                     </span>
-                    <span>Download PDF Report</span>
+                    <span>{tr("Download PDF Report")}</span>
                   </button>
                 </div>
               </div>
@@ -3570,7 +3669,7 @@ export default function SellerDashboardPage() {
                     progress_activity
                   </span>
                   <span className="font-body-md text-body-md">
-                    Loading live store telemetry…
+                    {tr("Loading live store telemetry…")}
                   </span>
                 </div>
               ) : analyticsError && !analytics ? (
@@ -3578,7 +3677,7 @@ export default function SellerDashboardPage() {
                   <div className="flex items-start gap-3">
                     <span className="material-symbols-outlined text-2xl">error</span>
                     <div>
-                      <p className="font-label-lg text-label-lg">Telemetry unavailable</p>
+                      <p className="font-label-lg text-label-lg">{tr("Telemetry unavailable")}</p>
                       <p className="font-body-sm text-body-sm mt-0.5">
                         {analyticsError}
                       </p>
@@ -3591,7 +3690,7 @@ export default function SellerDashboardPage() {
                     }
                     className="px-4 py-2 rounded-lg bg-error text-on-error font-label-lg text-label-lg hover:opacity-95"
                   >
-                    Retry
+                    {tr("Retry")}
                   </button>
                 </div>
               ) : analytics ? (
@@ -3604,7 +3703,7 @@ export default function SellerDashboardPage() {
                     <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
                       <div className="flex items-center justify-between gap-3">
                         <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                          Gross Merchandise Value
+                          {tr("Gross Merchandise Value")}
                         </span>
                         <span className="w-9 h-9 rounded-lg bg-primary-fixed text-primary flex items-center justify-center shrink-0">
                           <span className="material-symbols-outlined text-xl">
@@ -3624,12 +3723,12 @@ export default function SellerDashboardPage() {
                           <span className="material-symbols-outlined text-xs">
                             {deltaIcon(analytics.kpis.gmv_delta_pct)}
                           </span>
-                          {formatSignedPercent(analytics.kpis.gmv_delta_pct)}
+                          {tr(formatSignedPercent(analytics.kpis.gmv_delta_pct))}
                         </span>
                       </div>
                       <div className="flex items-center justify-between pt-1 gap-3">
                         <span className="font-body-sm text-body-sm text-on-surface-variant">
-                          vs. {formatWholeCurrency(analytics.kpis.previous_gmv)} prev. period
+                          {tr("vs.")} {formatWholeCurrency(analytics.kpis.previous_gmv)} {tr("prev. period")}
                         </span>
                         <AnalyticsSparkline
                           values={analytics.kpis.gmv_sparkline}
@@ -3641,7 +3740,7 @@ export default function SellerDashboardPage() {
                     <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
                       <div className="flex items-center justify-between gap-3">
                         <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                          Catalog Conversion
+                          {tr("Catalog Conversion")}
                         </span>
                         <span className="w-9 h-9 rounded-lg bg-secondary-container text-secondary flex items-center justify-center shrink-0">
                           <span className="material-symbols-outlined text-xl">
@@ -3661,15 +3760,14 @@ export default function SellerDashboardPage() {
                           <span className="material-symbols-outlined text-xs">
                             {deltaIcon(analytics.kpis.conversion_delta_pp)}
                           </span>
-                          {formatSignedPoints(analytics.kpis.conversion_delta_pp)}
+                          {tr(formatSignedPoints(analytics.kpis.conversion_delta_pp))}
                         </span>
                       </div>
                       <div className="flex items-center justify-between pt-1 gap-3">
                         <span className="font-body-sm text-body-sm text-on-surface-variant">
-                          {formatNumber(analytics.kpis.viewed_skus)} of{" "}
-                          {formatNumber(analytics.kpis.active_skus)} active SKUs
-                          viewed · {formatNumber(analytics.kpis.product_views)}{" "}
-                          product views
+                          {formatNumber(analytics.kpis.viewed_skus)} {tr("of")}{" "}
+                          {formatNumber(analytics.kpis.active_skus)} {tr("active SKUs viewed ·")} {formatNumber(analytics.kpis.product_views)}{" "}
+                          {tr("product views")}
                         </span>
                         <AnalyticsSparkline
                           values={analytics.kpis.conversion_sparkline}
@@ -3681,7 +3779,7 @@ export default function SellerDashboardPage() {
                     <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
                       <div className="flex items-center justify-between gap-3">
                         <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                          Avg Order Value
+                          {tr("Avg Order Value")}
                         </span>
                         <span className="w-9 h-9 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0">
                           <span className="material-symbols-outlined text-xl">
@@ -3701,12 +3799,12 @@ export default function SellerDashboardPage() {
                           <span className="material-symbols-outlined text-xs">
                             {deltaIcon(analytics.kpis.aov_delta_amount)}
                           </span>
-                          {formatSignedCurrency(analytics.kpis.aov_delta_amount)}
+                          {tr(formatSignedCurrency(analytics.kpis.aov_delta_amount))}
                         </span>
                       </div>
                       <div className="flex items-center justify-between pt-1 gap-3">
                         <span className="font-body-sm text-body-sm text-on-surface-variant">
-                          {formatNumber(analytics.kpis.fulfilled_orders)} fulfilled orders
+                          {formatNumber(analytics.kpis.fulfilled_orders)} {tr("fulfilled orders")}
                         </span>
                         <AnalyticsSparkline
                           values={analytics.kpis.aov_sparkline}
@@ -3718,7 +3816,7 @@ export default function SellerDashboardPage() {
                     <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
                       <div className="flex items-center justify-between gap-3">
                         <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                          AI Diagnostic Match Rate
+                          {tr("AI Diagnostic Match Rate")}
                         </span>
                         <span className="w-9 h-9 rounded-lg bg-primary text-on-primary flex items-center justify-center shrink-0">
                           <span className="material-symbols-outlined text-xl">
@@ -3738,7 +3836,7 @@ export default function SellerDashboardPage() {
                           <span className="material-symbols-outlined text-xs">
                             bolt
                           </span>
-                          {formatSignedPoints(analytics.kpis.ai_matched_delta_pp)}
+                          {tr(formatSignedPoints(analytics.kpis.ai_matched_delta_pp))}
                         </span>
                       </div>
                       <div className="flex flex-col gap-2">
@@ -3753,10 +3851,9 @@ export default function SellerDashboardPage() {
                           />
                         </div>
                         <span className="font-body-sm text-body-sm text-on-surface-variant">
-                          {formatNumber(analytics.kpis.ai_matches)} of{" "}
-                          {formatNumber(analytics.kpis.ai_diagnostics)} AI
-                          diagnostics matched ·{" "}
-                          {formatNumber(analytics.kpis.unique_sessions)} sessions
+                          {formatNumber(analytics.kpis.ai_matches)} {tr("of")}{" "}
+                          {formatNumber(analytics.kpis.ai_diagnostics)} {tr("AI diagnostics matched ·")}{" "}
+                          {formatNumber(analytics.kpis.unique_sessions)} {tr("sessions")}
                         </span>
                       </div>
                     </div>
@@ -3767,23 +3864,23 @@ export default function SellerDashboardPage() {
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                         <div>
                           <h2 className="font-title-lg text-title-lg text-on-surface">
-                            Sales &amp; Revenue Trend
+                            {tr("Sales & Revenue Trend")}
                           </h2>
                           <p className="font-body-sm text-body-sm text-on-surface-variant">
-                            Gross revenue (bars) vs. AI part matches (line)
+                            {tr("Gross revenue (bars) vs. AI part matches (line)")}
                           </p>
                         </div>
                         <div className="flex items-center gap-4">
                           <div className="flex items-center gap-2">
                             <span className="w-3 h-3 rounded-sm bg-primary" />
                             <span className="font-label-sm text-label-sm text-on-surface-variant">
-                              Revenue ($)
+                              {tr("Revenue ($)")}
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="w-3 h-0.5 bg-on-tertiary-container" />
                             <span className="font-label-sm text-label-sm text-on-surface-variant">
-                              AI Matches
+                              {tr("AI Matches")}
                             </span>
                           </div>
                         </div>
@@ -3795,10 +3892,10 @@ export default function SellerDashboardPage() {
                       <div className="flex items-center justify-between mb-6 gap-3">
                         <div>
                           <h2 className="font-title-lg text-title-lg text-on-surface">
-                            Sales by Category
+                            {tr("Sales by Category")}
                           </h2>
                           <p className="font-body-sm text-body-sm text-on-surface-variant">
-                            Share of {formatWholeCurrency(analytics.kpis.gmv)} GMV
+                            {tr("Share of")} {formatWholeCurrency(analytics.kpis.gmv)} {tr("GMV")}
                           </p>
                         </div>
                         <span className="material-symbols-outlined text-on-surface-variant">
@@ -3807,7 +3904,7 @@ export default function SellerDashboardPage() {
                       </div>
                       {analytics.categories.length === 0 ? (
                         <div className="flex-1 flex items-center justify-center py-10 text-center text-on-surface-variant font-body-sm text-body-sm">
-                          No category revenue recorded for this period.
+                          {tr("No category revenue recorded for this period.")}
                         </div>
                       ) : (
                         <div className="flex flex-col gap-5">
@@ -3846,19 +3943,19 @@ export default function SellerDashboardPage() {
                       )}
                       <div className="mt-6 p-3.5 rounded-lg bg-surface-container-low flex items-center justify-between gap-3">
                         <span className="font-body-sm text-body-sm text-on-surface-variant">
-                          Fastest growing
+                          {tr("Fastest growing")}
                         </span>
                         {analytics.fastest_growing ? (
                           <span className="font-label-md text-label-md text-primary text-right">
                             {analytics.fastest_growing.name} (
-                            {formatSignedPercent(
+                            {tr(formatSignedPercent(
                               analytics.fastest_growing.growth_pct
-                            )}
+                            ))}
                             )
                           </span>
                         ) : (
                           <span className="font-label-md text-label-md text-on-surface-variant text-right">
-                            No prior-period baseline
+                            {tr("No prior-period baseline")}
                           </span>
                         )}
                       </div>
@@ -3870,16 +3967,15 @@ export default function SellerDashboardPage() {
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
                         <div>
                           <h2 className="font-title-lg text-title-lg text-on-surface">
-                            Top Performing SKUs
+                            {tr("Top Performing SKUs")}
                           </h2>
                           <p className="font-body-sm text-body-sm text-on-surface-variant">
-                            Ranked by revenue, product views and AI matches
-                            recorded in the selected period
+                            {tr("Ranked by revenue, product views and AI matches recorded in the selected period")}
                           </p>
                         </div>
                         <span className="font-label-md text-label-md text-primary bg-primary-fixed px-3 py-1 rounded-full self-start sm:self-auto">
-                          Showing top {analytics.top_skus.length} of{" "}
-                          {analytics.total_skus} SKUs
+                          {tr("Showing top")} {analytics.top_skus.length} {tr("of")}{" "}
+                          {analytics.total_skus} {tr("SKUs")}
                         </span>
                       </div>
                       <div className="overflow-x-auto">
@@ -3887,22 +3983,22 @@ export default function SellerDashboardPage() {
                           <thead>
                             <tr className="bg-surface-container-low">
                               <th className="py-3 px-4 rounded-l-lg font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                                SKU
+                                {tr("SKU")}
                               </th>
                               <th className="py-3 px-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-                                Product Name
+                                {tr("Product Name")}
                               </th>
                               <th className="py-3 px-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right">
-                                Views
+                                {tr("Views")}
                               </th>
                               <th className="py-3 px-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right">
-                                AI Matches
+                                {tr("AI Matches")}
                               </th>
                               <th className="py-3 px-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right">
-                                Orders
+                                {tr("Orders")}
                               </th>
                               <th className="py-3 px-4 rounded-r-lg font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right">
-                                Revenue
+                                {tr("Revenue")}
                               </th>
                             </tr>
                           </thead>
@@ -3913,7 +4009,7 @@ export default function SellerDashboardPage() {
                                   colSpan={6}
                                   className="py-12 text-center text-on-surface-variant font-body-md text-body-md"
                                 >
-                                  No SKU sales or views recorded for this period.
+                                  {tr("No SKU sales or views recorded for this period.")}
                                 </td>
                               </tr>
                             ) : (
@@ -3927,7 +4023,7 @@ export default function SellerDashboardPage() {
                                   }`}
                                 >
                                   <td className="py-3.5 px-4 font-label-md text-label-md text-primary whitespace-nowrap">
-                                    {row.sku || "No SKU"}
+                                    {row.sku || tr("No SKU")}
                                   </td>
                                   <td className="py-3.5 px-4 font-label-lg text-label-lg text-on-surface">
                                     {row.title}
@@ -3956,12 +4052,7 @@ export default function SellerDashboardPage() {
                   </div>
 
                   <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    Metrics are computed live by the marketplace backend from
-                    seller orders, real product-detail views, AI diagnosis and
-                    part-match events, return/warranty status changes and
-                    catalog SKUs. Catalog conversion is the share of viewed SKUs
-                    that sold in the period; AI diagnostic match rate is the
-                    share of diagnoses that resolved to one of your SKUs.
+                    {tr("Metrics are computed live by the marketplace backend from seller orders, real product-detail views, AI diagnosis and part-match events, return/warranty status changes and catalog SKUs. Catalog conversion is the share of viewed SKUs that sold in the period; AI diagnostic match rate is the share of diagnoses that resolved to one of your SKUs.")}
                   </p>
                 </div>
               ) : null}
@@ -3975,13 +4066,13 @@ export default function SellerDashboardPage() {
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
                 <div className="flex flex-col gap-1">
                   <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-2.5 py-1 rounded-full self-start">
-                    Company Administration
+                    {tr("Company Administration")}
                   </span>
                   <h1 className="font-headline-lg text-headline-lg text-on-surface">
-                    Team Access Requests
+                    {tr("Team Access Requests")}
                   </h1>
                   <p className="font-body-md text-body-md text-on-surface-variant">
-                    Colleagues who verified their work email and are waiting to join{" "}
+                    {tr("Colleagues who verified their work email and are waiting to join")}{" "}
                     {company.legal_name}.
                   </p>
                 </div>
@@ -3991,7 +4082,7 @@ export default function SellerDashboardPage() {
                   className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container-lowest font-label-lg text-label-lg text-on-surface shadow-sm hover:bg-surface-container-low transition-colors"
                 >
                   <span className="material-symbols-outlined text-lg text-primary">refresh</span>
-                  Refresh
+                  {tr("Refresh")}
                 </button>
               </div>
 
@@ -4001,20 +4092,20 @@ export default function SellerDashboardPage() {
               >
                 <div className="flex flex-col gap-1 flex-1">
                   <label className="font-label-md text-label-md text-on-surface font-semibold" htmlFor="invite-name">
-                    Colleague name (optional)
+                    {tr("Colleague name (optional)")}
                   </label>
                   <input
                     id="invite-name"
                     type="text"
                     value={inviteName}
                     onChange={(e) => setInviteName(e.target.value)}
-                    placeholder="e.g. Anna Schmidt"
+                    placeholder={tr("e.g. Anna Schmidt")}
                     className="h-11 px-3 rounded-lg bg-surface-container-low border border-outline-variant/50 focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
                 <div className="flex flex-col gap-1 flex-1">
                   <label className="font-label-md text-label-md text-on-surface font-semibold" htmlFor="invite-email">
-                    Corporate work email
+                    {tr("Corporate work email")}
                   </label>
                   <input
                     id="invite-email"
@@ -4022,7 +4113,7 @@ export default function SellerDashboardPage() {
                     required
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
-                    placeholder="colleague@company.com"
+                    placeholder={tr("colleague@company.com")}
                     className="h-11 px-3 rounded-lg bg-surface-container-low border border-outline-variant/50 focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
@@ -4032,7 +4123,7 @@ export default function SellerDashboardPage() {
                   className="h-11 px-5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg hover:bg-primary-container transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
                 >
                   <span className="material-symbols-outlined text-lg">person_add</span>
-                  {inviteSubmitting ? "Inviting..." : "Invite colleague"}
+                  {inviteSubmitting ? tr("Inviting...") : tr("Invite colleague")}
                 </button>
                 {inviteMessage && (
                   <p className="font-body-sm text-body-sm text-on-surface-variant lg:max-w-xs">
@@ -4045,27 +4136,27 @@ export default function SellerDashboardPage() {
                 {approvalsLoading ? (
                   <div className="p-10 flex items-center justify-center gap-3 text-on-surface-variant font-label-lg">
                     <span className="material-symbols-outlined animate-spin">progress_activity</span>
-                    Loading requests...
+                    {tr("Loading requests...")}
                   </div>
                 ) : approvalsError ? (
                   <div className="p-10 text-center text-error font-label-lg">{approvalsError}</div>
                 ) : approvals.length === 0 ? (
                   <div className="p-10 flex flex-col items-center gap-2 text-center">
                     <span className="material-symbols-outlined text-4xl text-secondary">verified_user</span>
-                    <p className="font-title-md text-title-md text-on-surface">No pending requests</p>
+                    <p className="font-title-md text-title-md text-on-surface">{tr("No pending requests")}</p>
                     <p className="font-body-sm text-body-sm text-on-surface-variant">
-                      New colleagues who verify a company email will appear here.
+                      {tr("New colleagues who verify a company email will appear here.")}
                     </p>
                   </div>
                 ) : (
                   <table className="w-full text-left">
                     <thead className="bg-surface-container-low font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
                       <tr>
-                        <th className="px-6 py-3">Name</th>
-                        <th className="px-6 py-3">Work email</th>
-                        <th className="px-6 py-3">Requested role</th>
-                        <th className="px-6 py-3">Status</th>
-                        <th className="px-6 py-3 text-right">Actions</th>
+                        <th className="px-6 py-3">{tr("Name")}</th>
+                        <th className="px-6 py-3">{tr("Work email")}</th>
+                        <th className="px-6 py-3">{tr("Requested role")}</th>
+                        <th className="px-6 py-3">{tr("Status")}</th>
+                        <th className="px-6 py-3 text-right">{tr("Actions")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-surface-container">
@@ -4083,8 +4174,8 @@ export default function SellerDashboardPage() {
                           <td className="px-6 py-4">
                             <span className="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container">
                               {row.status === "pending_admin_approval"
-                                ? "Awaiting approval"
-                                : "Manual review"}
+                                ? tr("Awaiting approval")
+                                : tr("Manual review")}
                             </span>
                           </td>
                           <td className="px-6 py-4">
@@ -4094,14 +4185,14 @@ export default function SellerDashboardPage() {
                                 onClick={() => void handleApproval(row.id, "reject")}
                                 className="px-3 py-1.5 rounded-lg font-label-md text-label-md text-error hover:bg-error-container/40 transition-colors"
                               >
-                                Reject
+                                {tr("Reject")}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => void handleApproval(row.id, "approve")}
                                 className="px-3 py-1.5 rounded-lg font-label-md text-label-md bg-primary text-on-primary hover:bg-primary-container transition-colors"
                               >
-                                Approve
+                                {tr("Approve")}
                               </button>
                             </div>
                           </td>
@@ -4120,14 +4211,13 @@ export default function SellerDashboardPage() {
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
                 <div className="flex flex-col gap-1">
                   <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-2.5 py-1 rounded-full self-start">
-                    Platform Administration
+                    {tr("Platform Administration")}
                   </span>
                   <h1 className="font-headline-lg text-headline-lg text-on-surface">
-                    Company Verifications
+                    {tr("Company Verifications")}
                   </h1>
                   <p className="font-body-md text-body-md text-on-surface-variant">
-                    Companies that completed email verification but could not be
-                    matched automatically in the GLEIF registry.
+                    {tr("Companies that completed email verification but could not be matched automatically in the GLEIF registry.")}
                   </p>
                 </div>
                 <button
@@ -4136,7 +4226,7 @@ export default function SellerDashboardPage() {
                   className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container-lowest font-label-lg text-label-lg text-on-surface shadow-sm hover:bg-surface-container-low transition-colors"
                 >
                   <span className="material-symbols-outlined text-lg text-primary">refresh</span>
-                  Refresh
+                  {tr("Refresh")}
                 </button>
               </div>
 
@@ -4144,28 +4234,28 @@ export default function SellerDashboardPage() {
                 {companyReviewsLoading ? (
                   <div className="p-10 flex items-center justify-center gap-3 text-on-surface-variant font-label-lg">
                     <span className="material-symbols-outlined animate-spin">progress_activity</span>
-                    Loading companies...
+                    {tr("Loading companies...")}
                   </div>
                 ) : companyReviewsError ? (
                   <div className="p-10 text-center text-error font-label-lg">{companyReviewsError}</div>
                 ) : companyReviews.length === 0 ? (
                   <div className="p-10 flex flex-col items-center gap-2 text-center">
                     <span className="material-symbols-outlined text-4xl text-secondary">domain_verification</span>
-                    <p className="font-title-md text-title-md text-on-surface">No companies awaiting review</p>
+                    <p className="font-title-md text-title-md text-on-surface">{tr("No companies awaiting review")}</p>
                     <p className="font-body-sm text-body-sm text-on-surface-variant">
-                      Registrations that request manual verification will appear here.
+                      {tr("Registrations that request manual verification will appear here.")}
                     </p>
                   </div>
                 ) : (
                   <table className="w-full text-left">
                     <thead className="bg-surface-container-low font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
                       <tr>
-                        <th className="px-6 py-3">Company</th>
-                        <th className="px-6 py-3">GLEIF</th>
-                        <th className="px-6 py-3">VAT</th>
-                        <th className="px-6 py-3">Contact</th>
-                        <th className="px-6 py-3">Status</th>
-                        <th className="px-6 py-3 text-right">Actions</th>
+                        <th className="px-6 py-3">{tr("Company")}</th>
+                        <th className="px-6 py-3">{tr("GLEIF")}</th>
+                        <th className="px-6 py-3">{tr("VAT")}</th>
+                        <th className="px-6 py-3">{tr("Contact")}</th>
+                        <th className="px-6 py-3">{tr("Status")}</th>
+                        <th className="px-6 py-3 text-right">{tr("Actions")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-surface-container">
@@ -4177,7 +4267,7 @@ export default function SellerDashboardPage() {
                             <td className="px-6 py-4">
                               <p className="font-label-lg text-label-lg text-on-surface">{row.legal_name}</p>
                               <p className="font-body-sm text-body-sm text-on-surface-variant">
-                                {row.classification_label || row.classification || "Unclassified"}
+                                {row.classification_label || row.classification || tr("Unclassified")}
                               </p>
                               {row.warehouse_location && (
                                 <p className="font-body-sm text-body-sm text-on-surface-variant">
@@ -4186,7 +4276,7 @@ export default function SellerDashboardPage() {
                               )}
                             </td>
                             <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
-                              <p>{row.lei || "No LEI match"}</p>
+                              <p>{row.lei || tr("No LEI match")}</p>
                               <p>{row.gleif_name || row.gleif_verification?.message || "—"}</p>
                               {row.gleif_country && <p>{row.gleif_country}</p>}
                               <span
@@ -4197,10 +4287,10 @@ export default function SellerDashboardPage() {
                                 }`}
                               >
                                 {row.gleif_found === true
-                                  ? "GLEIF verified"
+                                  ? tr("GLEIF verified")
                                   : row.gleif_found === false
-                                  ? "Not found in GLEIF"
-                                  : "GLEIF unchecked"}
+                                  ? tr("Not found in GLEIF")
+                                  : tr("GLEIF unchecked")}
                               </span>
                             </td>
                             <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
@@ -4209,8 +4299,8 @@ export default function SellerDashboardPage() {
                                 {vat.valid === true
                                   ? `VIES: ${vat.name || "valid"}`
                                   : vat.valid === false
-                                  ? "VIES: invalid"
-                                  : "VIES: unchecked"}
+                                  ? tr("VIES: invalid")
+                                  : tr("VIES: unchecked")}
                               </p>
                             </td>
                             <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
@@ -4226,7 +4316,7 @@ export default function SellerDashboardPage() {
                             </td>
                             <td className="px-6 py-4">
                               <span className="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container">
-                                {row.status === "pending_domain" ? "Pending domain" : "Manual review"}
+                                {row.status === "pending_domain" ? tr("Pending domain") : tr("Manual review")}
                               </span>
                               {row.review?.reason && (
                                 <p className="mt-2 font-body-sm text-body-sm text-on-surface-variant max-w-xs">
@@ -4242,7 +4332,7 @@ export default function SellerDashboardPage() {
                                   onClick={() => void handleCompanyReview(row.id, "reject")}
                                   className="px-3 py-1.5 rounded-lg font-label-md text-label-md text-error hover:bg-error-container/40 transition-colors disabled:opacity-50"
                                 >
-                                  Reject
+                                  {tr("Reject")}
                                 </button>
                                 <button
                                   type="button"
@@ -4250,7 +4340,7 @@ export default function SellerDashboardPage() {
                                   onClick={() => void handleCompanyReview(row.id, "approve")}
                                   className="px-3 py-1.5 rounded-lg font-label-md text-label-md bg-primary text-on-primary hover:bg-primary-container transition-colors disabled:opacity-50"
                                 >
-                                  Verify company
+                                  {tr("Verify company")}
                                 </button>
                               </div>
                             </td>
@@ -4272,7 +4362,7 @@ export default function SellerDashboardPage() {
           <div className="bg-surface-container-lowest max-w-lg w-full rounded-2xl p-6 shadow-xl flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <h3 className="font-headline-md text-headline-md text-on-surface">
-                {editingProduct ? "Edit Product Listing" : "Add New Product to Catalog"}
+                {editingProduct ? tr("Edit Product Listing") : tr("Add New Product to Catalog")}
               </h3>
               <button
                 type="button"
@@ -4285,31 +4375,31 @@ export default function SellerDashboardPage() {
 
             <form className="flex flex-col gap-3.5" onSubmit={handleSaveProduct}>
               <div className="flex flex-col gap-1">
-                <label className="font-label-md text-on-surface">Product Title</label>
+                <label className="font-label-md text-on-surface">{tr("Product Title")}</label>
                 <input
                   required
                   type="text"
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
-                  placeholder="e.g. Bosch Genuine OEM Heating Element"
+                  placeholder={tr("e.g. Bosch Genuine OEM Heating Element")}
                   className="h-11 px-3 rounded-lg bg-surface-container-low border border-outline-variant/50 focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-label-md text-on-surface">SKU Code</label>
+                  <label className="font-label-md text-on-surface">{tr("SKU Code")}</label>
                   <input
                     required
                     type="text"
                     value={formSku}
                     onChange={(e) => setFormSku(e.target.value)}
-                    placeholder="e.g. BSH-00991234"
+                    placeholder={tr("e.g. BSH-00991234")}
                     className="h-11 px-3 rounded-lg bg-surface-container-low border border-outline-variant/50 focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="font-label-md text-on-surface">Category</label>
+                  <label className="font-label-md text-on-surface">{tr("Category")}</label>
                   <input
                     required
                     type="text"
@@ -4322,32 +4412,32 @@ export default function SellerDashboardPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-label-md text-on-surface">Appliance Compatibility</label>
+                  <label className="font-label-md text-on-surface">{tr("Appliance Compatibility")}</label>
                   <input
                     type="text"
                     value={formCompatibility}
                     onChange={(e) => setFormCompatibility(e.target.value)}
-                    placeholder="e.g. Serie 4, Serie 6"
+                    placeholder={tr("e.g. Serie 4, Serie 6")}
                     className="h-11 px-3 rounded-lg bg-surface-container-low border border-outline-variant/50 focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="font-label-md text-on-surface">Condition</label>
+                  <label className="font-label-md text-on-surface">{tr("Condition")}</label>
                   <select
                     value={formCondition}
                     onChange={(e) => setFormCondition(e.target.value)}
                     className="h-11 px-3 rounded-lg bg-surface-container-low border border-outline-variant/50 focus:outline-none focus:ring-2 focus:ring-primary"
                   >
-                    <option value="Brand New OEM">Brand New OEM</option>
-                    <option value="Factory Boxed">Factory Boxed</option>
-                    <option value="Certified Refurbished">Certified Refurbished</option>
+                    <option value="Brand New OEM">{tr("Brand New OEM")}</option>
+                    <option value="Factory Boxed">{tr("Factory Boxed")}</option>
+                    <option value="Certified Refurbished">{tr("Certified Refurbished")}</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="font-label-md text-on-surface">Unit Price ($)</label>
+                  <label className="font-label-md text-on-surface">{tr("Unit Price ($)")}</label>
                   <input
                     required
                     type="number"
@@ -4360,7 +4450,7 @@ export default function SellerDashboardPage() {
                   />
                 </div>
                 <div className="flex flex-col gap-1">
-                  <label className="font-label-md text-on-surface">Stock Level</label>
+                  <label className="font-label-md text-on-surface">{tr("Stock Level")}</label>
                   <input
                     required
                     type="number"
@@ -4379,14 +4469,14 @@ export default function SellerDashboardPage() {
                   onClick={() => setProductModalOpen(false)}
                   className="px-4 py-2.5 rounded-lg bg-surface-container-high text-on-surface font-label-lg"
                 >
-                  Cancel
+                  {tr("Cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingProduct}
                   className="px-4 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg hover:bg-primary-container disabled:opacity-60"
                 >
-                  {isSavingProduct ? "Saving..." : editingProduct ? "Save Changes" : "Create Product"}
+                  {isSavingProduct ? tr("Saving...") : editingProduct ? tr("Save Changes") : tr("Create Product")}
                 </button>
               </div>
             </form>
@@ -4412,20 +4502,18 @@ export default function SellerDashboardPage() {
             </div>
             <div className="flex flex-col">
               <h3 className="font-headline-md text-headline-md text-on-surface tracking-tight">
-                Remove Product from Catalog?
+                {tr("Remove Product from Catalog?")}
               </h3>
               <p className="font-body-md text-body-md text-on-surface-variant mt-1.5 leading-relaxed">
-                Are you sure you want to delete{" "}
+                {tr("Are you sure you want to delete")}{" "}
                 <span className="font-semibold text-on-surface">{deleteTarget.title}</span> (
-                <span className="font-mono text-on-surface-variant">{deleteTarget.sku}</span>)? This action
-                de-lists the item immediately from the Howdowo Marketplace and cancels any pending diagnostic
-                mappings.
+                <span className="font-mono text-on-surface-variant">{deleteTarget.sku}</span>{tr(")? This action de-lists the item immediately from the Howdowo Marketplace and cancels any pending diagnostic mappings.")}
               </p>
             </div>
             <div className="p-3 bg-surface-container-low rounded-lg flex items-start gap-2.5">
               <span className="material-symbols-outlined text-on-tertiary-container text-lg mt-0.5">info</span>
               <p className="text-on-surface-variant font-body-sm text-body-sm leading-snug">
-                Orders already placed for this SKU will remain active in the Orders panel for fulfillment.
+                {tr("Orders already placed for this SKU will remain active in the Orders panel for fulfillment.")}
               </p>
             </div>
             <div className="flex items-center justify-end gap-3 mt-2">
@@ -4434,7 +4522,7 @@ export default function SellerDashboardPage() {
                 onClick={() => setDeleteTarget(null)}
                 className="px-4 py-2.5 rounded-lg bg-surface-container-high text-on-surface font-label-lg text-label-lg hover:bg-surface-container transition-colors"
               >
-                Cancel
+                {tr("Cancel")}
               </button>
               <button
                 type="button"
@@ -4442,7 +4530,7 @@ export default function SellerDashboardPage() {
                 className="px-4 py-2.5 rounded-lg bg-error text-on-error font-label-lg text-label-lg hover:opacity-95 shadow-sm transition-opacity flex items-center gap-2"
               >
                 <span className="material-symbols-outlined text-base">delete_forever</span>
-                Confirm Deletion
+                {tr("Confirm Deletion")}
               </button>
             </div>
           </div>
@@ -4461,7 +4549,7 @@ export default function SellerDashboardPage() {
             <div className="flex items-start justify-between gap-4 p-6 border-b border-outline-variant/40">
               <div className="flex flex-col gap-1">
                 <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
-                  Order manifest
+                  {tr("Order manifest")}
                 </span>
                 <div className="flex items-center gap-3 flex-wrap">
                   <h3 className="font-headline-md text-headline-md text-on-surface tracking-tight">
@@ -4473,7 +4561,7 @@ export default function SellerDashboardPage() {
                     )}`}
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
-                    {formatOrderStatus(orderDetail.status)}
+                    {tr(formatOrderStatus(orderDetail.status))}
                   </span>
                 </div>
                 <span className="font-body-sm text-body-sm text-on-surface-variant">
@@ -4484,7 +4572,7 @@ export default function SellerDashboardPage() {
                 type="button"
                 onClick={() => setOrderDetail(null)}
                 className="text-on-surface-variant hover:text-on-surface p-1 rounded-lg"
-                aria-label="Close order details"
+                aria-label={tr("Close order details")}
               >
                 <span className="material-symbols-outlined text-xl">close</span>
               </button>
@@ -4494,24 +4582,24 @@ export default function SellerDashboardPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="rounded-xl bg-surface-container-low p-4 flex flex-col gap-1">
                   <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
-                    Customer
+                    {tr("Customer")}
                   </span>
                   <span className="font-label-lg text-label-lg text-on-surface">
-                    {orderDetail.customer || "Buyer"}
+                    {orderDetail.customer || tr("Buyer")}
                   </span>
                   <span className="font-body-sm text-body-sm text-on-surface-variant">
-                    {orderDetail.destination || "Address on file"}
+                    {orderDetail.destination || tr("Address on file")}
                   </span>
                 </div>
                 <div className="rounded-xl bg-surface-container-low p-4 flex flex-col gap-1">
                   <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
-                    Item
+                    {tr("Item")}
                   </span>
                   <span className="font-label-lg text-label-lg text-on-surface">
                     {orderDetail.part_needed || orderDetail.appliance}
                   </span>
                   <span className="font-body-sm text-body-sm text-on-surface-variant">
-                    SKU: {orderDetail.sku || "—"} • Qty {orderDetail.items_count ?? 1} •{" "}
+                    {tr("SKU:")} {orderDetail.sku || "—"} {tr("• Qty")} {orderDetail.items_count ?? 1} •{" "}
                     {formatCurrency(orderDetail.total)}
                   </span>
                 </div>
@@ -4525,17 +4613,17 @@ export default function SellerDashboardPage() {
                     </span>
                     <div className="flex flex-col">
                       <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
-                        Carrier
+                        {tr("Carrier")}
                       </span>
                       <span className="font-label-lg text-label-lg text-on-surface">
-                        {orderDetail.carrier || "Carrier pending"}
+                        {orderDetail.carrier || tr("Carrier pending")}
                       </span>
                     </div>
                   </div>
                   {orderDetail.tracking_number && (
                     <div className="flex flex-col items-end">
                       <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
-                        Tracking number
+                        {tr("Tracking number")}
                       </span>
                       {orderDetail.tracking_url ? (
                         <a
@@ -4566,15 +4654,15 @@ export default function SellerDashboardPage() {
                       {labelLoadingId === orderDetail.id ? "progress_activity" : "download"}
                     </span>
                     {labelLoadingId === orderDetail.id
-                      ? "Preparing label…"
+                      ? tr("Preparing label…")
                       : orderDetail.has_label || orderDetail.label_url
-                        ? "Download PDF label"
-                        : "Print test label"}
+                        ? tr("Download PDF label")
+                        : tr("Print test label")}
                   </button>
                   {orderDetail.has_label && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container text-primary font-label-sm text-label-sm">
                       <span className="material-symbols-outlined text-sm">verified</span>
-                      Carrier label ready
+                      {tr("Carrier label ready")}
                     </span>
                   )}
                 </div>
@@ -4583,14 +4671,14 @@ export default function SellerDashboardPage() {
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-label-lg text-label-lg text-on-surface">
-                    Tracking timeline
+                    {tr("Tracking timeline")}
                   </span>
                   {orderDetailRefreshing && (
                     <span className="inline-flex items-center gap-1.5 font-label-sm text-label-sm text-on-surface-variant">
                       <span className="material-symbols-outlined text-base animate-spin">
                         progress_activity
                       </span>
-                      Refreshing
+                      {tr("Refreshing")}
                     </span>
                   )}
                 </div>
@@ -4612,7 +4700,7 @@ export default function SellerDashboardPage() {
                           }`}
                         />
                         <p className="font-label-md text-label-md text-on-surface">
-                          {event.description || formatOrderStatus(event.code)}
+                          {event.description || tr(formatOrderStatus(event.code))}
                         </p>
                         <p className="font-body-sm text-body-sm text-on-surface-variant">
                           {[
@@ -4628,8 +4716,7 @@ export default function SellerDashboardPage() {
                   </ol>
                 ) : (
                   <p className="rounded-xl bg-surface-container-low p-4 font-body-sm text-body-sm text-on-surface-variant">
-                    No carrier updates yet. Tracking will appear here as soon as the carrier scans
-                    the parcel.
+                    {tr("No carrier updates yet. Tracking will appear here as soon as the carrier scans the parcel.")}
                   </p>
                 )}
               </div>
@@ -4641,7 +4728,7 @@ export default function SellerDashboardPage() {
                 onClick={() => setOrderDetail(null)}
                 className="px-4 py-2.5 rounded-lg bg-surface-container-high text-on-surface font-label-lg text-label-lg hover:bg-surface-container transition-colors"
               >
-                Close
+                {tr("Close")}
               </button>
             </div>
           </div>

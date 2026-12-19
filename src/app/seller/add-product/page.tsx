@@ -10,6 +10,7 @@ import {
   type SellerCompany as Company,
   type SellerPerson,
 } from "../_components/SellerShell";
+import { useSellerT } from "@/app/_lib/seller-i18n";
 
 function sellerAuthHeaders(): Record<string, string> {
   if (typeof window === "undefined") return {};
@@ -63,6 +64,7 @@ const MODEL_SERIES_OPTIONS = [
 ];
 
 function AddProductWizardContent() {
+  const tr = useSellerT();
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialDraftId = searchParams.get("draftId");
@@ -236,14 +238,14 @@ function AddProductWizardContent() {
     if (!files || files.length === 0) return;
     const remainingSlots = 8 - media.length;
     if (remainingSlots <= 0) {
-      showToast("Media limit reached", "Maximum of 8 photos or schematics allowed per product.", "error");
+      showToast(tr("Media limit reached"), tr("Maximum of 8 photos or schematics allowed per product."), "error");
       return;
     }
 
     const incoming = Array.from(files).slice(0, remainingSlots);
     incoming.forEach((file, idx) => {
       if (file.size > 25 * 1024 * 1024) {
-        showToast("File too large", `${file.name} exceeds the 25MB limit.`, "error");
+        showToast(tr("File too large"), tr("{name} exceeds the 25MB limit.", { name: file.name }), "error");
         return;
       }
       const reader = new FileReader();
@@ -276,7 +278,7 @@ function AddProductWizardContent() {
 
   const setPrimaryMedia = (id: string) => {
     setMedia((prev) => prev.map((m) => ({ ...m, is_primary: m.id === id })));
-    showToast("Primary photo updated", "This image will represent the product in catalog search.", "info");
+    showToast(tr("Primary photo updated"), tr("This image will represent the product in catalog search."), "info");
   };
 
   const removeMedia = (id: string) => {
@@ -316,12 +318,12 @@ function AddProductWizardContent() {
         }
         setSelectedBrands((prev) => (prev.includes(data.brand) ? prev : [...prev, data.brand]));
         setNewBrandInput("");
-        showToast("Brand Saved", `${data.brand} added to your company's compatibility list.`, "success");
+        showToast(tr("Brand Saved"), tr("{brand} added to your company's compatibility list.", { brand: data.brand }), "success");
       } else {
-        showToast("Could not add brand", data.detail || "Please try again.", "error");
+        showToast(tr("Could not add brand"), data.detail || tr("Please try again."), "error");
       }
     } catch {
-      showToast("Network Error", "Could not save brand to backend.", "error");
+      showToast(tr("Network Error"), tr("Could not save brand to backend."), "error");
     } finally {
       setIsAddingBrand(false);
     }
@@ -346,7 +348,7 @@ function AddProductWizardContent() {
     const codeClean = newErrorCode.trim().toUpperCase();
     const descClean = newErrorDesc.trim();
     if (!codeClean || !descClean) {
-      showToast("Error code & description required", "Enter both an error code (e.g. E23) and a brief description.", "error");
+      showToast(tr("Error code & description required"), tr("Enter both an error code (e.g. E23) and a brief description."), "error");
       return;
     }
     setErrorCodes((prev) => [...prev, { code: codeClean, description: descClean }]);
@@ -363,11 +365,11 @@ function AddProductWizardContent() {
     if (!files || files.length === 0) return;
     const file = files[0];
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-      showToast("PDF required", "Please upload a valid .pdf repair manual or schematic.", "error");
+      showToast(tr("PDF required"), tr("Please upload a valid .pdf repair manual or schematic."), "error");
       return;
     }
     if (file.size > 25 * 1024 * 1024) {
-      showToast("File too large", `${file.name} exceeds the 25MB limit.`, "error");
+      showToast(tr("File too large"), tr("{name} exceeds the 25MB limit.", { name: file.name }), "error");
       return;
     }
     const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
@@ -381,7 +383,7 @@ function AddProductWizardContent() {
         size_label: `${sizeLabel} • Verified OEM Technical Document`,
         url,
       });
-      showToast("PDF Attached", `${file.name} ready to save.`, "success");
+      showToast(tr("PDF Attached"), tr("{name} ready to save.", { name: file.name }), "success");
     };
     reader.readAsDataURL(file);
   };
@@ -391,9 +393,9 @@ function AddProductWizardContent() {
     if (!company) return false;
     const trimmedTitle = title.trim();
     if (trimmedTitle.length < 3) {
-      setTitleError("Please enter a product title (at least 3 characters).");
+      setTitleError(tr("Please enter a product title (at least 3 characters)."));
       setCurrentStep(1);
-      showToast("Title required", "Enter a product title of at least 3 characters before saving.", "error");
+      showToast(tr("Title required"), tr("Enter a product title of at least 3 characters before saving."), "error");
       return false;
     }
     setTitleError(null);
@@ -436,7 +438,7 @@ function AddProductWizardContent() {
       });
       const data = await res.json();
       if (!res.ok) {
-        showToast("Save failed", data.detail || "Could not save product draft.", "error");
+        showToast(tr("Save failed"), data.detail || tr("Could not save product draft."), "error");
         return false;
       }
 
@@ -454,21 +456,21 @@ function AddProductWizardContent() {
         setCurrentStep(2);
         window.scrollTo({ top: 100, behavior: "smooth" });
         if (!options.silentSuccess) {
-          showToast("Step 1 Saved", "Configure compatibility, error codes, and manuals in Step 2.", "success");
+          showToast(tr("Step 1 Saved"), tr("Configure compatibility, error codes, and manuals in Step 2."), "success");
         }
       } else if (options?.nextStep === 3) {
         setStep2Completed(true);
         setCurrentStep(3);
         window.scrollTo({ top: 100, behavior: "smooth" });
         if (!options.silentSuccess) {
-          showToast("Step 2 Saved", "Set pricing, stock, and fulfillment SLA in Step 3.", "success");
+          showToast(tr("Step 2 Saved"), tr("Set pricing, stock, and fulfillment SLA in Step 3."), "success");
         }
       } else if (!options?.silentSuccess) {
-        showToast("Draft Saved Successfully", `Draft #${savedId} saved to your company inventory.`, "success");
+        showToast(tr("Draft Saved Successfully"), tr("Draft #{id} saved to your company inventory.", { id: savedId }), "success");
       }
       return true;
     } catch {
-      showToast("Network Error", "Could not reach backend server.", "error");
+      showToast(tr("Network Error"), tr("Could not reach backend server."), "error");
       return false;
     } finally {
       setIsSaving(false);
@@ -480,27 +482,27 @@ function AddProductWizardContent() {
     if (!company) return;
     const trimmedTitle = title.trim();
     if (trimmedTitle.length < 3) {
-      setTitleError("Please enter a product title (at least 3 characters).");
+      setTitleError(tr("Please enter a product title (at least 3 characters)."));
       setCurrentStep(1);
-      showToast("Title required", "Enter a product title in Step 1 before publishing.", "error");
+      showToast(tr("Title required"), tr("Enter a product title in Step 1 before publishing."), "error");
       return;
     }
     const priceNum = Number(price);
     if (!price || Number.isNaN(priceNum) || priceNum <= 0) {
       setCurrentStep(3);
-      showToast("Valid Price Required", "Enter a List Price / MSRP greater than 0 in Step 3.", "error");
+      showToast(tr("Valid Price Required"), tr("Enter a List Price / MSRP greater than 0 in Step 3."), "error");
       return;
     }
     const skuClean = sku.trim();
     if (skuClean.length < 2) {
       setCurrentStep(3);
-      showToast("Merchant SKU Required", "Enter a Merchant SKU (at least 2 characters) in Step 3.", "error");
+      showToast(tr("Merchant SKU Required"), tr("Enter a Merchant SKU (at least 2 characters) in Step 3."), "error");
       return;
     }
     const stockNum = stock === "" ? 0 : Number(stock);
     if (Number.isNaN(stockNum) || stockNum < 0) {
       setCurrentStep(3);
-      showToast("Valid Stock Required", "Available stock cannot be negative.", "error");
+      showToast(tr("Valid Stock Required"), tr("Available stock cannot be negative."), "error");
       return;
     }
 
@@ -539,16 +541,16 @@ function AddProductWizardContent() {
       });
       const data = await res.json();
       if (!res.ok) {
-        showToast("Publish failed", data.detail || "Could not publish product.", "error");
+        showToast(tr("Publish failed"), data.detail || tr("Could not publish product."), "error");
         return;
       }
       setPublishSuccess(true);
-      showToast("Live on Howdowo!", `${trimmedTitle} (${skuClean}) published to your catalog.`, "success");
+      showToast(tr("Live on Howdowo!"), tr("{title} ({sku}) published to your catalog.", { title: trimmedTitle, sku: skuClean }), "success");
       setTimeout(() => {
         router.push("/seller/dashboard?view=inventory");
       }, 1100);
     } catch {
-      showToast("Network Error", "Could not reach backend server.", "error");
+      showToast(tr("Network Error"), tr("Could not reach backend server."), "error");
     } finally {
       setIsPublishing(false);
     }
@@ -577,9 +579,15 @@ function AddProductWizardContent() {
           onSearchSubmit={() =>
             router.push(`/seller/dashboard?view=inventory&q=${encodeURIComponent(headerSearch)}`)
           }
-          onNotificationsClick={() =>
-            showToast("Telemetry Online", "All warehouse and catalog sync nodes are healthy.", "info")
-          }
+          notifications={[
+            {
+              id: "system-status",
+              icon: "check_circle",
+              tone: "success",
+              title: tr("System status"),
+              body: tr("All warehouse and catalog sync nodes are healthy."),
+            },
+          ]}
           onQuickActionClick={() => router.push("/seller/dashboard?view=inventory")}
           avatarClassName="bg-primary-fixed text-on-primary-fixed"
         />
@@ -592,27 +600,27 @@ function AddProductWizardContent() {
               <div className="flex flex-col gap-1.5">
                 <nav className="flex items-center gap-2 font-label-md text-label-md text-secondary">
                   <Link className="hover:text-primary transition-colors" href="/seller/dashboard?view=inventory">
-                    Inventory
+                    {tr("Inventory")}
                   </Link>
                   <span className="material-symbols-outlined text-xs">chevron_right</span>
                   <Link className="hover:text-primary transition-colors" href="/seller/dashboard?view=inventory">
-                    Products
+                    {tr("Products")}
                   </Link>
                   <span className="material-symbols-outlined text-xs">chevron_right</span>
-                  <span className="text-on-surface font-title-md">Add New Product</span>
+                  <span className="text-on-surface font-title-md">{tr("Add New Product")}</span>
                 </nav>
                 <div className="flex items-center gap-3 flex-wrap">
                   <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight">
-                    Add New Product or OEM Part
+                    {tr("Add New Product or OEM Part")}
                   </h1>
                   {draftId && (
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-label-sm font-label-sm uppercase tracking-wider">
-                      Draft #{draftId}
+                      {tr("Draft #")}{draftId}
                     </span>
                   )}
                 </div>
                 <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">
-                  Publish an official certified listing to the Howdowo Marketplace and automatically link telemetry to AI diagnostic manual pipelines.
+                  {tr("Publish an official certified listing to the Howdowo Marketplace and automatically link telemetry to AI diagnostic manual pipelines.")}
                 </p>
               </div>
 
@@ -623,7 +631,7 @@ function AddProductWizardContent() {
                   onClick={() => router.push("/seller/dashboard?view=inventory")}
                   className="px-4 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-lg text-label-lg transition-colors shadow-sm"
                 >
-                  Cancel
+                  {tr("Cancel")}
                 </button>
                 <button
                   type="button"
@@ -632,7 +640,7 @@ function AddProductWizardContent() {
                   className="px-4 py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-lg text-label-lg transition-colors shadow-sm flex items-center gap-1.5 disabled:opacity-60"
                 >
                   <span className="material-symbols-outlined text-sm">save</span>
-                  {isSaving ? "Saving..." : "Save as Draft"}
+                  {isSaving ? tr("Saving...") : tr("Save as Draft")}
                 </button>
                 <button
                   type="button"
@@ -643,7 +651,7 @@ function AddProductWizardContent() {
                   <span className={`material-symbols-outlined text-lg ${isPublishing ? "animate-spin" : ""}`}>
                     {publishSuccess ? "check_circle" : isPublishing ? "refresh" : "rocket_launch"}
                   </span>
-                  {publishSuccess ? "Live on Howdowo!" : isPublishing ? "Publishing..." : "Publish Product"}
+                  {publishSuccess ? tr("Live on Howdowo!") : isPublishing ? tr("Publishing...") : tr("Publish Product")}
                 </button>
               </div>
             </div>
@@ -681,11 +689,11 @@ function AddProductWizardContent() {
                           currentStep === 1 ? "text-on-primary" : "text-on-surface"
                         }`}
                       >
-                        Step 1: Basics &amp; Media
+                        {tr("Step 1: Basics & Media")}
                       </span>
                       {(currentStep > 1 || step1Completed) && currentStep !== 1 && (
                         <span className="px-1.5 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider bg-surface-container-highest text-secondary">
-                          Done
+                          {tr("Done")}
                         </span>
                       )}
                     </div>
@@ -694,7 +702,7 @@ function AddProductWizardContent() {
                         currentStep === 1 ? "opacity-80 text-on-primary" : "text-on-surface-variant"
                       }`}
                     >
-                      Classification, Specs &amp; Schematics
+                      {tr("Classification, Specs & Schematics")}
                     </span>
                   </div>
                 </button>
@@ -738,14 +746,14 @@ function AddProductWizardContent() {
                         currentStep === 2 ? "text-on-primary" : "text-on-surface"
                       }`}
                     >
-                      Step 2: Compatibility &amp; AI
+                      {tr("Step 2: Compatibility & AI")}
                     </span>
                     <span
                       className={`font-body-sm text-body-sm truncate ${
                         currentStep === 2 ? "opacity-80 text-on-primary" : "text-on-surface-variant"
                       }`}
                     >
-                      Brand, E-Nr Models &amp; Diagnostics
+                      {tr("Brand, E-Nr Models & Diagnostics")}
                     </span>
                   </div>
                 </button>
@@ -781,14 +789,14 @@ function AddProductWizardContent() {
                         currentStep === 3 ? "text-on-primary" : "text-on-surface"
                       }`}
                     >
-                      Step 3: Pricing &amp; Logistics
+                      {tr("Step 3: Pricing & Logistics")}
                     </span>
                     <span
                       className={`font-body-sm text-body-sm truncate ${
                         currentStep === 3 ? "opacity-80 text-on-primary" : "text-on-surface-variant"
                       }`}
                     >
-                      MSRP, Stock, Barcodes &amp; SLA
+                      {tr("MSRP, Stock, Barcodes & SLA")}
                     </span>
                   </div>
                 </button>
@@ -820,23 +828,23 @@ function AddProductWizardContent() {
                           <span className="material-symbols-outlined text-base">info</span>
                         </div>
                         <div>
-                          <h2 className="font-title-lg text-title-lg text-on-surface">Basic Information</h2>
+                          <h2 className="font-title-lg text-title-lg text-on-surface">{tr("Basic Information")}</h2>
                           <p className="font-body-sm text-body-sm text-on-surface-variant">
-                            Core item metadata, categorization, and warranty status.
+                            {tr("Core item metadata, categorization, and warranty status.")}
                           </p>
                         </div>
                       </div>
                       <span className="text-label-sm font-label-sm text-primary uppercase bg-primary-fixed px-2 py-0.5 rounded font-semibold">
-                        Step 1 of 3
+                        {tr("Step 1 of 3")}
                       </span>
                     </div>
 
                     {/* Product Title */}
                     <div className="flex flex-col gap-1.5">
                       <label className="font-label-md text-label-md text-on-surface flex justify-between" htmlFor="prodTitle">
-                        <span>Product Title / Name</span>
+                        <span>{tr("Product Title / Name")}</span>
                         <span className={`font-body-sm ${title.length >= 110 ? "text-error" : "text-secondary"}`}>
-                          {title.length} / 120 chars
+                          {title.length} {tr("/ 120 chars")}
                         </span>
                       </label>
                       <input
@@ -848,7 +856,7 @@ function AddProductWizardContent() {
                           setTitle(e.target.value);
                           if (titleError) setTitleError(null);
                         }}
-                        placeholder="e.g. Bosch Genuine Drain Pump Motor for Serie 4 & 6 Front-Load Washers"
+                        placeholder={tr("e.g. Bosch Genuine Drain Pump Motor for Serie 4 & 6 Front-Load Washers")}
                         className={`w-full px-4 py-3 bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:bg-surface-container focus:ring-2 shadow-inner ${
                           titleError ? "ring-2 ring-error" : "focus:ring-primary"
                         }`}
@@ -859,7 +867,7 @@ function AddProductWizardContent() {
                     {/* Product Classification */}
                     <div className="flex flex-col gap-2" role="group" aria-labelledby="classificationLabel">
                       <span id="classificationLabel" className="font-label-md text-label-md text-on-surface">
-                        Product Classification
+                        {tr("Product Classification")}
                       </span>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         {(
@@ -912,8 +920,8 @@ function AddProductWizardContent() {
                                 </span>
                                 {active && <span className="material-symbols-outlined text-sm">check_circle</span>}
                               </div>
-                              <span className="font-label-lg text-label-lg font-semibold">{opt.title}</span>
-                              <span className="font-body-sm text-body-sm opacity-80 mt-0.5">{opt.desc}</span>
+                              <span className="font-label-lg text-label-lg font-semibold">{tr(opt.title)}</span>
+                              <span className="font-body-sm text-body-sm opacity-80 mt-0.5">{tr(opt.desc)}</span>
                             </label>
                           );
                         })}
@@ -926,13 +934,13 @@ function AddProductWizardContent() {
                         className="font-label-md text-label-md text-on-surface flex justify-between items-center"
                         htmlFor="prodDescription"
                       >
-                        <span>Detailed Diagnostic Specifications &amp; Overview</span>
-                        <span className="text-secondary font-body-sm">Markdown supported</span>
+                        <span>{tr("Detailed Diagnostic Specifications & Overview")}</span>
+                        <span className="text-secondary font-body-sm">{tr("Markdown supported")}</span>
                       </label>
                       <div className="flex items-center gap-1 p-2 bg-surface-container rounded-t-lg flex-wrap">
                         <button
                           type="button"
-                          title="Bold"
+                          title={tr("Bold")}
                           onClick={() => applyMarkdown("**", "**", "bold text")}
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
@@ -940,7 +948,7 @@ function AddProductWizardContent() {
                         </button>
                         <button
                           type="button"
-                          title="Italic"
+                          title={tr("Italic")}
                           onClick={() => applyMarkdown("*", "*", "italic text")}
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
@@ -948,7 +956,7 @@ function AddProductWizardContent() {
                         </button>
                         <button
                           type="button"
-                          title="Underline"
+                          title={tr("Underline")}
                           onClick={() => applyMarkdown("<u>", "</u>", "underlined text")}
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
@@ -957,7 +965,7 @@ function AddProductWizardContent() {
                         <span className="w-px h-4 bg-outline-variant mx-1" />
                         <button
                           type="button"
-                          title="Bullet list"
+                          title={tr("Bullet list")}
                           onClick={() => applyMarkdown("\n- ", "", "Error code or spec item")}
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
@@ -965,7 +973,7 @@ function AddProductWizardContent() {
                         </button>
                         <button
                           type="button"
-                          title="Numbered list"
+                          title={tr("Numbered list")}
                           onClick={() => applyMarkdown("\n1. ", "", "Step description")}
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
@@ -973,7 +981,7 @@ function AddProductWizardContent() {
                         </button>
                         <button
                           type="button"
-                          title="Inline code / Part number"
+                          title={tr("Inline code / Part number")}
                           onClick={() => applyMarkdown("`", "`", "PART-SKU")}
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
@@ -982,7 +990,7 @@ function AddProductWizardContent() {
                         <span className="w-px h-4 bg-outline-variant mx-1" />
                         <button
                           type="button"
-                          title="Insert link"
+                          title={tr("Insert link")}
                           onClick={() => applyMarkdown("[", "](https://)", "Manual reference")}
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
@@ -990,7 +998,7 @@ function AddProductWizardContent() {
                         </button>
                         <button
                           type="button"
-                          title="Insert diagnostic spec template"
+                          title={tr("Insert diagnostic spec template")}
                           onClick={() =>
                             applyMarkdown(
                               "\nDirectly cures:\n- Error E18 / F18: Drain pump timeout\n\nElectrical: ",
@@ -1009,7 +1017,7 @@ function AddProductWizardContent() {
                         rows={5}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        placeholder="Detail functional specifications, diagnostic voltage, cured error codes, and repair steps..."
+                        placeholder={tr("Detail functional specifications, diagnostic voltage, cured error codes, and repair steps...")}
                         className="w-full p-4 bg-surface-container-low rounded-b-lg font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:bg-surface-container focus:ring-2 focus:ring-primary shadow-inner resize-y"
                       />
                     </div>
@@ -1024,15 +1032,15 @@ function AddProductWizardContent() {
                         </div>
                         <div>
                           <h2 className="font-title-lg text-title-lg text-on-surface">
-                            High-Res Media &amp; Exploded Schematics
+                            {tr("High-Res Media & Exploded Schematics")}
                           </h2>
                           <p className="font-body-sm text-body-sm text-on-surface-variant">
-                            Upload minimum 1200x1200px clear studio photos and isometric vector diagrams.
+                            {tr("Upload minimum 1200x1200px clear studio photos and isometric vector diagrams.")}
                           </p>
                         </div>
                       </div>
                       <span className="text-label-sm font-label-sm text-secondary font-medium">
-                        {media.length} of 8 uploaded
+                        {media.length} {tr("of 8 uploaded")}
                       </span>
                     </div>
 
@@ -1072,11 +1080,11 @@ function AddProductWizardContent() {
                           <span className="material-symbols-outlined text-2xl">cloud_upload</span>
                         </span>
                         <span className="font-title-md text-title-md text-on-surface mb-1">
-                          Drag and drop technical media here, or{" "}
-                          <span className="text-primary underline font-medium">browse</span>
+                          {tr("Drag and drop technical media here, or")}{" "}
+                          <span className="text-primary underline font-medium">{tr("browse")}</span>
                         </span>
                         <span className="font-body-sm text-body-sm text-on-surface-variant max-w-sm">
-                          Supports WebP, PNG, SVG isometric schematics, and high-bitrate MP4 installation clips up to 25MB.
+                          {tr("Supports WebP, PNG, SVG isometric schematics, and high-bitrate MP4 installation clips up to 25MB.")}
                         </span>
                       </button>
                     </div>
@@ -1105,12 +1113,12 @@ function AddProductWizardContent() {
                                   : "bg-surface-container-highest text-on-surface"
                               }`}
                             >
-                              {item.is_primary ? "Primary Photo" : item.label}
+                              {item.is_primary ? tr("Primary Photo") : item.label}
                             </div>
                             <div className="absolute inset-0 bg-inverse-surface/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                               <button
                                 type="button"
-                                title="Preview"
+                                title={tr("Preview")}
                                 onClick={() => setPreviewItem(item)}
                                 className="p-2 rounded-full bg-surface-container-lowest text-on-surface hover:text-primary shadow"
                               >
@@ -1119,7 +1127,7 @@ function AddProductWizardContent() {
                               {!item.is_primary && (
                                 <button
                                   type="button"
-                                  title="Set as Primary Photo"
+                                  title={tr("Set as Primary Photo")}
                                   onClick={() => setPrimaryMedia(item.id)}
                                   className="p-2 rounded-full bg-surface-container-lowest text-on-surface hover:text-primary shadow"
                                 >
@@ -1128,7 +1136,7 @@ function AddProductWizardContent() {
                               )}
                               <button
                                 type="button"
-                                title="Delete"
+                                title={tr("Delete")}
                                 onClick={() => removeMedia(item.id)}
                                 className="p-2 rounded-full bg-surface-container-lowest text-on-surface hover:text-error shadow"
                               >
@@ -1148,7 +1156,7 @@ function AddProductWizardContent() {
                       disabled
                       className="px-4 py-2.5 rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md opacity-60 cursor-not-allowed flex items-center gap-2"
                     >
-                      <span className="material-symbols-outlined text-sm">arrow_back</span> Previous Step
+                      <span className="material-symbols-outlined text-sm">arrow_back</span> {tr("Previous Step")}
                     </button>
                     <div className="flex items-center gap-3">
                       <button
@@ -1157,14 +1165,14 @@ function AddProductWizardContent() {
                         onClick={() => saveDraft()}
                         className="px-4 py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-md text-label-md transition-colors disabled:opacity-60"
                       >
-                        {isSaving ? "Saving..." : "Save Draft"}
+                        {isSaving ? tr("Saving...") : tr("Save Draft")}
                       </button>
                       <button
                         type="submit"
                         disabled={isSaving}
                         className="px-6 py-2.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-all shadow flex items-center gap-2 disabled:opacity-60"
                       >
-                        <span>Next: Compatibility &amp; AI</span>
+                        <span>{tr("Next: Compatibility & AI")}</span>
                         <span className="material-symbols-outlined text-sm">arrow_forward</span>
                       </button>
                     </div>
@@ -1185,24 +1193,24 @@ function AddProductWizardContent() {
                           </div>
                           <div>
                             <h2 className="font-title-lg text-title-lg text-on-surface">
-                              Target Appliance &amp; Brand Compatibility
+                              {tr("Target Appliance & Brand Compatibility")}
                             </h2>
                             <p className="font-body-sm text-body-sm text-on-surface-variant">
-                              Define manufacturer ecosystems, appliance families, and verified factory E-Nr numbers.
+                              {tr("Define manufacturer ecosystems, appliance families, and verified factory E-Nr numbers.")}
                             </p>
                           </div>
                         </div>
                         <span className="text-label-sm font-label-sm text-primary uppercase bg-primary-fixed px-2 py-0.5 rounded font-semibold">
-                          Step 2 of 3
+                          {tr("Step 2 of 3")}
                         </span>
                       </div>
 
                       {/* Brand Selection Pills + Create Brand */}
                       <div className="flex flex-col gap-2.5">
                         <label className="font-label-md text-label-md text-on-surface flex items-center justify-between">
-                          <span>Select Brand / Manufacturer Ecosystem</span>
+                          <span>{tr("Select Brand / Manufacturer Ecosystem")}</span>
                           <span className="text-secondary font-body-sm">
-                            {selectedBrands.length} selected
+                            {selectedBrands.length} {tr("selected")}
                           </span>
                         </label>
 
@@ -1235,7 +1243,7 @@ function AddProductWizardContent() {
                           </div>
                         ) : (
                           <p className="font-body-sm text-body-sm text-on-surface-variant bg-surface-container-low px-3.5 py-2.5 rounded-lg border border-outline-variant/30">
-                            No compatibility brands saved yet. Create your first brand below and it will appear here automatically next time.
+                            {tr("No compatibility brands saved yet. Create your first brand below and it will appear here automatically next time.")}
                           </p>
                         )}
 
@@ -1253,7 +1261,7 @@ function AddProductWizardContent() {
                                   void handleAddBrand();
                                 }
                               }}
-                              placeholder="Create new compatibility brand (e.g. Bosch, Siemens, Neff)"
+                              placeholder={tr("Create new compatibility brand (e.g. Bosch, Siemens, Neff)")}
                               className="w-full bg-transparent font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none"
                             />
                           </div>
@@ -1264,7 +1272,7 @@ function AddProductWizardContent() {
                             className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-colors flex items-center gap-1.5 disabled:opacity-50 shadow-sm shrink-0"
                           >
                             <span className="material-symbols-outlined text-sm">add</span>
-                            <span>{isAddingBrand ? "Adding..." : "Add Brand"}</span>
+                            <span>{isAddingBrand ? tr("Adding...") : tr("Add Brand")}</span>
                           </button>
                         </div>
                       </div>
@@ -1273,7 +1281,7 @@ function AddProductWizardContent() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="flex flex-col gap-1.5">
                           <label className="font-label-md text-label-md text-on-surface" htmlFor="deviceCategory">
-                            Device Category
+                            {tr("Device Category")}
                           </label>
                           <div className="relative">
                             <select
@@ -1284,7 +1292,7 @@ function AddProductWizardContent() {
                             >
                               {DEVICE_CATEGORIES.map((cat) => (
                                 <option key={cat} value={cat}>
-                                  {cat}
+                                  {tr(cat)}
                                 </option>
                               ))}
                             </select>
@@ -1296,7 +1304,7 @@ function AddProductWizardContent() {
 
                         <div className="flex flex-col gap-1.5">
                           <label className="font-label-md text-label-md text-on-surface" htmlFor="modelSeries">
-                            Model Series &amp; Sub-series
+                            {tr("Model Series & Sub-series")}
                           </label>
                           <div className="relative">
                             <select
@@ -1321,8 +1329,8 @@ function AddProductWizardContent() {
                       {/* Verified E-Nr / Model Numbers */}
                       <div className="flex flex-col gap-2">
                         <label className="font-label-md text-label-md text-on-surface flex justify-between items-center">
-                          <span>Model Numbers (Exact Factory Fit)</span>
-                          <span className="text-secondary font-body-sm">{compatibleModels.length} model(s)</span>
+                          <span>{tr("Model Numbers (Exact Factory Fit)")}</span>
+                          <span className="text-secondary font-body-sm">{compatibleModels.length} {tr("model(s)")}</span>
                         </label>
                         <div className="p-3 bg-surface-container-low rounded-lg shadow-inner border border-outline-variant/30 flex flex-wrap items-center gap-2">
                           {compatibleModels.map((model) => (
@@ -1353,7 +1361,7 @@ function AddProductWizardContent() {
                                   handleAddModel();
                                 }
                               }}
-                              placeholder="Add E-Nr + (e.g. WAU28T64GB/03)"
+                              placeholder={tr("Add E-Nr + (e.g. WAU28T64GB/03)")}
                               className="w-full bg-transparent font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none uppercase tracking-wider"
                             />
                             <button
@@ -1361,7 +1369,7 @@ function AddProductWizardContent() {
                               onClick={handleAddModel}
                               className="px-2.5 py-0.5 bg-primary text-on-primary text-label-sm font-label-sm rounded hover:bg-primary-container font-semibold transition-colors"
                             >
-                              Add
+                              {tr("Add")}
                             </button>
                           </div>
                         </div>
@@ -1379,17 +1387,17 @@ function AddProductWizardContent() {
                           </div>
                           <div>
                             <h2 className="font-title-lg text-title-lg text-on-surface">
-                              Compatible Error Codes &amp; Faults
+                              {tr("Compatible Error Codes & Faults")}
                             </h2>
                             <p className="font-body-sm text-body-sm text-on-surface-variant">
                               {listingKind === "replacement"
-                                ? "Specify the error codes this part resolves and a brief description."
-                                : "Specify diagnostic error codes supported or documented for this appliance."}
+                                ? tr("Specify the error codes this part resolves and a brief description.")
+                                : tr("Specify diagnostic error codes supported or documented for this appliance.")}
                             </p>
                           </div>
                         </div>
                         <span className="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm font-semibold">
-                          {errorCodes.length} {errorCodes.length === 1 ? "Code" : "Codes"} Linked
+                          {errorCodes.length} {errorCodes.length === 1 ? tr("Code") : tr("Codes")} {tr("Linked")}
                         </span>
                       </div>
 
@@ -1416,7 +1424,7 @@ function AddProductWizardContent() {
                               </div>
                               <button
                                 type="button"
-                                title="Remove error code"
+                                title={tr("Remove error code")}
                                 onClick={() => handleRemoveErrorCode(idx)}
                                 className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-error transition-colors shrink-0"
                               >
@@ -1433,7 +1441,7 @@ function AddProductWizardContent() {
                             type="text"
                             value={newErrorCode}
                             onChange={(e) => setNewErrorCode(e.target.value)}
-                            placeholder="Code (e.g. E23)"
+                            placeholder={tr("Code (e.g. E23)")}
                             className="w-full px-3 py-2 bg-surface-container-lowest rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary border border-outline-variant/30 uppercase font-semibold"
                           />
                         </div>
@@ -1448,7 +1456,7 @@ function AddProductWizardContent() {
                                 handleAddErrorCode();
                               }
                             }}
-                            placeholder="Description (e.g. Aquastop base tray leak detection)"
+                            placeholder={tr("Description (e.g. Aquastop base tray leak detection)")}
                             className="w-full px-3 py-2 bg-surface-container-lowest rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary border border-outline-variant/30"
                           />
                         </div>
@@ -1458,7 +1466,7 @@ function AddProductWizardContent() {
                           className="px-4 py-2 bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md rounded-lg transition-colors flex items-center justify-center gap-1.5 font-semibold shrink-0 shadow-sm"
                         >
                           <span className="material-symbols-outlined text-sm">add</span>
-                          <span>Add Code</span>
+                          <span>{tr("Add Code")}</span>
                         </button>
                       </div>
                     </section>
@@ -1473,10 +1481,10 @@ function AddProductWizardContent() {
                         </div>
                         <div>
                           <h2 className="font-title-lg text-title-lg text-on-surface">
-                            Installation &amp; Repair Manual (PDF)
+                            {tr("Installation & Repair Manual (PDF)")}
                           </h2>
                           <p className="font-body-sm text-body-sm text-on-surface-variant">
-                            Upload official OEM repair manual, technical service bulletins, or installation schematics (PDF format).
+                            {tr("Upload official OEM repair manual, technical service bulletins, or installation schematics (PDF format).")}
                           </p>
                         </div>
                       </div>
@@ -1516,18 +1524,18 @@ function AddProductWizardContent() {
                           <span className="material-symbols-outlined text-2xl">upload_file</span>
                         </span>
                         <span className="font-title-md text-title-md text-on-surface mb-1">
-                          Drag and drop your PDF manual here, or{" "}
-                          <span className="text-primary underline font-medium">browse files</span>
+                          {tr("Drag and drop your PDF manual here, or")}{" "}
+                          <span className="text-primary underline font-medium">{tr("browse files")}</span>
                         </span>
                         <span className="font-body-sm text-body-sm text-on-surface-variant max-w-sm">
-                          PDF up to 25MB • Schematics, service bulletins, or customer repair guides
+                          {tr("PDF up to 25MB • Schematics, service bulletins, or customer repair guides")}
                         </span>
                       </button>
                     </div>
 
                     {manualPdf && (
                       <div className="flex flex-col gap-2">
-                        <span className="font-label-md text-label-md text-on-surface">Attached Documentation</span>
+                        <span className="font-label-md text-label-md text-on-surface">{tr("Attached Documentation")}</span>
                         <div className="p-3.5 bg-surface-container-low rounded-lg border border-outline-variant/30 flex items-center justify-between hover:bg-surface-container transition-colors group">
                           <div className="flex items-center gap-3.5 min-w-0">
                             <div className="w-12 h-12 rounded-lg bg-error-container text-on-error-container flex items-center justify-center shrink-0">
@@ -1539,7 +1547,7 @@ function AddProductWizardContent() {
                                   {manualPdf.name}
                                 </span>
                                 <span className="px-1.5 py-0.5 rounded text-[10px] bg-secondary-container text-on-secondary-fixed font-bold uppercase shrink-0">
-                                  Uploaded
+                                  {tr("Uploaded")}
                                 </span>
                               </div>
                               <span className="font-body-sm text-body-sm text-on-surface-variant truncate">
@@ -1554,11 +1562,11 @@ function AddProductWizardContent() {
                               className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-sm hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-1.5"
                             >
                               <span className="material-symbols-outlined text-sm">visibility</span>
-                              <span>Preview PDF</span>
+                              <span>{tr("Preview PDF")}</span>
                             </button>
                             <button
                               type="button"
-                              title="Remove file"
+                              title={tr("Remove file")}
                               onClick={() => setManualPdf(null)}
                               className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-error transition-colors"
                             >
@@ -1581,7 +1589,7 @@ function AddProductWizardContent() {
                       className="px-4 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-colors flex items-center gap-2 font-medium"
                     >
                       <span className="material-symbols-outlined text-sm">arrow_back</span>
-                      <span>Previous: Basics &amp; Media</span>
+                      <span>{tr("Previous: Basics & Media")}</span>
                     </button>
                     <div className="flex items-center gap-3">
                       <button
@@ -1590,14 +1598,14 @@ function AddProductWizardContent() {
                         onClick={() => saveDraft()}
                         className="px-4 py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-md text-label-md transition-colors disabled:opacity-60"
                       >
-                        {isSaving ? "Saving..." : "Save Draft"}
+                        {isSaving ? tr("Saving...") : tr("Save Draft")}
                       </button>
                       <button
                         type="submit"
                         disabled={isSaving}
                         className="px-6 py-2.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-all shadow-md hover:shadow-lg flex items-center gap-2 disabled:opacity-60"
                       >
-                        <span>Next: Pricing &amp; Logistics</span>
+                        <span>{tr("Next: Pricing & Logistics")}</span>
                         <span className="material-symbols-outlined text-sm">arrow_forward</span>
                       </button>
                     </div>
@@ -1620,15 +1628,15 @@ function AddProductWizardContent() {
                             </span>
                             <div>
                               <h2 className="font-title-lg text-title-lg text-on-surface font-semibold">
-                                Pricing &amp; Marketplace Margin
+                                {tr("Pricing & Marketplace Margin")}
                               </h2>
                               <p className="font-body-sm text-body-sm text-secondary">
-                                Set customer retail price, evaluate fee splits, and configure payout currency.
+                                {tr("Set customer retail price, evaluate fee splits, and configure payout currency.")}
                               </p>
                             </div>
                           </div>
                           <span className="text-label-sm font-label-sm text-primary uppercase bg-primary-fixed px-2 py-0.5 rounded font-semibold">
-                            Step 3 of 3
+                            {tr("Step 3 of 3")}
                           </span>
                         </div>
 
@@ -1639,12 +1647,12 @@ function AddProductWizardContent() {
                               htmlFor="price-input"
                               className="font-label-md text-label-md text-on-surface-variant flex items-center justify-between"
                             >
-                              <span>List Price / MSRP</span>
-                              <span className="text-secondary font-body-sm">Incl. VAT</span>
+                              <span>{tr("List Price / MSRP")}</span>
+                              <span className="text-secondary font-body-sm">{tr("Incl. VAT")}</span>
                             </label>
                             <div className="flex rounded-lg shadow-sm border border-outline-variant/30 overflow-hidden">
                               <span className="inline-flex items-center px-3.5 bg-surface-container-high text-on-surface-variant font-label-md text-label-md select-none">
-                                {currency === "USD" ? "USD ($)" : "EUR (€)"}
+                                {currency === "USD" ? tr("USD ($)") : tr("EUR (€)")}
                               </span>
                               <input
                                 id="price-input"
@@ -1658,13 +1666,13 @@ function AddProductWizardContent() {
                               />
                             </div>
                             <span className="font-body-sm text-body-sm text-secondary">
-                              Enter unit retail price for marketplace buyers
+                              {tr("Enter unit retail price for marketplace buyers")}
                             </span>
                           </div>
 
                           {/* Currency Selector */}
                           <div className="flex flex-col gap-1.5">
-                            <span className="font-label-md text-label-md text-on-surface-variant">Payout Currency</span>
+                            <span className="font-label-md text-label-md text-on-surface-variant">{tr("Payout Currency")}</span>
                             <div className="grid grid-cols-2 gap-2">
                               <button
                                 type="button"
@@ -1676,7 +1684,7 @@ function AddProductWizardContent() {
                                 }`}
                               >
                                 <span className="material-symbols-outlined text-sm">attach_money</span>
-                                USD (US Dollar)
+                                {tr("USD (US Dollar)")}
                               </button>
                               <button
                                 type="button"
@@ -1688,11 +1696,11 @@ function AddProductWizardContent() {
                                 }`}
                               >
                                 <span className="material-symbols-outlined text-sm">euro</span>
-                                EUR (Eurozone)
+                                {tr("EUR (Eurozone)")}
                               </button>
                             </div>
                             <span className="font-body-sm text-body-sm text-secondary">
-                              Settlement via Stripe Direct Depot
+                              {tr("Settlement via Stripe Direct Depot")}
                             </span>
                           </div>
                         </div>
@@ -1712,20 +1720,20 @@ function AddProductWizardContent() {
                                 </div>
                                 <div className="flex flex-col">
                                   <span className="font-label-sm text-label-sm text-secondary uppercase tracking-wider">
-                                    Estimated Net Seller Payout
+                                    {tr("Estimated Net Seller Payout")}
                                   </span>
                                   <div className="flex items-baseline gap-2">
                                     <span className="font-headline-lg text-headline-lg text-primary font-bold">
                                       {sym}
                                       {netAmt.toFixed(2)}
                                     </span>
-                                    <span className="font-label-sm text-label-sm text-secondary">per unit sold</span>
+                                    <span className="font-label-sm text-label-sm text-secondary">{tr("per unit sold")}</span>
                                   </div>
                                 </div>
                               </div>
                               <div className="flex flex-col text-right text-secondary font-body-sm text-body-sm bg-surface-container-lowest/80 px-4 py-2.5 rounded-lg shadow-sm">
                                 <div className="flex justify-between md:justify-end gap-3">
-                                  <span className="text-on-surface-variant">Base MSRP:</span>
+                                  <span className="text-on-surface-variant">{tr("Base MSRP:")}</span>
                                   <span className="font-semibold text-on-surface">
                                     {sym}
                                     {priceNum.toFixed(2)}
@@ -1733,7 +1741,7 @@ function AddProductWizardContent() {
                                 </div>
                                 <div className="flex justify-between md:justify-end gap-3">
                                   <span className="text-on-surface-variant">
-                                    Howdowo Fee ({Math.round(feeRate * 100)}%):
+                                    {tr("Howdowo Fee (")}{Math.round(feeRate * 100)}%):
                                   </span>
                                   <span className="text-error">
                                     -{sym}
@@ -1741,9 +1749,9 @@ function AddProductWizardContent() {
                                   </span>
                                 </div>
                                 <div className="flex justify-between md:justify-end gap-3">
-                                  <span className="text-on-surface-variant">Payment Processing:</span>
+                                  <span className="text-on-surface-variant">{tr("Payment Processing:")}</span>
                                   <span className="text-secondary">
-                                    {company.partner_tier === 1 ? "Waived (Tier 1 Partner)" : "Included"}
+                                    {company.partner_tier === 1 ? tr("Waived (Tier 1 Partner)") : tr("Included")}
                                   </span>
                                 </div>
                               </div>
@@ -1760,10 +1768,10 @@ function AddProductWizardContent() {
                           </span>
                           <div>
                             <h2 className="font-title-lg text-title-lg text-on-surface font-semibold">
-                              Inventory Allocation &amp; Warehouse Stock
+                              {tr("Inventory Allocation & Warehouse Stock")}
                             </h2>
                             <p className="font-body-sm text-body-sm text-secondary">
-                              Keep OEM stock levels accurate to prevent backorders and protect fulfillment score.
+                              {tr("Keep OEM stock levels accurate to prevent backorders and protect fulfillment score.")}
                             </p>
                           </div>
                         </div>
@@ -1774,8 +1782,8 @@ function AddProductWizardContent() {
                               htmlFor="sku-input"
                               className="font-label-md text-label-md text-on-surface-variant flex items-center justify-between"
                             >
-                              <span>Merchant SKU</span>
-                              <span className="font-label-sm text-label-sm text-secondary">Internal ID</span>
+                              <span>{tr("Merchant SKU")}</span>
+                              <span className="font-label-sm text-label-sm text-secondary">{tr("Internal ID")}</span>
                             </label>
                             <div className="relative">
                               <input
@@ -1783,7 +1791,7 @@ function AddProductWizardContent() {
                                 type="text"
                                 value={sku}
                                 onChange={(e) => setSku(e.target.value)}
-                                placeholder="e.g. BOS-DRN-8209"
+                                placeholder={tr("e.g. BOS-DRN-8209")}
                                 className="w-full px-4 py-2.5 bg-surface-container rounded-lg font-title-md text-title-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-mono uppercase"
                               />
                               <span className="material-symbols-outlined absolute right-3 top-2.5 text-secondary text-lg">
@@ -1794,7 +1802,7 @@ function AddProductWizardContent() {
 
                           <div className="flex flex-col gap-1.5">
                             <label htmlFor="gtin-input" className="font-label-md text-label-md text-on-surface-variant">
-                              Barcode / GTIN / EAN
+                              {tr("Barcode / GTIN / EAN")}
                             </label>
                             <div className="relative">
                               <input
@@ -1818,7 +1826,7 @@ function AddProductWizardContent() {
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                           <div className="flex flex-col gap-1.5">
                             <label htmlFor="stock-input" className="font-label-md text-label-md text-on-surface-variant">
-                              Available On-Hand Stock
+                              {tr("Available On-Hand Stock")}
                             </label>
                             <div className="relative">
                               <input
@@ -1831,10 +1839,10 @@ function AddProductWizardContent() {
                                 className="w-full px-4 py-2.5 pr-14 bg-surface-container rounded-lg font-title-md text-title-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                               />
                               <span className="absolute right-3 top-3 font-label-sm text-label-sm text-secondary">
-                                units
+                                {tr("units")}
                               </span>
                             </div>
-                            <span className="font-body-sm text-body-sm text-secondary">Allocated in central depot</span>
+                            <span className="font-body-sm text-body-sm text-secondary">{tr("Allocated in central depot")}</span>
                           </div>
 
                           <div className="flex flex-col gap-1.5">
@@ -1842,7 +1850,7 @@ function AddProductWizardContent() {
                               htmlFor="threshold-input"
                               className="font-label-md text-label-md text-on-surface-variant"
                             >
-                              Low Stock Notification
+                              {tr("Low Stock Notification")}
                             </label>
                             <div className="relative">
                               <input
@@ -1854,15 +1862,15 @@ function AddProductWizardContent() {
                                 className="w-full px-4 py-2.5 pr-20 bg-surface-container rounded-lg font-title-md text-title-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                               />
                               <span className="absolute right-3 top-3 font-label-sm text-label-sm text-secondary">
-                                threshold
+                                {tr("threshold")}
                               </span>
                             </div>
-                            <span className="font-body-sm text-body-sm text-secondary">Alert dispatch team when hit</span>
+                            <span className="font-body-sm text-body-sm text-secondary">{tr("Alert dispatch team when hit")}</span>
                           </div>
 
                           <div className="flex flex-col gap-1.5">
                             <label htmlFor="bin-input" className="font-label-md text-label-md text-on-surface-variant">
-                              Warehouse Location Bin
+                              {tr("Warehouse Location Bin")}
                             </label>
                             <div className="relative">
                               <input
@@ -1870,7 +1878,7 @@ function AddProductWizardContent() {
                                 type="text"
                                 value={warehouseBin}
                                 onChange={(e) => setWarehouseBin(e.target.value)}
-                                placeholder="e.g. Zone B, Rack 04, Bin 12"
+                                placeholder={tr("e.g. Zone B, Rack 04, Bin 12")}
                                 className="w-full px-4 py-2.5 pr-10 bg-surface-container rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                               />
                               <span className="material-symbols-outlined absolute right-3 top-2.5 text-secondary text-lg">
@@ -1894,8 +1902,8 @@ function AddProductWizardContent() {
                             <span className="material-symbols-outlined text-xl">local_shipping</span>
                           </span>
                           <div>
-                            <h2 className="font-title-lg text-title-lg text-on-surface font-semibold">Fulfillment</h2>
-                            <p className="font-body-sm text-body-sm text-secondary">Select partner dispatch channel</p>
+                            <h2 className="font-title-lg text-title-lg text-on-surface font-semibold">{tr("Fulfillment")}</h2>
+                            <p className="font-body-sm text-body-sm text-secondary">{tr("Select partner dispatch channel")}</p>
                           </div>
                         </div>
 
@@ -1917,14 +1925,14 @@ function AddProductWizardContent() {
                             <div className="flex flex-col gap-0.5">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="font-label-md text-label-md text-on-surface font-bold">
-                                  Howdowo Direct Fulfillment
+                                  {tr("Howdowo Direct Fulfillment")}
                                 </span>
                                 <span className="px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-label-sm font-semibold">
-                                  24h Express
+                                  {tr("24h Express")}
                                 </span>
                               </div>
                               <p className="font-body-sm text-body-sm text-on-surface-variant">
-                                Stored and dispatched via Howdowo.
+                                {tr("Stored and dispatched via Howdowo.")}
                               </p>
                             </div>
                           </label>
@@ -1945,10 +1953,10 @@ function AddProductWizardContent() {
                             />
                             <div className="flex flex-col gap-0.5">
                               <span className="font-label-md text-label-md text-on-surface font-semibold">
-                                Seller Self-Shipment
+                                {tr("Seller Self-Shipment")}
                               </span>
                               <p className="font-body-sm text-body-sm text-secondary">
-                                You handle label printing, boxing, and SLA courier delivery (48–72 hrs).
+                                {tr("You handle label printing, boxing, and SLA courier delivery (48–72 hrs).")}
                               </p>
                             </div>
                           </label>
@@ -1958,7 +1966,7 @@ function AddProductWizardContent() {
                         <div className="grid grid-cols-2 gap-3 pt-2">
                           <div className="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1">
                             <label htmlFor="weight-input" className="font-label-sm text-label-sm text-secondary uppercase">
-                              Gross Weight (kg)
+                              {tr("Gross Weight (kg)")}
                             </label>
                             <input
                               id="weight-input"
@@ -1969,11 +1977,11 @@ function AddProductWizardContent() {
                               onChange={(e) => setWeightKg(e.target.value)}
                               className="w-full bg-transparent font-title-md text-title-md text-on-surface font-semibold focus:outline-none"
                             />
-                            <span className="font-body-sm text-body-sm text-secondary">Parcel weight</span>
+                            <span className="font-body-sm text-body-sm text-secondary">{tr("Parcel weight")}</span>
                           </div>
                           <div className="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1">
                             <label htmlFor="dims-input" className="font-label-sm text-label-sm text-secondary uppercase">
-                              Dimensions
+                              {tr("Dimensions")}
                             </label>
                             <input
                               id="dims-input"
@@ -1989,18 +1997,18 @@ function AddProductWizardContent() {
                         {/* Applied Buyer Guarantees */}
                         <div className="flex flex-col gap-2 pt-1">
                           <span className="font-label-sm text-label-sm text-secondary uppercase tracking-wider">
-                            Applied Buyer Guarantees
+                            {tr("Applied Buyer Guarantees")}
                           </span>
                           <div className="flex flex-wrap gap-2">
                             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container font-label-md text-label-md text-on-surface">
                               <span className="material-symbols-outlined text-sm text-primary">
                                 published_with_changes
                               </span>
-                              30-Day Hassle-Free Return
+                              {tr("30-Day Hassle-Free Return")}
                             </span>
                             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container font-label-md text-label-md text-on-surface">
                               <span className="material-symbols-outlined text-sm text-primary">verified_user</span>
-                              12-Mo Official OEM Warranty
+                              {tr("12-Mo Official OEM Warranty")}
                             </span>
                           </div>
                         </div>
@@ -2009,14 +2017,14 @@ function AddProductWizardContent() {
                       {/* Catalog Ready Preview Card */}
                       <section className="bg-surface-container-lowest rounded-xl shadow-sm p-5 flex flex-col gap-4 border border-outline-variant/20">
                         <span className="font-label-sm text-label-sm text-secondary uppercase tracking-wider">
-                          Catalog Ready Preview
+                          {tr("Catalog Ready Preview")}
                         </span>
                         <div className="flex items-center gap-3">
                           <div className="w-16 h-16 rounded-lg bg-surface-container flex items-center justify-center overflow-hidden shrink-0">
                             {(() => {
                               const primaryImg = media.find((m) => m.is_primary) || media[0];
                               return primaryImg ? (
-                                <img src={primaryImg.url} alt={title || "Product"} className="w-full h-full object-cover" />
+                                <img src={primaryImg.url} alt={title || tr("Product")} className="w-full h-full object-cover" />
                               ) : (
                                 <span className="material-symbols-outlined text-2xl text-secondary">inventory_2</span>
                               );
@@ -2028,10 +2036,10 @@ function AddProductWizardContent() {
                               {listingKind.toUpperCase()}
                             </span>
                             <span className="font-title-md text-title-md text-on-surface font-semibold truncate">
-                              {title || "Untitled Product"}
+                              {title || tr("Untitled Product")}
                             </span>
                             <span className="font-body-sm text-body-sm text-secondary font-mono truncate">
-                              {sku.trim().toUpperCase() || "SKU-PENDING"} •{" "}
+                              {sku.trim().toUpperCase() || tr("SKU-PENDING")} •{" "}
                               {currency === "USD" ? "$" : "€"}
                               {(Number(price) || 0).toFixed(2)}
                             </span>
@@ -2052,7 +2060,7 @@ function AddProductWizardContent() {
                       className="w-full sm:w-auto px-5 py-2.5 rounded-lg font-label-lg text-label-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors flex items-center justify-center gap-2"
                     >
                       <span className="material-symbols-outlined text-lg">arrow_back</span>
-                      Previous: Compatibility &amp; AI
+                      {tr("Previous: Compatibility & AI")}
                     </button>
                     <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
                       <button
@@ -2061,7 +2069,7 @@ function AddProductWizardContent() {
                         onClick={() => void saveDraft()}
                         className="px-5 py-2.5 rounded-lg font-label-lg text-label-lg bg-surface-container-low text-secondary hover:text-on-surface hover:bg-surface-container transition-colors disabled:opacity-60"
                       >
-                        {isSaving ? "Saving..." : "Save Draft"}
+                        {isSaving ? tr("Saving...") : tr("Save Draft")}
                       </button>
                       <button
                         type="submit"
@@ -2072,10 +2080,10 @@ function AddProductWizardContent() {
                       >
                         <span>
                           {publishSuccess
-                            ? "Live on Howdowo!"
+                            ? tr("Live on Howdowo!")
                             : isPublishing
-                            ? "Publishing to Catalog..."
-                            : "Publish to Marketplace"}
+                            ? tr("Publishing to Catalog...")
+                            : tr("Publish to Marketplace")}
                         </span>
                         <span
                           className={`material-symbols-outlined text-xl ${isPublishing ? "animate-spin" : ""}`}
@@ -2097,14 +2105,14 @@ function AddProductWizardContent() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
           <button
             type="button"
-            aria-label="Close preview"
+            aria-label={tr("Close preview")}
             onClick={() => setPreviewItem(null)}
             className="absolute inset-0 bg-on-surface/70 backdrop-blur-sm"
           />
           <div className="relative bg-surface-container-lowest rounded-2xl max-w-2xl w-full p-4 shadow-2xl flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <span className="font-title-md text-title-md text-on-surface">
-                {previewItem.is_primary ? "Primary Photo" : previewItem.label}
+                {previewItem.is_primary ? tr("Primary Photo") : previewItem.label}
               </span>
               <button
                 type="button"
@@ -2130,7 +2138,7 @@ function AddProductWizardContent() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
           <button
             type="button"
-            aria-label="Close PDF preview"
+            aria-label={tr("Close PDF preview")}
             onClick={() => setPreviewPdfOpen(false)}
             className="absolute inset-0 bg-on-surface/70 backdrop-blur-sm"
           />
