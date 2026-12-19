@@ -55,9 +55,9 @@ const NAV_ITEMS: ReadonlyArray<{ view: SellerView; labelKey: string; icon: strin
 ];
 
 const ACTIVE_NAV_CLASS =
-  "flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg shadow-[0_1px_3px_0_rgba(15,23,42,0.06)]";
+  "flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg shadow-[0_1px_3px_0_rgba(15,23,42,0.06)]";
 const INACTIVE_NAV_CLASS =
-  "flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors";
+  "flex items-center justify-between px-3.5 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors";
 
 type SellerSidebarProps = {
   company: SellerCompany;
@@ -77,6 +77,14 @@ export function SellerSidebar({
   onSignOut,
 }: SellerSidebarProps) {
   const lang = useCookieLanguage();
+  const tier = company.partner_tier || 3;
+  const tierLabel =
+    tier === 1
+      ? "Tier 1 Partner (5% Fee)"
+      : tier === 2
+      ? "Tier 2 Partner (3% Fee)"
+      : "Tier 3 Standard (1% Fee)";
+
   return (
     <aside className="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between">
       <div className="flex flex-col">
@@ -96,17 +104,19 @@ export function SellerSidebar({
           <button
             type="button"
             onClick={() => onSelectView?.("company-profile")}
-            title="View Company Profile"
-            className="w-full text-left px-3 py-2 rounded-lg bg-secondary-container hover:bg-secondary-container/80 transition-colors flex items-center justify-between group"
+            title="View Company Profile & Tier Details"
+            className="w-full text-left px-3 py-2.5 rounded-lg bg-secondary-container hover:bg-secondary-container/80 transition-colors flex items-center justify-between group"
           >
             <div className="flex items-center gap-2 overflow-hidden">
-              <span className="material-symbols-outlined text-secondary text-sm">verified</span>
+              <span className={`material-symbols-outlined text-sm ${tier === 1 ? "text-primary font-bold" : "text-secondary"}`}>
+                {tier === 1 ? "verified" : "storefront"}
+              </span>
               <div className="truncate">
                 <p className="font-label-md text-label-md text-on-secondary-fixed truncate group-hover:underline">
                   {company.short_name || company.legal_name}
                 </p>
-                <span className="font-label-sm text-label-sm text-on-secondary-container">
-                  Tier {company.partner_tier} Supplier
+                <span className="font-label-sm text-xs font-semibold text-on-secondary-container block">
+                  {tierLabel}
                 </span>
               </div>
             </div>
@@ -124,40 +134,34 @@ export function SellerSidebar({
             return true;
           }).map((item) => {
             const active = item.view === activeView;
+            const isRestricted =
+              tier === 3 && (item.view === "overview" || item.view === "analytics");
             const baseClass = active ? ACTIVE_NAV_CLASS : INACTIVE_NAV_CLASS;
             const content = (
-              <>
+              <div className="flex items-center gap-3">
                 <span className="material-symbols-outlined text-xl">{item.icon}</span>
-                {t(lang, item.labelKey)}
-              </>
+                <span>{t(lang, item.labelKey)}</span>
+              </div>
             );
 
-            if (onSelectView) {
-              return (
-                <button
-                  key={item.view}
-                  type="button"
-                  onClick={() => onSelectView(item.view)}
-                  aria-current={active ? "page" : undefined}
-                  className={`${baseClass} text-left`}
-                >
-                  {content}
-                </button>
-              );
-            }
-
-            if (active) {
-              return (
-                <span key={item.view} aria-current="page" className={baseClass}>
-                  {content}
-                </span>
-              );
-            }
-
             return (
-              <Link key={item.view} href={item.href} className={baseClass}>
+              <button
+                key={item.view}
+                type="button"
+                onClick={() => onSelectView?.(item.view)}
+                aria-current={active ? "page" : undefined}
+                className={`${baseClass} text-left`}
+              >
                 {content}
-              </Link>
+                {isRestricted && (
+                  <span
+                    className="material-symbols-outlined text-sm text-amber-500"
+                    title="Restricted in Tier 3"
+                  >
+                    lock
+                  </span>
+                )}
+              </button>
             );
           })}
         </nav>
@@ -262,7 +266,6 @@ export function SellerTopBar({
           <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error" />
         </button>
 
-        {/* Flag Dropdown Language Switcher replacing settings icon */}
         <LanguageSwitcher className="bg-surface-container/60 px-3 py-2 font-label-md text-label-md" />
 
         <button

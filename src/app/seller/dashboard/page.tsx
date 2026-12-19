@@ -2675,6 +2675,33 @@ export default function SellerDashboardPage() {
 
           {/* OVERVIEW VIEW */}
           {activeNav === "overview" && (
+            company.partner_tier === 3 ? (
+              <div className="bg-surface-container-lowest border border-amber-300 rounded-xl p-10 text-center max-w-2xl mx-auto my-12 shadow-sm space-y-4">
+                <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+                  <span className="material-symbols-outlined text-3xl">lock</span>
+                </div>
+                <h3 className="text-2xl font-bold text-on-surface">Overview Restricted in Tier 3 / Standard</h3>
+                <p className="text-on-surface-variant text-sm max-w-md mx-auto">
+                  Overview analytics and sales metrics are restricted for Tier 3 / Standard sellers ($29/mo). Upgrade to Tier 2 ($79/mo) or Tier 1 ($199/mo) to unlock these features.
+                </p>
+                <div className="pt-4 flex justify-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setActiveNav("inventory")}
+                    className="px-6 py-2.5 bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-semibold rounded-lg transition-colors"
+                  >
+                    Go to Inventory
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveNav("company-profile")}
+                    className="px-6 py-2.5 bg-primary hover:bg-primary-container text-on-primary font-semibold rounded-lg shadow-sm transition-colors"
+                  >
+                    View Partner Tiers &amp; Upgrade
+                  </button>
+                </div>
+              </div>
+            ) : (
             <div className="flex flex-col gap-6">
               <div className="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-4">
                 <div>
@@ -3146,6 +3173,7 @@ export default function SellerDashboardPage() {
                 </>
               ) : null}
             </div>
+          )
           )}
 
           {/* ORDERS VIEW */}
@@ -3410,6 +3438,33 @@ export default function SellerDashboardPage() {
 
           {/* ANALYTICS VIEW */}
           {activeNav === "analytics" && (
+            company.partner_tier === 3 ? (
+              <div className="bg-surface-container-lowest border border-amber-300 rounded-xl p-10 text-center max-w-2xl mx-auto my-12 shadow-sm space-y-4">
+                <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+                  <span className="material-symbols-outlined text-3xl">lock</span>
+                </div>
+                <h3 className="text-2xl font-bold text-on-surface">Analytics Restricted in Tier 3 / Standard</h3>
+                <p className="text-on-surface-variant text-sm max-w-md mx-auto">
+                  Analytics and AI breakdown demand telemetry are restricted for Tier 3 / Standard sellers ($29/mo). Upgrade to Tier 2 ($79/mo) or Tier 1 ($199/mo) to unlock telemetry and reporting.
+                </p>
+                <div className="pt-4 flex justify-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setActiveNav("inventory")}
+                    className="px-6 py-2.5 bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-semibold rounded-lg transition-colors"
+                  >
+                    Go to Inventory
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveNav("company-profile")}
+                    className="px-6 py-2.5 bg-primary hover:bg-primary-container text-on-primary font-semibold rounded-lg shadow-sm transition-colors"
+                  >
+                    View Partner Tiers &amp; Upgrade
+                  </button>
+                </div>
+              </div>
+            ) : (
             <div className="flex flex-col w-full">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
                 <div className="flex flex-col gap-1">
@@ -3906,6 +3961,7 @@ export default function SellerDashboardPage() {
                 </div>
               ) : null}
             </div>
+          )
           )}
 
           {/* TEAM APPROVALS VIEW */}
