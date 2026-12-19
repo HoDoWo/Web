@@ -144,21 +144,6 @@ export default function SellerPortalLandingPage() {
                   </div>
                 </div>
               </div>
-
-              <div className="mt-8 pt-6 border-t border-outline-variant/20 flex flex-wrap items-center gap-4">
-                <Link
-                  href="/seller/login?tab=register"
-                  className="font-label-lg text-label-lg text-on-primary bg-primary hover:bg-primary-container px-6 py-3 rounded-lg transition-colors shadow-sm inline-flex items-center justify-center font-semibold"
-                >
-                  Become a Seller
-                </Link>
-                <Link
-                  href="/seller/login?tab=login"
-                  className="font-label-lg text-label-lg text-on-surface bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/30 px-6 py-3 rounded-lg transition-colors inline-flex items-center justify-center font-semibold"
-                >
-                  Sign In
-                </Link>
-              </div>
             </div>
           </section>
 
@@ -257,22 +242,22 @@ export default function SellerPortalLandingPage() {
                 {/* 3 Tier Cards */}
                 <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-6">
                   {/* Tier 1 Card */}
-                  <div className="bg-surface-container-low rounded-xl p-6 border-2 border-primary flex flex-col justify-between shadow-sm relative">
+                  <div className="bg-surface-container-low rounded-xl p-5 border-2 border-primary flex flex-col justify-between shadow-sm relative">
                     <div className="mb-4">
-                      <span className="px-2.5 py-1 rounded bg-primary text-on-primary font-label-sm text-xs font-bold uppercase">
+                      <span className="px-2.5 py-1 rounded bg-primary text-on-primary font-label-sm text-xs font-bold uppercase inline-block">
                         Tier 1 Partner
                       </span>
-                      <h3 className="font-title-md text-title-md text-on-surface font-bold mt-3">
+                      <h3 className="font-title-md text-title-md text-on-surface font-bold mt-3 leading-snug">
                         Priority Placement • Higher Commission
                       </h3>
-                      <div className="flex items-baseline gap-2 mt-2">
-                        <span className="font-headline-md text-2xl text-primary font-extrabold">5%</span>
-                        <span className="text-xs text-secondary">commission</span>
+                      <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+                        <span className="text-2xl font-extrabold text-primary">5%</span>
+                        <span className="text-xs text-secondary font-medium">commission</span>
                         <span className="text-outline-variant">•</span>
-                        <span className="font-title-md text-title-md text-on-surface font-bold">$199 / mo</span>
+                        <span className="text-sm font-bold text-on-surface whitespace-nowrap">$199 / mo</span>
                       </div>
                     </div>
-                    <p className="font-body-sm text-body-sm text-on-surface-variant mb-4">
+                    <p className="font-body-sm text-xs text-on-surface-variant mb-4 leading-relaxed">
                       Products appear first at the top of diagnostic matches and marketplace results; includes Verified OEM badge and 24h Express SLA.
                     </p>
                     <div className="pt-3 border-t border-outline-variant/20 space-y-2">
@@ -280,7 +265,7 @@ export default function SellerPortalLandingPage() {
                         Full Dashboard Access
                       </div>
                       <div className="flex items-start gap-2 text-xs text-on-surface-variant">
-                        <span className="material-symbols-outlined text-sm text-emerald-600 mt-0.5">
+                        <span className="material-symbols-outlined text-sm text-emerald-600 shrink-0 mt-0.5">
                           check_circle
                         </span>
                         <span>Overview, Inventory, Add Product, Orders, Analytics &amp; AI Diagnostic Demand</span>
@@ -289,22 +274,22 @@ export default function SellerPortalLandingPage() {
                   </div>
 
                   {/* Tier 2 Card */}
-                  <div className="bg-surface-container-low/70 rounded-xl p-6 border border-outline-variant/30 flex flex-col justify-between">
+                  <div className="bg-surface-container-low/70 rounded-xl p-5 border border-outline-variant/30 flex flex-col justify-between">
                     <div className="mb-4">
-                      <span className="px-2.5 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-xs font-bold uppercase">
+                      <span className="px-2.5 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-xs font-bold uppercase inline-block">
                         Tier 2 Partner
                       </span>
-                      <h3 className="font-title-md text-title-md text-on-surface font-bold mt-3">
+                      <h3 className="font-title-md text-title-md text-on-surface font-bold mt-3 leading-snug">
                         Standard Placement • Moderate Commission
                       </h3>
-                      <div className="flex items-baseline gap-2 mt-2">
-                        <span className="font-headline-md text-2xl text-on-surface font-extrabold">3%</span>
-                        <span className="text-xs text-secondary">commission</span>
+                      <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+                        <span className="text-2xl font-extrabold text-on-surface">3%</span>
+                        <span className="text-xs text-secondary font-medium">commission</span>
                         <span className="text-outline-variant">•</span>
-                        <span className="font-title-md text-title-md text-on-surface font-bold">$79 / mo</span>
+                        <span className="text-sm font-bold text-on-surface whitespace-nowrap">$79 / mo</span>
                       </div>
                     </div>
-                    <p className="font-body-sm text-body-sm text-on-surface-variant mb-4">
+                    <p className="font-body-sm text-xs text-on-surface-variant mb-4 leading-relaxed">
                       Products appear after Tier 1 listings in search and diagnostic results with a lower platform sell commission rate.
                     </p>
                     <div className="pt-3 border-t border-outline-variant/20 space-y-2">
@@ -312,13 +297,13 @@ export default function SellerPortalLandingPage() {
                         Standard Dashboard Access
                       </div>
                       <div className="flex items-start gap-2 text-xs text-on-surface-variant">
-                        <span className="material-symbols-outlined text-sm text-emerald-600 mt-0.5">
+                        <span className="material-symbols-outlined text-sm text-emerald-600 shrink-0 mt-0.5">
                           check_circle
                         </span>
                         <span>Inventory, Orders &amp; Basic Analytics</span>
                       </div>
                       <div className="flex items-start gap-2 text-xs text-secondary">
-                        <span className="material-symbols-outlined text-sm text-outline mt-0.5">
+                        <span className="material-symbols-outlined text-sm text-outline shrink-0 mt-0.5">
                           block
                         </span>
                         <span>AI Diagnostic Demand restricted</span>
@@ -327,22 +312,22 @@ export default function SellerPortalLandingPage() {
                   </div>
 
                   {/* Tier 3 Card */}
-                  <div className="bg-surface-container-low/70 rounded-xl p-6 border border-outline-variant/30 flex flex-col justify-between">
+                  <div className="bg-surface-container-low/70 rounded-xl p-5 border border-outline-variant/30 flex flex-col justify-between">
                     <div className="mb-4">
-                      <span className="px-2.5 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-xs font-bold uppercase">
+                      <span className="px-2.5 py-1 rounded bg-surface-container-high text-on-surface font-label-sm text-xs font-bold uppercase inline-block">
                         Tier 3 / Standard
                       </span>
-                      <h3 className="font-title-md text-title-md text-on-surface font-bold mt-3">
+                      <h3 className="font-title-md text-title-md text-on-surface font-bold mt-3 leading-snug">
                         Base Placement • Lowest Commission
                       </h3>
-                      <div className="flex items-baseline gap-2 mt-2">
-                        <span className="font-headline-md text-2xl text-on-surface font-extrabold">1%</span>
-                        <span className="text-xs text-secondary">commission</span>
+                      <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+                        <span className="text-2xl font-extrabold text-on-surface">1%</span>
+                        <span className="text-xs text-secondary font-medium">commission</span>
                         <span className="text-outline-variant">•</span>
-                        <span className="font-title-md text-title-md text-on-surface font-bold">$29 / mo</span>
+                        <span className="text-sm font-bold text-on-surface whitespace-nowrap">$29 / mo</span>
                       </div>
                     </div>
-                    <p className="font-body-sm text-body-sm text-on-surface-variant mb-4">
+                    <p className="font-body-sm text-xs text-on-surface-variant mb-4 leading-relaxed">
                       Products appear after Tier 2 listings in search and diagnostic results with the lowest platform sell commission rate.
                     </p>
                     <div className="pt-3 border-t border-outline-variant/20 space-y-2">
@@ -350,13 +335,13 @@ export default function SellerPortalLandingPage() {
                         Basic Dashboard Access
                       </div>
                       <div className="flex items-start gap-2 text-xs text-on-surface-variant">
-                        <span className="material-symbols-outlined text-sm text-emerald-600 mt-0.5">
+                        <span className="material-symbols-outlined text-sm text-emerald-600 shrink-0 mt-0.5">
                           check_circle
                         </span>
                         <span>Inventory, Add Product &amp; Orders only</span>
                       </div>
                       <div className="flex items-start gap-2 text-xs text-secondary">
-                        <span className="material-symbols-outlined text-sm text-outline mt-0.5">
+                        <span className="material-symbols-outlined text-sm text-outline shrink-0 mt-0.5">
                           block
                         </span>
                         <span>Analytics &amp; AI Diagnostic Demand restricted</span>
