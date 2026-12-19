@@ -250,12 +250,12 @@ function SellerLoginPageContent() {
             <span className="material-symbols-outlined text-lg">storefront</span>
             Back to Marketplace
           </Link>
-          <a
-            href="#help"
+          <Link
+            href="/seller/help"
             className="font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors hidden sm:inline"
           >
             Help &amp; Support
-          </a>
+          </Link>
           <LanguageSwitcher />
           <div className="h-5 w-px bg-outline-variant/40 ml-space-xs hidden sm:block" />
           <div className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-xs font-bold uppercase tracking-wider">
@@ -402,6 +402,14 @@ function SellerLoginPageContent() {
                   </div>
                 </div>
               </button>
+            </div>
+
+            <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/30 font-label-sm">
+              <div className="flex items-center gap-2 font-semibold">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Dispatch Network Active</span>
+              </div>
+              <span className="text-secondary font-mono font-bold">1,420+ Regional Depots</span>
             </div>
           </div>
 
@@ -669,9 +677,9 @@ function SellerLoginPageContent() {
                         onChange={(e) => setClassification(e.target.value as "tier1" | "tier2" | "tier3")}
                         className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
                       >
-                        <option value="tier1">Tier 1 Partner ($199/mo • 5% Commission • Priority Placement)</option>
-                        <option value="tier2">Tier 2 Partner ($79/mo • 3% Commission • Standard Placement)</option>
-                        <option value="tier3">Tier 3 / Standard ($29/mo • 1% Commission • Base Placement)</option>
+                        <option value="tier1">Tier 1 Partner</option>
+                        <option value="tier2">Tier 2 Partner</option>
+                        <option value="tier3">Tier 3 / Standard</option>
                       </select>
                     </div>
 
@@ -838,8 +846,8 @@ function SellerLoginPageContent() {
         <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <span>&copy; 2025 Howdowo Inc. Enterprise Seller Portal. All rights reserved.</span>
           <div className="flex items-center gap-6">
-            <Link href="/seller" className="hover:text-on-surface transition-colors cursor-pointer">Privacy Policy</Link>
-            <Link href="/seller" className="hover:text-on-surface transition-colors cursor-pointer">Terms of Service</Link>
+            <Link href="/seller/privacy" className="hover:text-on-surface transition-colors cursor-pointer">Privacy Policy</Link>
+            <Link href="/seller/terms" className="hover:text-on-surface transition-colors cursor-pointer">Terms of Service</Link>
           </div>
         </div>
       </footer>
