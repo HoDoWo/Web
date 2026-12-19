@@ -1,8 +1,6 @@
 import Image, { type StaticImageData } from "next/image";
 
 // Content rendered inside a DeviceFrame screen area.
-// Both helpers fill the screen so images/videos match the device frame.
-
 export function ScreenImage({
   image,
   alt,

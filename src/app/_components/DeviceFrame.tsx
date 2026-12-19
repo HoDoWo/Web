@@ -24,15 +24,13 @@ const EARPIECE_HEIGHT = 2;
 const EARPIECE_WIDTH = 40;
 
 // Side buttons (right edge): power + volume rocker.
-// Power: 36px tall, 3px wide, centered vertically.
-// Volume: two 36px buttons, 8px gap, 3px wide, above/below power.
 const BUTTON_WIDTH = 3;
 const BUTTON_HEIGHT = 36;
 const BUTTON_GAP = 8;
-const POWER_CENTER_Y = SCREEN_HEIGHT / 2; // vertically centered
+const POWER_CENTER_Y = SCREEN_HEIGHT / 2;
 const VOLUME_UP_CENTER_Y = POWER_CENTER_Y - BUTTON_HEIGHT - BUTTON_GAP;
 const VOLUME_DOWN_CENTER_Y = POWER_CENTER_Y + BUTTON_HEIGHT + BUTTON_GAP;
-const BUTTON_RIGHT_OFFSET = 1; // 1px into bezel from right edge
+const BUTTON_RIGHT_OFFSET = 1;
 const BUTTON_RADIUS = 2;
 
 export function DeviceFrame({
@@ -86,7 +84,6 @@ export function DeviceFrame({
             "0 0 0 1px rgba(255,255,255,0.04)",
         }}
       >
-        {/* Lens reflection */}
         <div
           className="absolute"
           style={{
@@ -115,7 +112,7 @@ export function DeviceFrame({
         }}
       />
 
-      {/* Right-side buttons: power + volume */}
+      {/* Right-side buttons */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute right-0 top-0"
@@ -165,7 +162,7 @@ export function DeviceFrame({
         }}
       />
 
-      {/* Subtle screen gloss (top highlight) */}
+      {/* Gloss overlay */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -176,7 +173,7 @@ export function DeviceFrame({
         }}
       />
 
-      {/* Thin screen inner shadow */}
+      {/* Screen inner shadow */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -184,18 +181,6 @@ export function DeviceFrame({
           borderRadius: Math.round(SCREEN_BORDER_RADIUS * zoom),
           boxShadow:
             "inset 0 1px 1px rgba(0,0,0,0.15), inset 0 -1px 1px rgba(255,255,255,0.02)",
-        }}
-      />
-
-      {/* Slight media perspective deformation for realism */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          borderRadius: Math.round(SCREEN_BORDER_RADIUS * zoom),
-          transform:
-            "perspective(800px) rotateX(1.5deg) scale(1.005)",
-          transformOrigin: "center top",
         }}
       />
     </div>

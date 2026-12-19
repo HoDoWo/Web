@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { BrandMark } from "../../_components/BrandMark";
+import { LanguageSwitcher, useCookieLanguage } from "../../_components/LanguageSwitcher";
+import { t } from "../../_lib/i18n";
 
 export type SellerCompany = {
   id: string;
@@ -40,22 +42,22 @@ export type SellerView =
   | "company-profile"
   | "worker-profile";
 
-const NAV_ITEMS: ReadonlyArray<{ view: SellerView; label: string; icon: string; href: string }> = [
-  { view: "overview", label: "Overview", icon: "dashboard", href: "/seller/dashboard?view=overview" },
-  { view: "inventory", label: "Inventory Products", icon: "inventory_2", href: "/seller/dashboard?view=inventory" },
-  { view: "add-product", label: "Add Product", icon: "add_circle", href: "/seller/add-product" },
-  { view: "orders", label: "Orders", icon: "receipt_long", href: "/seller/dashboard?view=orders" },
-  { view: "analytics", label: "Analytics", icon: "monitoring", href: "/seller/dashboard?view=analytics" },
-  { view: "approvals", label: "Team Approvals", icon: "how_to_reg", href: "/seller/dashboard?view=approvals" },
-  { view: "company-review", label: "Company Reviews", icon: "fact_check", href: "/seller/dashboard?view=company-review" },
-  { view: "company-profile", label: "Company Profile", icon: "business", href: "/seller/dashboard?view=company-profile" },
-  { view: "worker-profile", label: "Worker Profile", icon: "badge", href: "/seller/dashboard?view=worker-profile" },
+const NAV_ITEMS: ReadonlyArray<{ view: SellerView; labelKey: string; icon: string; href: string }> = [
+  { view: "overview", labelKey: "sellerNav.overview", icon: "dashboard", href: "/seller/dashboard?view=overview" },
+  { view: "inventory", labelKey: "sellerNav.inventory", icon: "inventory_2", href: "/seller/dashboard?view=inventory" },
+  { view: "add-product", labelKey: "sellerNav.add-product", icon: "add_circle", href: "/seller/add-product" },
+  { view: "orders", labelKey: "sellerNav.orders", icon: "receipt_long", href: "/seller/dashboard?view=orders" },
+  { view: "analytics", labelKey: "sellerNav.analytics", icon: "monitoring", href: "/seller/dashboard?view=analytics" },
+  { view: "approvals", labelKey: "sellerNav.approvals", icon: "how_to_reg", href: "/seller/dashboard?view=approvals" },
+  { view: "company-review", labelKey: "sellerNav.company-review", icon: "fact_check", href: "/seller/dashboard?view=company-review" },
+  { view: "company-profile", labelKey: "sellerNav.company-profile", icon: "business", href: "/seller/dashboard?view=company-profile" },
+  { view: "worker-profile", labelKey: "sellerNav.worker-profile", icon: "badge", href: "/seller/dashboard?view=worker-profile" },
 ];
 
 const ACTIVE_NAV_CLASS =
-  "flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg shadow-[0_1px_3px_0_rgba(15,23,42,0.06)]";
+  "flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg shadow-[0_1px_3px_0_rgba(15,23,42,0.06)]";
 const INACTIVE_NAV_CLASS =
-  "flex items-center gap-3 px-3.5 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors";
+  "flex items-center justify-between px-3.5 py-2.5 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors";
 
 type SellerSidebarProps = {
   company: SellerCompany;
@@ -74,6 +76,15 @@ export function SellerSidebar({
   showBackToStore = false,
   onSignOut,
 }: SellerSidebarProps) {
+  const lang = useCookieLanguage();
+  const tier = company.partner_tier || 3;
+  const tierLabel =
+    tier === 1
+      ? "Tier 1 Partner (5% Fee)"
+      : tier === 2
+      ? "Tier 2 Partner (3% Fee)"
+      : "Tier 3 Standard (1% Fee)";
+
   return (
     <aside className="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between">
       <div className="flex flex-col">
@@ -93,17 +104,19 @@ export function SellerSidebar({
           <button
             type="button"
             onClick={() => onSelectView?.("company-profile")}
-            title="View Company Profile"
-            className="w-full text-left px-3 py-2 rounded-lg bg-secondary-container hover:bg-secondary-container/80 transition-colors flex items-center justify-between group"
+            title="View Company Profile & Tier Details"
+            className="w-full text-left px-3 py-2.5 rounded-lg bg-secondary-container hover:bg-secondary-container/80 transition-colors flex items-center justify-between group"
           >
             <div className="flex items-center gap-2 overflow-hidden">
-              <span className="material-symbols-outlined text-secondary text-sm">verified</span>
+              <span className={`material-symbols-outlined text-sm ${tier === 1 ? "text-primary font-bold" : "text-secondary"}`}>
+                {tier === 1 ? "verified" : "storefront"}
+              </span>
               <div className="truncate">
                 <p className="font-label-md text-label-md text-on-secondary-fixed truncate group-hover:underline">
                   {company.short_name || company.legal_name}
                 </p>
-                <span className="font-label-sm text-label-sm text-on-secondary-container">
-                  Tier {company.partner_tier} Supplier
+                <span className="font-label-sm text-xs font-semibold text-on-secondary-container block">
+                  {tierLabel}
                 </span>
               </div>
             </div>
@@ -121,40 +134,34 @@ export function SellerSidebar({
             return true;
           }).map((item) => {
             const active = item.view === activeView;
+            const isRestricted =
+              tier === 3 && (item.view === "overview" || item.view === "analytics");
             const baseClass = active ? ACTIVE_NAV_CLASS : INACTIVE_NAV_CLASS;
             const content = (
-              <>
+              <div className="flex items-center gap-3">
                 <span className="material-symbols-outlined text-xl">{item.icon}</span>
-                {item.label}
-              </>
+                <span>{t(lang, item.labelKey)}</span>
+              </div>
             );
 
-            if (onSelectView) {
-              return (
-                <button
-                  key={item.view}
-                  type="button"
-                  onClick={() => onSelectView(item.view)}
-                  aria-current={active ? "page" : undefined}
-                  className={`${baseClass} text-left`}
-                >
-                  {content}
-                </button>
-              );
-            }
-
-            if (active) {
-              return (
-                <span key={item.view} aria-current="page" className={baseClass}>
-                  {content}
-                </span>
-              );
-            }
-
             return (
-              <Link key={item.view} href={item.href} className={baseClass}>
+              <button
+                key={item.view}
+                type="button"
+                onClick={() => onSelectView?.(item.view)}
+                aria-current={active ? "page" : undefined}
+                className={`${baseClass} text-left`}
+              >
                 {content}
-              </Link>
+                {isRestricted && (
+                  <span
+                    className="material-symbols-outlined text-sm text-amber-500"
+                    title="Restricted in Tier 3"
+                  >
+                    lock
+                  </span>
+                )}
+              </button>
             );
           })}
         </nav>
@@ -225,6 +232,7 @@ export function SellerTopBar({
   onProfileClick,
   avatarClassName = "bg-primary-container text-on-primary",
 }: SellerTopBarProps) {
+  const lang = useCookieLanguage();
   return (
     <header className="fixed top-0 left-64 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-8">
       <form
@@ -238,7 +246,7 @@ export function SellerTopBar({
           <span className="material-symbols-outlined absolute left-3 text-secondary text-lg">search</span>
           <input
             className="w-full pl-10 pr-4 py-2 bg-surface-container rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary"
-            placeholder="Search SKUs, order tokens, serials..."
+            placeholder={t(lang, "topbar.search")}
             type="text"
             aria-label="Search products"
             value={searchValue}
@@ -251,20 +259,15 @@ export function SellerTopBar({
         <button
           type="button"
           onClick={onNotificationsClick}
-          title="Notifications"
+          title={t(lang, "topbar.notifications")}
           className="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
         >
           <span className="material-symbols-outlined text-xl">notifications</span>
           <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error" />
         </button>
-        <button
-          type="button"
-          onClick={onQuickActionClick}
-          title="Quick actions"
-          className="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
-        >
-          <span className="material-symbols-outlined text-xl">tune</span>
-        </button>
+
+        <LanguageSwitcher className="bg-surface-container/60 px-3 py-2 font-label-md text-label-md" />
+
         <button
           type="button"
           onClick={onProfileClick}

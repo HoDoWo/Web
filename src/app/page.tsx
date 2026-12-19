@@ -4,6 +4,9 @@ import { DeviceFrame } from "./_components/DeviceFrame";
 import { ScreenImage, ScreenVideo } from "./_components/DeviceFrameContent";
 import { Icon } from "./_components/Icon";
 import { PublicHeader } from "./_components/PublicHeader";
+import type { Language } from "./_lib/i18n";
+import { getLanguage } from "./_lib/language-server";
+import { getMessages } from "./_lib/messages";
 import { getBackendUrl, isDynamicServerError, isRecord } from "./_lib/utils";
 import arScreenshot from "../../img/ar.png";
 import arControlsScreenshot from "../../img/ar2.png";
@@ -150,8 +153,17 @@ function imageSource(path: string | undefined, backendUrl: string) {
   }
 }
 
-function formatPrice(price: number, currency: string) {
-  return new Intl.NumberFormat("en", {
+const LOCALE_TAGS: Record<Language, string> = {
+  en: "en-US",
+  es: "es-ES",
+  ca: "ca-ES",
+  de: "de-DE",
+  fr: "fr-FR",
+  it: "it-IT",
+};
+
+function formatPrice(price: number, currency: string, lang: Language) {
+  return new Intl.NumberFormat(LOCALE_TAGS[lang], {
     style: "currency",
     currency,
   }).format(price);
@@ -161,18 +173,21 @@ function ProductCard({
   item,
   currency,
   backendUrl,
+  lang,
 }: {
   item: MarketplaceItem;
   currency: string;
   backendUrl: string;
+  lang: Language;
 }) {
+  const h = getMessages(lang).home;
   const image = imageSource(item.image_urls[0], backendUrl);
   const kind =
     item.listing_kind === "part"
-      ? "Replacement part"
+      ? h.kindPart
       : item.type === "used"
-        ? "Second-hand appliance"
-        : "Appliance listing";
+        ? h.kindUsed
+        : h.kindAppliance;
 
   return (
     <article className="group overflow-hidden rounded-2xl bg-surface-container-lowest shadow-md transition-shadow hover:shadow-xl">
@@ -203,7 +218,7 @@ function ProductCard({
           {[item.brand, item.model, item.category].filter(Boolean).join(" · ")}
         </p>
         <p className="mt-4 font-headline-md text-headline-md font-bold text-primary">
-          {formatPrice(item.price, currency)}
+          {formatPrice(item.price, currency, lang)}
         </p>
       </div>
     </article>
@@ -213,10 +228,13 @@ function ProductCard({
 function ProductPreview({
   result,
   item,
+  lang,
 }: {
   result: DataResult;
   item: MarketplaceItem | undefined;
+  lang: Language;
 }) {
+  const h = getMessages(lang).home;
   const image =
     result.state === "loaded" && item
       ? imageSource(item.image_urls[0], result.backendUrl)
@@ -227,10 +245,10 @@ function ProductPreview({
       <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-6 text-center">
         <Icon className="mb-3 text-3xl text-secondary">cloud_off</Icon>
         <p className="font-title-md text-title-md text-on-surface">
-          Live catalogue unavailable
+          {h.previewUnavailableTitle}
         </p>
         <p className="mt-1 max-w-xs font-body-sm text-body-sm text-on-surface-variant">
-          Connect the HoDoWo backend to show current products and prices.
+          {h.previewUnavailableText}
         </p>
       </div>
     );
@@ -241,10 +259,10 @@ function ProductPreview({
       <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed border-outline-variant bg-surface-container-low p-6 text-center">
         <Icon className="mb-3 text-3xl text-secondary">inventory_2</Icon>
         <p className="font-title-md text-title-md text-on-surface">
-          No items in stock
+          {h.previewEmptyTitle}
         </p>
         <p className="mt-1 max-w-xs font-body-sm text-body-sm text-on-surface-variant">
-          Live marketplace items will appear here when they are available.
+          {h.previewEmptyText}
         </p>
       </div>
     );
@@ -269,18 +287,18 @@ function ProductPreview({
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-label-sm text-label-sm text-primary">
-            {item.listing_kind === "part" ? "Marketplace part" : "Marketplace item"}
+            {item.listing_kind === "part" ? h.previewPartLabel : h.previewItemLabel}
           </p>
           <p className="mt-1 line-clamp-2 font-label-lg text-label-lg text-on-surface">
             {item.title}
           </p>
           <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">
-            {formatPrice(item.price, result.data.currency)}
+            {formatPrice(item.price, result.data.currency, lang)}
           </p>
         </div>
       </div>
       <div className="mt-4 flex items-center justify-between rounded-lg bg-primary px-4 py-2.5 font-label-md text-label-md text-on-primary">
-        <span>View in marketplace</span>
+        <span>{h.previewView}</span>
         <Icon className="text-base">arrow_forward</Icon>
       </div>
     </div>
@@ -321,6 +339,8 @@ function AppScreenFrame({
 }
 
 export default async function Home() {
+  const lang = await getLanguage();
+  const h = getMessages(lang).home;
   const result = await getHomepageData();
   const items = result.state === "loaded" ? result.data.items : [];
   const item = items[0];
@@ -351,26 +371,24 @@ export default async function Home() {
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
                   </span>
-                  Next-Gen Appliance Telemetry
+                  {h.heroTelemetry}
                 </span>
                 <span className="hidden items-center gap-1.5 rounded-full bg-surface-container px-3 py-1 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant sm:inline-flex">
                   <Icon className="text-sm text-secondary">verified_user</Icon>
-                  Official marketplace
+                  {h.heroOfficialMarketplace}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
                 <div className="flex flex-col items-start text-left lg:col-span-6">
                   <h1 className="mb-6 font-display-lg text-display-lg font-extrabold tracking-tight text-on-surface lg:text-[48px] lg:leading-[54px]">
-                    Repair Any Home Appliance in Minutes with{" "}
+                    {h.heroTitleLead}{" "}
                     <span className="text-primary underline decoration-secondary-container decoration-wavy decoration-2">
-                      AI &amp; AR
+                      {h.heroTitleAccent}
                     </span>
                   </h1>
                   <p className="mb-8 max-w-xl font-body-lg text-body-lg leading-relaxed text-on-surface-variant">
-                    Use appliance diagnostics, camera-assisted repair
-                    guidance, and browse current parts and appliance listings
-                    from the connected HoDoWo marketplace.
+                    {h.heroDescription}
                   </p>
                   <div className="mb-10 flex w-full flex-col items-stretch gap-4 sm:w-auto sm:flex-row sm:items-center">
                     <a
@@ -378,7 +396,7 @@ export default async function Home() {
                       href="#mobile-app"
                     >
                       <Icon className="text-xl transition-transform group-hover:scale-110">android</Icon>
-                      <span>Download Mobile App</span>
+                      <span>{h.heroDownloadMobileApp}</span>
                       <Icon className="text-sm">arrow_forward</Icon>
                     </a>
                     <a
@@ -386,21 +404,21 @@ export default async function Home() {
                       href="/seller"
                     >
                       <Icon className="text-lg text-primary">storefront</Icon>
-                      <span>Become an Official Seller</span>
+                      <span>{h.heroBecomeSeller}</span>
                     </a>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-label-sm text-label-sm text-on-surface-variant">
                     <span className="flex items-center gap-1.5">
                       <Icon className="text-base text-primary">android</Icon>
-                      Android app
+                      {h.heroAndroidApp}
                     </span>
                     <span className="flex items-center gap-1.5">
                       <Icon className="text-base text-primary">chat</Icon>
-                      AI diagnosis
+                      {h.heroAiDiagnosis}
                     </span>
                     <span className="flex items-center gap-1.5">
                       <Icon className="text-base text-primary">verified</Icon>
-                      Live listings
+                      {h.heroLiveListingsChip}
                     </span>
                   </div>
                   <div className="mt-10 flex w-full items-center gap-4 border-t border-surface-container-high pt-6">
@@ -423,13 +441,15 @@ export default async function Home() {
                     <div className="flex flex-col">
                       <p className="font-label-md text-label-md font-semibold text-on-surface">
                         {result.state === "loaded"
-                          ? `${result.data.counts.listings} live listings across ${result.data.counts.brands} brands`
-                          : "Live marketplace data"}
+                          ? h.heroCountsLine
+                              .replace("{listings}", String(result.data.counts.listings))
+                              .replace("{brands}", String(result.data.counts.brands))
+                          : h.heroCountsFallback}
                       </p>
                       <p className="font-body-sm text-body-sm text-on-surface-variant">
                         {result.state === "loaded"
-                          ? brands.slice(0, 3).join(" · ") || "Current catalogue"
-                          : "Listings and brands load directly from HoDoWo"}
+                          ? brands.slice(0, 3).join(" · ") || h.heroCatalogueCurrent
+                          : h.heroCountsSubUnavailable}
                       </p>
                     </div>
                   </div>
@@ -438,22 +458,22 @@ export default async function Home() {
                 <div className="relative flex items-center justify-center py-4 lg:col-span-6">
                   <div className="relative w-full max-w-[376px]">
                     <DeviceFrame zoom={0.82}>
-                      <ScreenVideo label="HoDoWo mobile app showing a repair guide and suggested part" />
+                      <ScreenVideo label={h.heroVideoLabel} />
                     </DeviceFrame>
                     <div className="absolute -bottom-4 -left-10 z-30 hidden items-center gap-3 rounded-xl border border-surface-container bg-surface-container-lowest/95 p-3 shadow-xl backdrop-blur-xl sm:flex">
                       <BrandMark className="h-10 w-10" />
                       <span>
                         <span className="block font-label-md text-label-md font-bold text-on-surface">
-                          HoDoWo Mobile App
+                          {h.heroAppCardTitle}
                         </span>
                         <span className="block font-body-sm text-body-sm text-on-surface-variant">
-                          App screen preview
+                          {h.heroAppCardSub}
                         </span>
                       </span>
                     </div>
                     <div className="absolute -right-4 -top-3 z-30 hidden items-center gap-2 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-on-primary shadow-lg sm:flex">
                       <span className="h-2 w-2 rounded-full bg-primary-fixed" />
-                      Mobile App Preview
+                      {h.heroPreviewPill}
                     </div>
                   </div>
                 </div>
@@ -464,16 +484,16 @@ export default async function Home() {
           <section className="min-h-[92px] w-full bg-surface-container-low py-8">
             <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-6 px-6 md:flex-row lg:px-12">
               <span className="max-w-[280px] shrink-0 whitespace-normal text-center font-label-md text-label-md font-semibold uppercase tracking-wider text-secondary md:max-w-none md:text-left">
-                Brands in current marketplace listings
+                {h.brandsStripLabel}
               </span>
               <div className="flex min-h-[148px] w-full flex-wrap items-center justify-center gap-8 opacity-75 transition-all md:min-h-0 md:w-auto md:justify-end">
                 {result.state === "unavailable" ? (
                   <div className="max-w-xs text-center md:text-right">
                     <span className="block font-headline-md text-headline-md font-bold tracking-tight text-on-surface-variant">
-                      Live brand data is unavailable
+                      {h.brandsUnavailable}
                     </span>
                     <span className="mt-2 block font-body-sm text-body-sm text-on-surface-variant md:hidden">
-                      Brand names appear here when the HoDoWo catalogue is reachable.
+                      {h.brandsUnavailableHint}
                     </span>
                   </div>
                 ) : brands.length > 0 ? (
@@ -488,10 +508,10 @@ export default async function Home() {
                 ) : (
                   <div className="max-w-xs text-center md:text-right">
                     <span className="block font-headline-md text-headline-md font-bold tracking-tight text-on-surface-variant">
-                      No brands in the current catalogue selection
+                      {h.brandsEmpty}
                     </span>
                     <span className="mt-2 block font-body-sm text-body-sm text-on-surface-variant md:hidden">
-                      Brand names update with available marketplace listings.
+                      {h.brandsEmptyHint}
                     </span>
                   </div>
                 )}
@@ -503,15 +523,13 @@ export default async function Home() {
             <div className="mx-auto max-w-7xl px-6 lg:px-12">
               <div className="mb-16 max-w-2xl">
                 <span className="mb-2 block font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary">
-                  Three ways HoDoWo can help
+                  {h.threeWaysEyebrow}
                 </span>
                 <h2 className="mb-4 font-headline-lg text-headline-lg font-extrabold tracking-tight text-on-surface lg:text-display-lg lg:leading-tight">
-                  From appliance diagnosis to the next repair step
+                  {h.threeWaysTitle}
                 </h2>
                 <p className="font-body-lg text-body-lg text-on-surface-variant">
-                  Explore the app’s diagnostic and camera-assisted repair
-                  tools, then check current parts and appliance listings
-                  supplied by the HoDoWo marketplace.
+                  {h.threeWaysText}
                 </p>
               </div>
               <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
@@ -521,21 +539,19 @@ export default async function Home() {
                       <Icon className="text-2xl">chat</Icon>
                     </div>
                     <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                      01 // AI Vision
+                      {h.card1Tag}
                     </span>
                   </div>
                   <h3 className="mb-2 font-title-lg text-title-lg font-bold text-on-surface">
-                    AI Instant Diagnosis
+                    {h.card1Title}
                   </h3>
                   <p className="mb-5 font-body-sm text-body-sm text-on-surface-variant">
-                    Describe an appliance issue or enter an error code to
-                    explore relevant troubleshooting guidance in the HoDoWo
-                    app.
+                    {h.card1Text}
                   </p>
                   <div id="ai-diagnosis" className="relative mt-auto flex h-[340px] justify-center overflow-hidden rounded-2xl border-2 border-inverse-surface/10 bg-surface-container-low shadow-lg">
                     <AppScreenshot
                       image={diagnosisScreenshot}
-                      alt="HoDoWo appliance diagnosis screen"
+                      alt={h.imageAltDiagnosis}
                       className="h-full w-full object-cover object-top"
                     />
                   </div>
@@ -543,7 +559,7 @@ export default async function Home() {
                     className="mt-5 inline-flex items-center gap-2 font-label-md text-label-md text-primary"
                     href="#mobile-app"
                   >
-                    Explore AI diagnostic chat <Icon className="text-sm">arrow_forward</Icon>
+                    {h.card1Link} <Icon className="text-sm">arrow_forward</Icon>
                   </a>
                 </article>
 
@@ -553,21 +569,19 @@ export default async function Home() {
                       <Icon className="text-2xl">view_in_ar</Icon>
                     </div>
                     <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                      02 // Spatial Guidance
+                      {h.card2Tag}
                     </span>
                   </div>
                   <h3 className="mb-2 font-title-lg text-title-lg font-bold text-on-surface">
-                    ARCore Repair Guidance
+                    {h.card2Title}
                   </h3>
                   <p className="mb-5 font-body-sm text-body-sm text-on-surface-variant">
-                    Use the camera-assisted tools to inspect appliance
-                    controls and follow repair guidance available in the
-                    Android app.
+                    {h.card2Text}
                   </p>
                   <div id="ar-repair" className="relative mt-auto flex h-[340px] justify-center overflow-hidden rounded-2xl border-2 border-inverse-surface/10 bg-surface-container-low shadow-lg">
                     <AppScreenshot
                       image={arControlsScreenshot}
-                      alt="HoDoWo camera-assisted appliance controls screen"
+                      alt={h.imageAltArControls}
                       className="h-full w-full object-cover object-top"
                     />
                   </div>
@@ -575,7 +589,7 @@ export default async function Home() {
                     className="mt-5 inline-flex items-center gap-2 font-label-md text-label-md text-primary"
                     href="#mobile-app"
                   >
-                    Experience AR repair <Icon className="text-sm">arrow_forward</Icon>
+                    {h.card2Link} <Icon className="text-sm">arrow_forward</Icon>
                   </a>
                 </article>
 
@@ -585,15 +599,14 @@ export default async function Home() {
                       <Icon className="text-2xl">storefront</Icon>
                     </div>
                     <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                      03 // Parts Hub
+                      {h.card3Tag}
                     </span>
                   </div>
                   <h3 className="mb-2 font-title-lg text-title-lg font-bold text-on-surface">
-                    Live Marketplace
+                    {h.card3Title}
                   </h3>
                   <p className="mb-5 font-body-sm text-body-sm text-on-surface-variant">
-                    Browse available parts and appliances, with listing
-                    details and prices retrieved from the HoDoWo backend.
+                    {h.card3Text}
                   </p>
                   <div id="marketplace" className="relative mt-auto flex h-[340px] items-center justify-center overflow-hidden rounded-2xl border-2 border-inverse-surface/10 bg-surface-container-low p-3 shadow-lg">
                     <video
@@ -604,16 +617,16 @@ export default async function Home() {
                       muted
                       playsInline
                       preload="auto"
-                      aria-label="HoDoWo marketplace spare-parts screen"
+                      aria-label={h.card3VideoLabel}
                     >
-                      Your browser does not support the video tag.
+                      {getMessages(lang).marketplace.videoUnsupported}
                     </video>
                   </div>
                   <a
                     className="mt-5 inline-flex items-center gap-2 font-label-md text-label-md text-primary"
                     href="#featured-items"
                   >
-                    Browse current listings <Icon className="text-sm">arrow_forward</Icon>
+                    {h.card3Link} <Icon className="text-sm">arrow_forward</Icon>
                   </a>
                 </article>
               </div>
@@ -626,80 +639,77 @@ export default async function Home() {
                 <div>
                   <div className="mb-3 flex items-center gap-2 font-label-sm text-label-sm font-bold uppercase leading-6 tracking-wider text-primary">
                     <BrandMark className="h-4 w-4 rounded-md border-2 p-0.5" />
-                    Mobile Suite Experience
+                    {h.suiteEyebrow}
                   </div>
                   <h2 className="mb-4 font-headline-lg text-headline-lg font-extrabold tracking-tight text-on-surface lg:text-display-lg">
-                    Explore the Howdowo Mobile App
+                    {h.suiteTitle}
                   </h2>
                   <p className="max-w-2xl font-body-lg text-body-lg text-on-surface-variant">
-                    Explore the app’s diagnostic chat, camera-assisted repair
-                    screens, marketplace listings, appliance profiles, and
-                    manuals.
+                    {h.suiteText}
                     <span className="lg:hidden">
-                      {" "}Listing details are shown when live backend data is
-                      available.
+                      {h.suiteTextMobile}
                     </span>
                   </p>
                 </div>
               </div>
               <div className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-5">
                 <article className="group flex flex-col rounded-2xl border border-surface-container bg-surface-container-lowest p-4 shadow-md transition-all hover:shadow-xl">
-                  <p className="mb-2 font-title-md text-title-md text-on-surface">Home</p>
+                  <p className="mb-2 font-title-md text-title-md text-on-surface">{h.suiteCardHomeTitle}</p>
                   <p className="mb-2 line-clamp-2 min-h-10 font-body-sm text-body-sm text-on-surface-variant">
-                    Quick access to diagnostics, marketplace, and recent manuals.
+                    {h.suiteCardHomeText}
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
                       image={homeScreenshot}
-                      alt="Howdowo app home screen"
+                      alt={h.imageAltHomeScreen}
                     />
                   </div>
                 </article>
                 <article className="group flex flex-col rounded-2xl border border-surface-container bg-surface-container-lowest p-4 shadow-md transition-all hover:shadow-xl">
-                  <p className="mb-2 font-title-md text-title-md text-on-surface">AI Chat</p>
+                  <p className="mb-2 font-title-md text-title-md text-on-surface">{h.suiteCardChatTitle}</p>
                   <p className="mb-2 line-clamp-2 min-h-10 font-body-sm text-body-sm text-on-surface-variant">
-                    Send an appliance question and review the guidance.
+                    {h.suiteCardChatText}
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
                       image={chatScreenshot}
-                      alt="Howdowo AI chat screen"
+                      alt={h.imageAltChatScreen}
                     />
                   </div>
                 </article>
                 <article className="group flex flex-col rounded-2xl border border-surface-container bg-surface-container-lowest p-4 shadow-md transition-all hover:shadow-xl">
-                  <p className="mb-2 font-title-md text-title-md text-on-surface">Market</p>
+                  <p className="mb-2 font-title-md text-title-md text-on-surface">{h.suiteCardMarketTitle}</p>
                   <p className="mb-2 line-clamp-2 min-h-10 font-body-sm text-body-sm text-on-surface-variant">
-                    Browse listings and parts in the marketplace.
+                    {h.suiteCardMarketText}
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
                       image={marketScreenshot}
-                      alt="Howdowo marketplace screen"
+                      alt={h.imageAltMarketScreen}
                     />
                   </div>
                 </article>
                 <article className="group flex flex-col rounded-2xl border border-surface-container bg-surface-container-lowest p-4 shadow-md transition-all hover:shadow-xl">
-                  <p className="mb-2 font-title-md text-title-md text-on-surface">AR Core</p>
+                  <p className="mb-2 font-title-md text-title-md text-on-surface">{h.suiteCardArTitle}</p>
                   <p className="mb-2 line-clamp-2 min-h-10 font-body-sm text-body-sm text-on-surface-variant">
-                    Use live camera overlays to inspect appliance controls.
+                    {h.suiteCardArText}
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
                       image={arScreenshot}
-                      alt="Howdowo augmented reality repair screen"
+                      alt={h.imageAltArScreen}
                     />
                   </div>
                 </article>
                 <article className="group flex flex-col rounded-2xl border border-surface-container bg-surface-container-lowest p-4 shadow-md transition-all hover:shadow-xl">
-                  <p className="mb-2 font-title-md text-title-md text-on-surface">Profile</p>
+                  <p className="mb-2 font-title-md text-title-md text-on-surface">{h.suiteCardProfileTitle}</p>
                   <p className="mb-2 line-clamp-2 min-h-10 font-body-sm text-body-sm text-on-surface-variant">
-                    Keep registered appliances and manuals together.
+                    {h.suiteCardProfileText}
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
                       image={profileScreenshot}
-                      alt="Howdowo profile and registered appliances screen"
+                      alt={h.imageAltProfileScreen}
                     />
                   </div>
                 </article>
@@ -715,19 +725,18 @@ export default async function Home() {
                 <div className="relative z-10">
                   <div className="mb-4 max-w-3xl">
                     <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-white/10 px-3.5 py-1 font-label-md text-label-md font-semibold uppercase tracking-wider text-cyan-300 backdrop-blur-sm">
-                      Instant Diagnostic Workflow
+                      {h.workflowPill}
                     </span>
                     <h2 className="mb-3 font-display-lg text-display-lg font-extrabold tracking-tight text-white lg:text-[42px] lg:leading-[48px]">
                       <span className="lg:hidden">
-                        From appliance issue to diagnosis, repair, and parts
+                        {h.workflowTitleMobile}
                       </span>
                       <span className="hidden lg:inline">
-                        From an appliance issue to repair guidance
+                        {h.workflowTitleDesktop}
                       </span>
                     </h2>
                     <p className="font-body-lg text-body-lg leading-relaxed text-primary-fixed">
-                      Describe the problem, follow the repair guidance, then
-                      check current products in the live marketplace.
+                      {h.workflowText}
                     </p>
                   </div>
                   <div className="my-10 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -738,27 +747,25 @@ export default async function Home() {
                             <Icon className="text-2xl">photo_camera</Icon>
                           </span>
                           <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary-fixed">
-                            Step 01
+                            {h.step01}
                           </span>
                         </div>
                         <h3 className="mb-2 text-xl font-bold text-white">
-                          Describe the appliance issue
+                          {h.wfStep1Title}
                         </h3>
                         <p className="font-body-sm text-body-sm leading-relaxed text-primary-fixed">
-                          Start with an appliance photo or describe the
-                          symptoms to explore relevant diagnostic guidance
-                          available in HoDoWo.
+                          {h.wfStep1Text}
                         </p>
                       </div>
                       <div className="mt-6 rounded-xl border border-white/10 bg-black/30 p-4">
                         <div className="flex items-center gap-3">
                           <Icon className="text-xl text-cyan-300">image_search</Icon>
                           <span className="font-label-md text-label-md text-white">
-                            Appliance diagnosis
+                            {h.wfStep1InnerTitle}
                           </span>
                         </div>
                         <p className="mt-2 font-body-sm text-body-sm text-white/70">
-                          Review the diagnostic guidance available in the app
+                          {h.wfStep1InnerText}
                         </p>
                       </div>
                     </article>
@@ -770,23 +777,18 @@ export default async function Home() {
                             <Icon className="text-2xl">view_in_ar</Icon>
                           </span>
                           <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary-fixed">
-                            Step 02
+                            {h.step02}
                           </span>
                         </div>
                         <h3 className="mb-2 text-xl font-bold text-white">
-                          Follow repair guidance
+                          {h.wfStep2Title}
                         </h3>
                         <p className="font-body-sm text-body-sm leading-relaxed text-primary-fixed">
                           <span className="lg:hidden">
-                            Follow the repair guidance available in HoDoWo and
-                            use camera tools to inspect appliance controls.
-                            Instructions are shown for the selected appliance,
-                            and available guidance can vary by model and app
-                            support.
+                            {h.wfStep2TextMobile}
                           </span>
                           <span className="hidden lg:inline">
-                            Follow available repair guidance and use camera
-                            tools to inspect appliance controls.
+                            {h.wfStep2TextDesktop}
                           </span>
                         </p>
                       </div>
@@ -794,12 +796,11 @@ export default async function Home() {
                         <div className="flex items-center gap-3">
                           <Icon className="text-xl text-purple-300">fact_check</Icon>
                           <span className="font-label-md text-label-md text-white">
-                            Guided repair steps
+                            {h.wfStep2InnerTitle}
                           </span>
                         </div>
                         <p className="mt-2 font-body-sm text-body-sm text-white/70">
-                          Check the instructions for your appliance before
-                          continuing
+                          {h.wfStep2InnerText}
                         </p>
                       </div>
                     </article>
@@ -811,23 +812,18 @@ export default async function Home() {
                             <Icon className="text-2xl">storefront</Icon>
                           </span>
                           <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary-fixed">
-                            Step 03
+                            {h.step03}
                           </span>
                         </div>
                         <h3 className="mb-2 text-xl font-bold text-white">
-                          Check the live marketplace
+                          {h.wfStep3Title}
                         </h3>
                         <p className="mb-5 font-body-sm text-body-sm leading-relaxed text-primary-fixed">
                           <span className="lg:hidden">
-                            Browse available appliance parts and listings from
-                            the HoDoWo marketplace. Product details, prices,
-                            and availability are retrieved from the backend
-                            when supplied by sellers. Review the current
-                            listing information before choosing an item.
+                            {h.wfStep3TextMobile}
                           </span>
                           <span className="hidden lg:inline">
-                            Product details and prices come from current
-                            HoDoWo marketplace listings.
+                            {h.wfStep3TextDesktop}
                           </span>
                         </p>
                       </div>
@@ -836,9 +832,10 @@ export default async function Home() {
                           item={item}
                           currency={result.data.currency}
                           backendUrl={result.backendUrl}
+                          lang={lang}
                         />
                       ) : (
-                        <ProductPreview result={result} item={undefined} />
+                        <ProductPreview result={result} item={undefined} lang={lang} />
                       )}
                     </article>
                   </div>
@@ -855,15 +852,13 @@ export default async function Home() {
             <div className="mx-auto max-w-7xl px-6 lg:px-12">
               <div className="mx-auto mb-16 max-w-3xl text-center">
                 <span className="mb-3 block font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary">
-                  Live Marketplace
+                  {h.statsEyebrow}
                 </span>
                 <h2 className="mb-4 font-headline-lg text-headline-lg font-extrabold tracking-tight text-on-surface lg:text-display-lg">
-                  Live marketplace and catalogue details
+                  {h.statsTitle}
                 </h2>
                 <p className="font-body-lg text-body-lg text-on-surface-variant">
-                  Current listing totals, represented brands, and catalogue
-                  currency come directly from the HoDoWo backend. Details
-                  update as the live catalogue changes.
+                  {h.statsText}
                 </p>
               </div>
               <div className="mb-16 grid grid-cols-1 gap-6 sm:grid-cols-3">
@@ -875,10 +870,10 @@ export default async function Home() {
                     {result.state === "loaded" ? result.data.counts.listings : "—"}
                   </p>
                   <h3 className="mb-2 font-title-md text-title-md font-bold text-on-surface">
-                    Available marketplace listings
+                    {h.statListingsTitle}
                   </h3>
                   <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    In-stock products currently available through the catalogue.
+                    {h.statListingsText}
                   </p>
                 </article>
                 <article className="flex flex-col items-center rounded-2xl bg-surface-container-lowest p-8 text-center shadow-md">
@@ -889,10 +884,10 @@ export default async function Home() {
                     {result.state === "loaded" ? result.data.counts.brands : "—"}
                   </p>
                   <h3 className="mb-2 font-title-md text-title-md font-bold text-on-surface">
-                    Brands represented
+                    {h.statBrandsTitle}
                   </h3>
                   <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    Different brands represented by current in-stock listings.
+                    {h.statBrandsText}
                   </p>
                 </article>
                 <article className="flex flex-col items-center rounded-2xl bg-surface-container-lowest p-8 text-center shadow-md">
@@ -903,26 +898,23 @@ export default async function Home() {
                     {result.state === "loaded" ? result.data.currency : "—"}
                   </p>
                   <h3 className="mb-2 font-title-md text-title-md font-bold text-on-surface">
-                    Catalogue currency
+                    {h.statCurrencyTitle}
                   </h3>
                   <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    Prices use the currency configured in HoDoWo for current
-                    listings.
+                    {h.statCurrencyText}
                   </p>
                 </article>
               </div>
               <div className="flex flex-col items-center justify-between gap-10 rounded-3xl bg-surface-container-lowest p-8 shadow-xl lg:flex-row lg:p-12">
                 <div className="max-w-2xl space-y-4">
                   <span className="block font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary">
-                    Mobile Field Station
+                    {h.fieldEyebrow}
                   </span>
                   <h3 className="font-headline-lg text-headline-lg font-extrabold tracking-tight text-on-surface">
-                    Put Howdowo in Your Tool Pocket Today
+                    {h.fieldTitle}
                   </h3>
                   <p className="font-body-lg text-body-lg text-on-surface-variant">
-                    Explore appliance diagnosis, camera-assisted repair
-                    guidance, and current marketplace listings in the
-                    Howdowo app.
+                    {h.fieldText}
                   </p>
                   <a
                     className="inline-flex items-center gap-3 rounded-xl bg-inverse-surface px-5 py-3 font-label-md text-label-md text-on-primary shadow-sm transition-colors hover:bg-inverse-surface/90"
@@ -933,7 +925,7 @@ export default async function Home() {
                       <span className="block text-[10px] uppercase text-surface-dim">
                         Howdowo
                       </span>
-                      Explore the mobile app
+                      {h.fieldButtonSub}
                     </span>
                   </a>
                 </div>
@@ -941,15 +933,15 @@ export default async function Home() {
                   <div className="mb-3 h-36 w-36 overflow-hidden rounded-xl bg-surface-container-lowest shadow-inner">
                     <AppScreenshot
                       image={chatScreenshot}
-                      alt="Howdowo mobile app screen preview"
+                      alt={h.fieldAlt}
                       className="h-full w-full object-cover object-top"
                     />
                   </div>
                   <span className="font-label-md text-label-md font-semibold text-on-surface">
-                    Howdowo mobile app
+                    {h.fieldCaptionTitle}
                   </span>
                   <span className="mt-1 max-w-40 font-body-sm text-body-sm text-on-surface-variant">
-                    Troubleshooting and repair guidance
+                    {h.fieldCaptionText}
                   </span>
                 </div>
               </div>
@@ -969,51 +961,50 @@ export default async function Home() {
                 </span>
               </a>
               <p className="font-body-md text-body-md text-on-surface-variant">
-                Appliance troubleshooting, repair guidance, and a live parts
-                marketplace.
+                {h.footerTagline}
               </p>
             </div>
             <div>
               <h4 className="mb-4 font-title-md text-title-md text-on-surface">
-                Products &amp; Features
+                {h.footerColProducts}
               </h4>
               <ul className="space-y-3 font-body-md text-body-md text-on-surface-variant">
-                <li><a className="transition-colors hover:text-primary" href="#ai-diagnosis">AI troubleshooting</a></li>
-                <li><a className="transition-colors hover:text-primary" href="#ar-repair">Camera-assisted repair</a></li>
-                <li><a className="transition-colors hover:text-primary" href="#marketplace">Marketplace listings</a></li>
+                <li><a className="transition-colors hover:text-primary" href="#ai-diagnosis">{h.footerAiTroubleshooting}</a></li>
+                <li><a className="transition-colors hover:text-primary" href="#ar-repair">{h.footerCameraRepair}</a></li>
+                <li><a className="transition-colors hover:text-primary" href="#marketplace">{h.footerMarketplaceListings}</a></li>
               </ul>
             </div>
             <div>
               <h4 className="mb-4 font-title-md text-title-md text-on-surface">
-                Platform &amp; Sellers
+                {h.footerColPlatform}
               </h4>
               <ul className="space-y-3 font-body-md text-body-md text-on-surface-variant">
-                <li><a className="transition-colors hover:text-primary" href="#marketplace">Marketplace listings</a></li>
-                <li><a className="transition-colors hover:text-primary" href="/seller">Seller portal</a></li>
-                <li><a className="transition-colors hover:text-primary" href="#ai-diagnosis">Appliance diagnostics</a></li>
-                <li><a className="transition-colors hover:text-primary" href="#ar-repair">Camera-assisted repair</a></li>
+                <li><a className="transition-colors hover:text-primary" href="#marketplace">{h.footerMarketplaceListings}</a></li>
+                <li><a className="transition-colors hover:text-primary" href="/seller">{h.footerSellerPortal}</a></li>
+                <li><a className="transition-colors hover:text-primary" href="#ai-diagnosis">{h.footerDiagnostics}</a></li>
+                <li><a className="transition-colors hover:text-primary" href="#ar-repair">{h.footerCameraRepair}</a></li>
               </ul>
             </div>
             <div>
               <h4 className="mb-4 font-title-md text-title-md text-on-surface">
-                Mobile &amp; Telemetry
+                {h.footerColMobile}
               </h4>
               <p className="mb-4 font-body-sm text-body-sm text-on-surface-variant">
-                App screens and current marketplace details from HoDoWo.
+                {h.footerMobileText}
               </p>
               <a
                 className="inline-flex items-center gap-2 rounded-lg bg-surface-container-highest px-4 py-2.5 font-label-md text-label-md text-on-surface transition-colors hover:bg-surface-variant"
                 href="#mobile-app"
               >
                 <Icon className="text-lg">android</Icon>
-                Explore the app
+                {h.footerExploreApp}
               </a>
             </div>
           </div>
           <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-outline-variant/50 pt-8 font-body-sm text-body-sm text-on-surface-variant md:flex-row">
             <p>© {new Date().getFullYear()} Howdowo</p>
             <a className="transition-colors hover:text-on-surface" href="#home">
-              Back to top
+              {h.footerBackToTop}
             </a>
           </div>
         </div>
