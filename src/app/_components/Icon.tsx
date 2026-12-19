@@ -6,7 +6,7 @@ export function Icon({
   className?: string;
 }) {
   return (
-    <span className={`material-symbols-outlined ${className}`} aria-hidden="true">
+    <span translate="no" className={`material-symbols-outlined ${className}`} aria-hidden="true">
       {children}
     </span>
   );

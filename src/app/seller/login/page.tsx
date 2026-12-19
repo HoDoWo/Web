@@ -247,7 +247,7 @@ function SellerLoginPageContent() {
             href="/"
             className="font-label-lg text-label-lg text-on-surface hover:text-primary transition-colors flex items-center gap-2"
           >
-            <span className="material-symbols-outlined text-lg">home</span>
+            <span translate="no" className="material-symbols-outlined text-lg">home</span>
             Back to Home
           </Link>
           <Link
@@ -259,7 +259,7 @@ function SellerLoginPageContent() {
           <LanguageSwitcher />
           <div className="h-5 w-px bg-outline-variant/40 ml-space-xs hidden sm:block" />
           <div className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-xs font-bold uppercase tracking-wider">
-            <span className="material-symbols-outlined text-sm">verified</span>
+            <span translate="no" className="material-symbols-outlined text-sm">verified</span>
             OEM Verified
           </div>
         </div>
@@ -272,7 +272,7 @@ function SellerLoginPageContent() {
           <div className="lg:col-span-5 flex flex-col gap-4 order-2 lg:order-1 pt-2">
             <div className="flex flex-col gap-1">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm font-bold uppercase tracking-wider self-start">
-                <span className="material-symbols-outlined text-sm">military_tech</span>
+                <span translate="no" className="material-symbols-outlined text-sm">military_tech</span>
                 <span>Partner Tier System</span>
               </div>
               <h1 className="font-headline-lg text-2xl font-extrabold text-on-surface tracking-tight mt-1">
@@ -315,7 +315,7 @@ function SellerLoginPageContent() {
                 <div className="pt-2.5 border-t border-outline-variant/20 space-y-1">
                   <div className="text-[11px] text-primary font-bold uppercase">Full Dashboard Access</div>
                   <div className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
-                    <span className="material-symbols-outlined text-sm text-emerald-600">check_circle</span>
+                    <span translate="no" className="material-symbols-outlined text-sm text-emerald-600">check_circle</span>
                     <span>Overview, Inventory, Add Product, Orders, Analytics &amp; AI Diagnostic Demand</span>
                   </div>
                 </div>
@@ -352,11 +352,11 @@ function SellerLoginPageContent() {
                 <div className="pt-2.5 border-t border-outline-variant/20 space-y-1">
                   <div className="text-[11px] text-on-surface font-bold uppercase">Standard Dashboard Access</div>
                   <div className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
-                    <span className="material-symbols-outlined text-sm text-emerald-600">check_circle</span>
+                    <span translate="no" className="material-symbols-outlined text-sm text-emerald-600">check_circle</span>
                     <span>Inventory, Orders &amp; Basic Analytics</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-[11px] text-secondary">
-                    <span className="material-symbols-outlined text-sm text-outline">block</span>
+                    <span translate="no" className="material-symbols-outlined text-sm text-outline">block</span>
                     <span>AI Diagnostic Demand restricted</span>
                   </div>
                 </div>
@@ -393,11 +393,11 @@ function SellerLoginPageContent() {
                 <div className="pt-2.5 border-t border-outline-variant/20 space-y-1">
                   <div className="text-[11px] text-on-surface font-bold uppercase">Basic Dashboard Access</div>
                   <div className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
-                    <span className="material-symbols-outlined text-sm text-emerald-600">check_circle</span>
+                    <span translate="no" className="material-symbols-outlined text-sm text-emerald-600">check_circle</span>
                     <span>Inventory, Add Product &amp; Orders only</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-[11px] text-secondary">
-                    <span className="material-symbols-outlined text-sm text-outline">block</span>
+                    <span translate="no" className="material-symbols-outlined text-sm text-outline">block</span>
                     <span>Analytics &amp; AI Diagnostic Demand restricted</span>
                   </div>
                 </div>
@@ -427,7 +427,7 @@ function SellerLoginPageContent() {
                       : "text-on-surface-variant hover:text-on-surface"
                   }`}
                 >
-                  <span className="material-symbols-outlined text-lg">login</span>
+                  <span translate="no" className="material-symbols-outlined text-lg">login</span>
                   Sign In
                 </button>
                 <button
@@ -439,14 +439,14 @@ function SellerLoginPageContent() {
                       : "text-on-surface-variant hover:text-on-surface"
                   }`}
                 >
-                  <span className="material-symbols-outlined text-lg">person_add</span>
+                  <span translate="no" className="material-symbols-outlined text-lg">person_add</span>
                   Create Seller Account
                 </button>
               </div>
 
               {errorMessage && (
                 <div className="mb-6 p-4 bg-error-container text-on-error-container rounded-xl text-sm font-medium flex items-center gap-3">
-                  <span className="material-symbols-outlined shrink-0">error</span>
+                  <span translate="no" className="material-symbols-outlined shrink-0">error</span>
                   <span>{errorMessage}</span>
                 </div>
               )}
@@ -466,7 +466,7 @@ function SellerLoginPageContent() {
                       Corporate Work Email
                     </label>
                     <div className="relative flex items-center">
-                      <span className="material-symbols-outlined absolute left-3.5 text-secondary text-lg">mail</span>
+                      <span translate="no" className="material-symbols-outlined absolute left-3.5 text-secondary text-lg">mail</span>
                       <input
                         id="login-email"
                         type="email"
@@ -487,7 +487,7 @@ function SellerLoginPageContent() {
                       <a href="#forgot" className="text-xs text-primary font-semibold hover:underline">Forgot password?</a>
                     </div>
                     <div className="relative flex items-center">
-                      <span className="material-symbols-outlined absolute left-3.5 text-secondary text-lg">lock</span>
+                      <span translate="no" className="material-symbols-outlined absolute left-3.5 text-secondary text-lg">lock</span>
                       <input
                         id="login-password"
                         type={showLoginPassword ? "text" : "password"}
@@ -502,7 +502,7 @@ function SellerLoginPageContent() {
                         onClick={() => setShowLoginPassword(!showLoginPassword)}
                         className="absolute right-3.5 text-secondary hover:text-on-surface cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-lg">
+                        <span translate="no" className="material-symbols-outlined text-lg">
                           {showLoginPassword ? "visibility_off" : "visibility"}
                         </span>
                       </button>
@@ -528,7 +528,7 @@ function SellerLoginPageContent() {
                     className="w-full h-12 bg-primary text-on-primary rounded-xl font-bold hover:bg-primary-container transition-colors shadow-sm disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>{isSubmitting ? "Signing in..." : "Sign In to Seller Central"}</span>
-                    <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                    <span translate="no" className="material-symbols-outlined text-lg">arrow_forward</span>
                   </button>
                 </form>
               ) : registrationStep === "verify" ? (
@@ -574,7 +574,7 @@ function SellerLoginPageContent() {
               ) : registrationStep === "waiting" ? (
                 <div className="text-center space-y-4 py-8">
                   <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
-                    <span className="material-symbols-outlined text-3xl">pending_actions</span>
+                    <span translate="no" className="material-symbols-outlined text-3xl">pending_actions</span>
                   </div>
                   <h3 className="text-xl font-bold">Company Pending Verification</h3>
                   <p className="text-sm text-on-surface-variant max-w-sm mx-auto">
@@ -591,7 +591,7 @@ function SellerLoginPageContent() {
               ) : registrationStep === "done" ? (
                 <div className="text-center space-y-4 py-8">
                   <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
-                    <span className="material-symbols-outlined text-3xl">check_circle</span>
+                    <span translate="no" className="material-symbols-outlined text-3xl">check_circle</span>
                   </div>
                   <h3 className="text-xl font-bold">Company Verified &amp; Active!</h3>
                   <p className="text-sm text-on-surface-variant max-w-sm mx-auto">
@@ -621,7 +621,7 @@ function SellerLoginPageContent() {
                       Company Legal Name
                     </label>
                     <div className="relative flex items-center">
-                      <span className="material-symbols-outlined absolute left-3.5 text-secondary text-lg">domain</span>
+                      <span translate="no" className="material-symbols-outlined absolute left-3.5 text-secondary text-lg">domain</span>
                       <input
                         id="reg-company"
                         type="text"
@@ -804,7 +804,7 @@ function SellerLoginPageContent() {
                         onClick={() => setShowRegPassword(!showRegPassword)}
                         className="absolute right-3.5 text-secondary hover:text-on-surface cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-lg">
+                        <span translate="no" className="material-symbols-outlined text-lg">
                           {showRegPassword ? "visibility_off" : "visibility"}
                         </span>
                       </button>
@@ -832,7 +832,7 @@ function SellerLoginPageContent() {
                     className="w-full h-12 bg-primary text-on-primary rounded-xl font-bold hover:bg-primary-container transition-colors shadow-sm disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>{isSubmitting ? "Processing Registration..." : "Submit Registration for Verification"}</span>
-                    <span className="material-symbols-outlined text-lg">arrow_forward</span>
+                    <span translate="no" className="material-symbols-outlined text-lg">arrow_forward</span>
                   </button>
                 </form>
               )}

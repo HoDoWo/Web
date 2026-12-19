@@ -26,7 +26,7 @@ export async function PublicHeader({ currentPath = "home" }: PublicHeaderProps) 
         <Link className="flex items-center gap-3" href={homeHref} aria-label="HoDoWo home">
           <BrandMark className="h-10 w-10" />
           <span className="flex flex-col">
-            <span className="font-headline-md text-headline-md leading-tight tracking-tight text-primary">
+            <span translate="no" className="font-headline-md text-headline-md leading-tight tracking-tight text-primary">
               Howdowo
             </span>
             <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">

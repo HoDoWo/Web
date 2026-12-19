@@ -52,7 +52,7 @@ export function WorkerProfileSection({
 
   const badge = (
     <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-md font-label-md">
-      <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: '"FILL" 1' }}>
+      <span translate="no" className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: '"FILL" 1' }}>
         badge
       </span>
       {seller.role || tr("Admin • Parts Specialist")}
@@ -159,7 +159,7 @@ export function WorkerProfileSection({
                 <div className="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/60 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-lg bg-surface-container-lowest border border-outline-variant flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-primary text-[20px]">inventory_2</span>
+                      <span translate="no" className="material-symbols-outlined text-primary text-[20px]">inventory_2</span>
                     </div>
                     <div>
                       <p className="text-label-lg font-label-lg text-on-surface">{tr("Inventory Management")}</p>
@@ -171,7 +171,7 @@ export function WorkerProfileSection({
                 <div className="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/60 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-lg bg-surface-container-lowest border border-outline-variant flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-primary text-[20px]">local_shipping</span>
+                      <span translate="no" className="material-symbols-outlined text-primary text-[20px]">local_shipping</span>
                     </div>
                     <div>
                       <p className="text-label-lg font-label-lg text-on-surface">{tr("Order Fulfillment")}</p>
@@ -183,7 +183,7 @@ export function WorkerProfileSection({
                 <div className="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/60 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-lg bg-surface-container-lowest border border-outline-variant flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-primary text-[20px]">analytics</span>
+                      <span translate="no" className="material-symbols-outlined text-primary text-[20px]">analytics</span>
                     </div>
                     <div>
                       <p className="text-label-lg font-label-lg text-on-surface">{tr("Analytics & Telemetry")}</p>

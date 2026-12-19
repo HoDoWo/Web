@@ -84,7 +84,7 @@ export function LanguageSwitcher({ currentLocale, className = "" }: LanguageSwit
         title={t(activeLocale, "header.changeLanguage")}
       >
         <FlagIcon code={activeLanguage.flagCode} />
-        <span className="material-symbols-outlined text-[16px]">expand_more</span>
+        <span translate="no" className="material-symbols-outlined text-[16px]">expand_more</span>
       </button>
 
       {isOpen && (
@@ -106,7 +106,7 @@ export function LanguageSwitcher({ currentLocale, className = "" }: LanguageSwit
                   >
                     <FlagIcon code={lang.flagCode} />
                     <span className="flex-1">{lang.label}</span>
-                    {isActive && <span className="material-symbols-outlined text-[16px]">check</span>}
+                    {isActive && <span translate="no" className="material-symbols-outlined text-[16px]">check</span>}
                   </button>
                 </li>
               );
