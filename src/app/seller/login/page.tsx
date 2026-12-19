@@ -12,7 +12,7 @@ type Company = {
   legal_name: string;
   short_name?: string;
   display_hub?: string;
-  classification: "oem" | "depot" | "refurb" | "aftermarket";
+  classification: "tier1" | "tier2" | "tier3" | "oem" | "depot" | "aftermarket";
   classification_label: string;
   vat_id: string;
   phone: string;
@@ -46,7 +46,7 @@ function SellerLoginPageContent() {
   // Register Form State
   const [companyName, setCompanyName] = useState<string>("");
   const [linkedCompany, setLinkedCompany] = useState<Company | null>(null);
-  const [classification, setClassification] = useState<"oem" | "depot" | "refurb" | "aftermarket">("oem");
+  const [classification, setClassification] = useState<"tier1" | "tier2" | "tier3">("tier1");
   const [vatId, setVatId] = useState<string>("");
   const [lei, setLei] = useState<string>("");
   const [phone, setPhone] = useState<string>("");
@@ -112,7 +112,8 @@ function SellerLoginPageContent() {
   const handleSelectCompany = (comp: Company) => {
     setCompanyName(comp.legal_name);
     setLinkedCompany(comp);
-    setClassification(comp.classification);
+    const tierVal = comp.partner_tier === 2 ? "tier2" : comp.partner_tier === 3 ? "tier3" : "tier1";
+    setClassification(tierVal);
     setVatId(comp.vat_id);
     setWarehouse(comp.warehouse_location);
     setPhone(comp.phone || "");
@@ -266,9 +267,9 @@ function SellerLoginPageContent() {
 
       {/* Main Container: 2-Column Split */}
       <main className="max-w-7xl mx-auto w-full px-6 lg:px-12 py-12 flex-grow flex items-center">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 w-full items-center">
-          {/* Left Column: Interactive Tier Info System (5 cols) */}
-          <div className="lg:col-span-5 flex flex-col gap-4 order-2 lg:order-1 pt-space-xs">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 w-full items-start">
+          {/* Left Column: Detailed Tier Info System Summary Cards (5 cols) */}
+          <div className="lg:col-span-5 flex flex-col gap-4 order-2 lg:order-1 pt-2">
             <div className="flex flex-col gap-1">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm font-bold uppercase tracking-wider self-start">
                 <span className="material-symbols-outlined text-sm">military_tech</span>
@@ -278,35 +279,46 @@ function SellerLoginPageContent() {
                 Choose Your Partner Tier &amp; Perks
               </h1>
               <p className="font-body-md text-sm text-secondary">
-                Click any tier below to select it for your registration plan and instantly view placement priority &amp; commission economics.
+                Click any tier below to select it for your registration plan and instantly configure your commission economics.
               </p>
             </div>
 
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-4">
               {/* Tier 1 Card */}
               <button
                 type="button"
                 onClick={() => {
                   setSelectedLeftTier(1);
-                  setClassification("oem");
+                  setClassification("tier1");
                   setAuthTab("register");
                 }}
-                className={`w-full text-left p-4 rounded-xl border-2 transition-all flex flex-col gap-2 cursor-pointer ${
+                className={`w-full text-left p-5 rounded-xl border-2 transition-all flex flex-col gap-3 cursor-pointer ${
                   selectedLeftTier === 1
-                    ? "border-primary bg-primary-fixed/20 shadow-sm"
+                    ? "border-primary bg-primary-fixed/20 shadow-md"
                     : "border-outline-variant/30 bg-surface-container-lowest hover:border-primary/50"
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="px-2 py-0.5 rounded bg-primary text-on-primary text-xs font-bold uppercase">
-                    Tier 1 Partner
-                  </span>
-                  <span className="text-xs font-bold text-primary">$199 / mo • 5% Commission</span>
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-0.5 rounded bg-primary text-on-primary text-xs font-bold uppercase">
+                      Tier 1 Partner
+                    </span>
+                    <span className="text-xs font-bold text-primary">$199 / mo • 5% Commission</span>
+                  </div>
+                  <h3 className="text-base font-bold text-on-surface mt-2">
+                    Priority Placement • Higher Commission
+                  </h3>
+                  <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
+                    Products appear first at the top of diagnostic matches and marketplace results; includes Verified OEM badge and 24h Express SLA.
+                  </p>
                 </div>
-                <div className="text-sm font-bold text-on-surface">Top Priority Placement &amp; Verified OEM Badge</div>
-                <p className="text-xs text-secondary leading-normal">
-                  Priority placement at the top of search &amp; AI diagnostic matches, 24h Express SLA, and full dashboard analytics.
-                </p>
+                <div className="pt-2.5 border-t border-outline-variant/20 space-y-1">
+                  <div className="text-[11px] text-primary font-bold uppercase">Full Dashboard Access</div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+                    <span className="material-symbols-outlined text-sm text-emerald-600">check_circle</span>
+                    <span>Overview, Inventory, Add Product, Orders, Analytics &amp; AI Diagnostic Demand</span>
+                  </div>
+                </div>
               </button>
 
               {/* Tier 2 Card */}
@@ -314,25 +326,40 @@ function SellerLoginPageContent() {
                 type="button"
                 onClick={() => {
                   setSelectedLeftTier(2);
-                  setClassification("depot");
+                  setClassification("tier2");
                   setAuthTab("register");
                 }}
-                className={`w-full text-left p-4 rounded-xl border-2 transition-all flex flex-col gap-2 cursor-pointer ${
+                className={`w-full text-left p-5 rounded-xl border-2 transition-all flex flex-col gap-3 cursor-pointer ${
                   selectedLeftTier === 2
-                    ? "border-primary bg-primary-fixed/20 shadow-sm"
+                    ? "border-primary bg-primary-fixed/20 shadow-md"
                     : "border-outline-variant/30 bg-surface-container-lowest hover:border-primary/50"
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="px-2 py-0.5 rounded bg-surface-container-high text-on-surface text-xs font-bold uppercase">
-                    Tier 2 Partner
-                  </span>
-                  <span className="text-xs font-bold text-on-surface-variant">$79 / mo • 3% Commission</span>
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-0.5 rounded bg-surface-container-high text-on-surface text-xs font-bold uppercase">
+                      Tier 2 Partner
+                    </span>
+                    <span className="text-xs font-bold text-on-surface-variant">$79 / mo • 3% Commission</span>
+                  </div>
+                  <h3 className="text-base font-bold text-on-surface mt-2">
+                    Standard Placement • Moderate Commission
+                  </h3>
+                  <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
+                    Products appear after Tier 1 listings in search and diagnostic results with a lower platform sell commission rate.
+                  </p>
                 </div>
-                <div className="text-sm font-bold text-on-surface">Standard Priority Placement &amp; Basic Analytics</div>
-                <p className="text-xs text-secondary leading-normal">
-                  Products appear after Tier 1 listings in search and diagnostic results with a moderate sell commission rate.
-                </p>
+                <div className="pt-2.5 border-t border-outline-variant/20 space-y-1">
+                  <div className="text-[11px] text-on-surface font-bold uppercase">Standard Dashboard Access</div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+                    <span className="material-symbols-outlined text-sm text-emerald-600">check_circle</span>
+                    <span>Inventory, Orders &amp; Basic Analytics</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-secondary">
+                    <span className="material-symbols-outlined text-sm text-outline">block</span>
+                    <span>AI Diagnostic Demand restricted</span>
+                  </div>
+                </div>
               </button>
 
               {/* Tier 3 Card */}
@@ -340,34 +367,41 @@ function SellerLoginPageContent() {
                 type="button"
                 onClick={() => {
                   setSelectedLeftTier(3);
-                  setClassification("aftermarket");
+                  setClassification("tier3");
                   setAuthTab("register");
                 }}
-                className={`w-full text-left p-4 rounded-xl border-2 transition-all flex flex-col gap-2 cursor-pointer ${
+                className={`w-full text-left p-5 rounded-xl border-2 transition-all flex flex-col gap-3 cursor-pointer ${
                   selectedLeftTier === 3
-                    ? "border-primary bg-primary-fixed/20 shadow-sm"
+                    ? "border-primary bg-primary-fixed/20 shadow-md"
                     : "border-outline-variant/30 bg-surface-container-lowest hover:border-primary/50"
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="px-2 py-0.5 rounded bg-surface-container-high text-on-surface text-xs font-bold uppercase">
-                    Tier 3 / Standard
-                  </span>
-                  <span className="text-xs font-bold text-on-surface-variant">$29 / mo • 1% Commission</span>
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-0.5 rounded bg-surface-container-high text-on-surface text-xs font-bold uppercase">
+                      Tier 3 / Standard
+                    </span>
+                    <span className="text-xs font-bold text-on-surface-variant">$29 / mo • 1% Commission</span>
+                  </div>
+                  <h3 className="text-base font-bold text-on-surface mt-2">
+                    Base Placement • Lowest Commission
+                  </h3>
+                  <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
+                    Products appear after Tier 2 listings in search and diagnostic results with the lowest platform sell commission rate.
+                  </p>
                 </div>
-                <div className="text-sm font-bold text-on-surface">Base Placement &amp; Inventory Access</div>
-                <p className="text-xs text-secondary leading-normal">
-                  Products appear after Tier 2 listings with the lowest platform commission rate and basic inventory &amp; orders access.
-                </p>
+                <div className="pt-2.5 border-t border-outline-variant/20 space-y-1">
+                  <div className="text-[11px] text-on-surface font-bold uppercase">Basic Dashboard Access</div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-on-surface-variant">
+                    <span className="material-symbols-outlined text-sm text-emerald-600">check_circle</span>
+                    <span>Inventory, Add Product &amp; Orders only</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-secondary">
+                    <span className="material-symbols-outlined text-sm text-outline">block</span>
+                    <span>Analytics &amp; AI Diagnostic Demand restricted</span>
+                  </div>
+                </div>
               </button>
-            </div>
-
-            <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-surface-container-high text-on-surface border border-outline-variant/30 font-label-sm">
-              <div className="flex items-center gap-2 font-semibold">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Dispatch Network Active</span>
-              </div>
-              <span className="text-secondary font-mono font-bold">1,420+ Regional Depots</span>
             </div>
           </div>
 
@@ -632,13 +666,12 @@ function SellerLoginPageContent() {
                       <select
                         id="reg-class"
                         value={classification}
-                        onChange={(e) => setClassification(e.target.value as "oem" | "depot" | "refurb" | "aftermarket")}
+                        onChange={(e) => setClassification(e.target.value as "tier1" | "tier2" | "tier3")}
                         className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
                       >
-                        <option value="oem">OEM Manufacturer &amp; Tier 1 Supplier</option>
-                        <option value="depot">Independent Repair Depot (Large Scale)</option>
-                        <option value="refurb">Authorized Refurbisher (Grade-A)</option>
-                        <option value="aftermarket">Aftermarket Precision Fabricator</option>
+                        <option value="tier1">Tier 1 Partner ($199/mo • 5% Commission • Priority Placement)</option>
+                        <option value="tier2">Tier 2 Partner ($79/mo • 3% Commission • Standard Placement)</option>
+                        <option value="tier3">Tier 3 / Standard ($29/mo • 1% Commission • Base Placement)</option>
                       </select>
                     </div>
 
