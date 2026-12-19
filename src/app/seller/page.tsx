@@ -4,6 +4,13 @@ import { PublicHeader } from "../_components/PublicHeader";
 import { PublicFooter } from "../_components/PublicFooter";
 
 export default function SellerPortalLandingPage() {
+  const steps = [
+    { num: "1", icon: "verified_user", title: "Register & Verify Company", text: "Submit business details, VAT/tax ID, and warehouse hub." },
+    { num: "2", icon: "inventory_2", title: "Sync OEM Inventory", text: "Upload SKUs and build catalog; Once published product will be in marketplace." },
+    { num: "3", icon: "troubleshoot", title: "Instant Diagnostic Matching", text: "When a user diagnoses an error code, your exact matching part is surfaced." },
+    { num: "4", icon: "local_shipping", title: "Auto-Dispatch & Payouts", text: "Pre-paid courier labels generate automatically; funds settle after delivery." },
+  ];
+
   return (
     <div className="min-h-screen bg-surface font-body-md text-on-surface antialiased flex flex-col justify-between">
       <PublicHeader currentPath="seller" />
@@ -61,88 +68,33 @@ export default function SellerPortalLandingPage() {
                   <h2 className="font-headline-lg text-2xl md:text-3xl font-bold text-on-surface tracking-tight mt-1">
                     How Being a Seller Works
                   </h2>
-                  <p className="font-body-md text-on-surface-variant mt-1">
+                  <p className="font-body-md text-body-md text-on-surface-variant mt-1">
                     From company verification to automated payouts in four streamlined steps.
                   </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className="bg-surface-container-low/70 rounded-xl p-6 border border-outline-variant/30 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-bold text-sm flex items-center justify-center">
-                        1
-                      </span>
-                      <span className="material-symbols-outlined text-[24px] text-primary">
-                        verified_user
-                      </span>
+                {steps.map((step) => (
+                  <div key={step.num} className="bg-surface-container-low/70 rounded-xl p-6 border border-outline-variant/30 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-bold text-sm flex items-center justify-center">
+                          {step.num}
+                        </span>
+                        <span className="material-symbols-outlined text-[24px] text-primary">
+                          {step.icon}
+                        </span>
+                      </div>
+                      <h3 className="font-title-md text-title-md text-on-surface font-semibold">
+                        {step.title}
+                      </h3>
+                      <p className="font-body-sm text-body-sm text-on-surface-variant mt-2">
+                        {step.text}
+                      </p>
                     </div>
-                    <h3 className="font-title-md text-title-md text-on-surface font-semibold">
-                      Register &amp; Verify Company
-                    </h3>
-                    <p className="font-body-sm text-body-sm text-on-surface-variant mt-2">
-                      Submit business details, VAT/tax ID, and warehouse hub.
-                    </p>
                   </div>
-                </div>
-
-                <div className="bg-surface-container-low/70 rounded-xl p-6 border border-outline-variant/30 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-bold text-sm flex items-center justify-center">
-                        2
-                      </span>
-                      <span className="material-symbols-outlined text-[24px] text-primary">
-                        inventory_2
-                      </span>
-                    </div>
-                    <h3 className="font-title-md text-title-md text-on-surface font-semibold">
-                      Sync OEM Inventory
-                    </h3>
-                    <p className="font-body-sm text-body-sm text-on-surface-variant mt-2">
-                      Upload SKUs and build catalog; Once published product will be in marketplace.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-surface-container-low/70 rounded-xl p-6 border border-outline-variant/30 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-bold text-sm flex items-center justify-center">
-                        3
-                      </span>
-                      <span className="material-symbols-outlined text-[24px] text-primary">
-                        troubleshoot
-                      </span>
-                    </div>
-                    <h3 className="font-title-md text-title-md text-on-surface font-semibold">
-                      Instant Diagnostic Matching
-                    </h3>
-                    <p className="font-body-sm text-body-sm text-on-surface-variant mt-2">
-                      When a user diagnoses an error code, your exact matching part is surfaced.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-surface-container-low/70 rounded-xl p-6 border border-outline-variant/30 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-bold text-sm flex items-center justify-center">
-                        4
-                      </span>
-                      <span className="material-symbols-outlined text-[24px] text-primary">
-                        local_shipping
-                      </span>
-                    </div>
-                    <h3 className="font-title-md text-title-md text-on-surface font-semibold">
-                      Auto-Dispatch &amp; Payouts
-                    </h3>
-                    <p className="font-body-sm text-body-sm text-on-surface-variant mt-2">
-                      Pre-paid courier labels generate automatically; funds settle after delivery.
-                    </p>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
           </section>
@@ -158,7 +110,7 @@ export default function SellerPortalLandingPage() {
                   <h2 className="font-headline-lg text-2xl md:text-3xl font-bold text-on-surface tracking-tight mt-1">
                     Partner Tiers &amp; Commission Structure
                   </h2>
-                  <p className="font-body-md text-on-surface-variant mt-1">
+                  <p className="font-body-md text-body-md text-on-surface-variant mt-1">
                     Compare search &amp; diagnostic placement priority against platform sell commission across partner tiers.
                   </p>
                 </div>
@@ -364,7 +316,7 @@ export default function SellerPortalLandingPage() {
                   <h2 className="font-headline-lg text-2xl md:text-3xl font-bold text-on-surface tracking-tight mt-1">
                     Inside the Seller Central Dashboard
                   </h2>
-                  <p className="font-body-md text-on-surface-variant mt-1">
+                  <p className="font-body-md text-body-md text-on-surface-variant mt-1">
                     Manage OEM inventory, track AI-matched orders, and monitor fulfillment SLAs from one unified workspace.
                   </p>
                 </div>
