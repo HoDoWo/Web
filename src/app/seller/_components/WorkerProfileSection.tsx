@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import type { SellerCompany, SellerPerson } from "./SellerShell";
 import { ProfileCard, ProfileField, ProfileHeader } from "./ProfileComponents";
+import { useSellerT } from "@/app/_lib/seller-i18n";
 
 type WorkerProfileSectionProps = {
   company: SellerCompany;
@@ -23,6 +24,7 @@ export function WorkerProfileSection({
   onSaveWorker,
   showToast,
 }: WorkerProfileSectionProps) {
+  const tr = useSellerT();
   const [fullName, setFullName] = useState(seller.full_name || "Marcus Vance");
   const [email, setEmail] = useState(seller.email || "marcus.vance@bsh-distribution.de");
   const [phone, setPhone] = useState(seller.phone || "+49 89 4590 2815");
@@ -40,9 +42,9 @@ export function WorkerProfileSection({
         role,
         warehouse,
       });
-      showToast("Worker profile changes saved.", "check_circle");
+      showToast(tr("Worker profile changes saved."), "check_circle");
     } catch {
-      showToast("Failed to save worker profile.", "error");
+      showToast(tr("Failed to save worker profile."), "error");
     } finally {
       setIsSaving(false);
     }
@@ -53,15 +55,15 @@ export function WorkerProfileSection({
       <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: '"FILL" 1' }}>
         badge
       </span>
-      {seller.role || "Admin • Parts Specialist"}
+      {seller.role || tr("Admin • Parts Specialist")}
     </span>
   );
 
   return (
     <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1280px] w-full mx-auto space-y-6">
       <ProfileHeader
-        title="Worker Profile"
-        description="Manage your personal account, role permissions, and notification preferences."
+        title={tr("Worker Profile")}
+        description={tr("Manage your personal account, role permissions, and notification preferences.")}
         isSaving={isSaving}
         onSave={handleSave}
         badge={badge}
@@ -71,8 +73,8 @@ export function WorkerProfileSection({
         <div className="lg:col-span-12">
           <ProfileCard
             icon="person"
-            title="Personal & Role Details"
-            subtitle={`${company.display_hub || company.legal_name} • Verified Employee Account`}
+            title={tr("Personal & Role Details")}
+            subtitle={`${company.display_hub || company.legal_name} • ${tr("Verified Employee Account")}`}
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-6 border-b border-outline-variant/50">
               <div className="flex items-center gap-4">
@@ -85,7 +87,7 @@ export function WorkerProfileSection({
                 </div>
               </div>
               <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-surface-container-low border border-outline-variant/60 text-on-surface-variant text-label-md font-label-md self-start sm:self-center">
-                <span className="w-2 h-2 rounded-full bg-primary-container"></span>Active Staff
+                <span className="w-2 h-2 rounded-full bg-primary-container"></span>{tr("Active Staff")}
               </span>
             </div>
 
@@ -93,7 +95,7 @@ export function WorkerProfileSection({
               <div className="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/50">
                 <ProfileField
                   id="workerFullName"
-                  label="Full Name"
+                  label={tr("Full Name")}
                   value={fullName}
                   onChange={setFullName}
                   icon="person"
@@ -102,7 +104,7 @@ export function WorkerProfileSection({
               <div className="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/50">
                 <ProfileField
                   id="workerRole"
-                  label="Role"
+                  label={tr("Role")}
                   value={role}
                   onChange={setRole}
                   icon="work"
@@ -111,7 +113,7 @@ export function WorkerProfileSection({
               <div className="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/50">
                 <ProfileField
                   id="workerEmail"
-                  label="Work Email"
+                  label={tr("Work Email")}
                   type="email"
                   value={email}
                   onChange={setEmail}
@@ -121,7 +123,7 @@ export function WorkerProfileSection({
               <div className="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/50">
                 <ProfileField
                   id="workerPhone"
-                  label="Phone"
+                  label={tr("Phone")}
                   type="tel"
                   value={phone}
                   onChange={setPhone}
@@ -131,7 +133,7 @@ export function WorkerProfileSection({
               <div className="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/50 sm:col-span-2">
                 <ProfileField
                   id="workerWarehouse"
-                  label="Assigned Hub"
+                  label={tr("Assigned Hub")}
                   value={warehouse}
                   onChange={setWarehouse}
                   icon="warehouse"
@@ -144,13 +146,13 @@ export function WorkerProfileSection({
         <div className="lg:col-span-12">
           <ProfileCard
             icon="admin_panel_settings"
-            title="Role & Permissions"
+            title={tr("Role & Permissions")}
             subtitle="Access levels and security scopes"
           >
             <div className="space-y-5">
               <div className="flex items-center justify-between gap-2 mb-2">
                 <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-secondary-container text-on-secondary-fixed-variant text-label-md font-label-md">
-                  Admin Access
+                  {tr("Admin Access")}
                 </span>
               </div>
               <div className="space-y-3">
@@ -160,11 +162,11 @@ export function WorkerProfileSection({
                       <span className="material-symbols-outlined text-primary text-[20px]">inventory_2</span>
                     </div>
                     <div>
-                      <p className="text-label-lg font-label-lg text-on-surface">Inventory Management</p>
-                      <p className="text-body-sm font-body-sm text-on-surface-variant">Create, edit, and sync OEM SKU catalogs</p>
+                      <p className="text-label-lg font-label-lg text-on-surface">{tr("Inventory Management")}</p>
+                      <p className="text-body-sm font-body-sm text-on-surface-variant">{tr("Create, edit, and sync OEM SKU catalogs")}</p>
                     </div>
                   </div>
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm font-label-sm">ACTIVE</span>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm font-label-sm">{tr("ACTIVE")}</span>
                 </div>
                 <div className="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/60 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
@@ -172,11 +174,11 @@ export function WorkerProfileSection({
                       <span className="material-symbols-outlined text-primary text-[20px]">local_shipping</span>
                     </div>
                     <div>
-                      <p className="text-label-lg font-label-lg text-on-surface">Order Fulfillment</p>
-                      <p className="text-body-sm font-body-sm text-on-surface-variant">Approve dispatches and manage hub cutoffs</p>
+                      <p className="text-label-lg font-label-lg text-on-surface">{tr("Order Fulfillment")}</p>
+                      <p className="text-body-sm font-body-sm text-on-surface-variant">{tr("Approve dispatches and manage hub cutoffs")}</p>
                     </div>
                   </div>
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm font-label-sm">ACTIVE</span>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm font-label-sm">{tr("ACTIVE")}</span>
                 </div>
                 <div className="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/60 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
@@ -184,17 +186,17 @@ export function WorkerProfileSection({
                       <span className="material-symbols-outlined text-primary text-[20px]">analytics</span>
                     </div>
                     <div>
-                      <p className="text-label-lg font-label-lg text-on-surface">Analytics &amp; Telemetry</p>
-                      <p className="text-body-sm font-body-sm text-on-surface-variant">View AI diagnostic error-code matching &amp; SLA reports</p>
+                      <p className="text-label-lg font-label-lg text-on-surface">{tr("Analytics & Telemetry")}</p>
+                      <p className="text-body-sm font-body-sm text-on-surface-variant">{tr("View AI diagnostic error-code matching & SLA reports")}</p>
                     </div>
                   </div>
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm font-label-sm">ACTIVE</span>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-label-sm font-label-sm">{tr("ACTIVE")}</span>
                 </div>
               </div>
             </div>
             <div className="pt-4 mt-4 border-t border-outline-variant/50 flex items-center justify-between text-body-sm font-body-sm text-on-surface-variant">
-              <span>Permission Group</span>
-              <span className="text-primary font-semibold">BSH EU Operations Admin</span>
+              <span>{tr("Permission Group")}</span>
+              <span className="text-primary font-semibold">{tr("BSH EU Operations Admin")}</span>
             </div>
           </ProfileCard>
         </div>
