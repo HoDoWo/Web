@@ -68,7 +68,7 @@ export default function SellerPortalLandingPage() {
                   <h2 className="font-headline-lg text-2xl md:text-3xl font-bold text-on-surface tracking-tight mt-1">
                     How Being a Seller Works
                   </h2>
-                  <p className="font-body-md text-body-md text-on-surface-variant mt-1">
+                  <p className="font-body-md text-on-surface-variant mt-1">
                     From company verification to automated payouts in four streamlined steps.
                   </p>
                 </div>
@@ -110,7 +110,7 @@ export default function SellerPortalLandingPage() {
                   <h2 className="font-headline-lg text-2xl md:text-3xl font-bold text-on-surface tracking-tight mt-1">
                     Partner Tiers &amp; Commission Structure
                   </h2>
-                  <p className="font-body-md text-body-md text-on-surface-variant mt-1">
+                  <p className="font-body-md text-on-surface-variant mt-1">
                     Compare search &amp; diagnostic placement priority against platform sell commission across partner tiers.
                   </p>
                 </div>
@@ -316,7 +316,7 @@ export default function SellerPortalLandingPage() {
                   <h2 className="font-headline-lg text-2xl md:text-3xl font-bold text-on-surface tracking-tight mt-1">
                     Inside the Seller Central Dashboard
                   </h2>
-                  <p className="font-body-md text-body-md text-on-surface-variant mt-1">
+                  <p className="font-body-md text-on-surface-variant mt-1">
                     Manage OEM inventory, track AI-matched orders, and monitor fulfillment SLAs from one unified workspace.
                   </p>
                 </div>
@@ -432,6 +432,71 @@ export default function SellerPortalLandingPage() {
                         <div className="font-label-sm text-xs text-secondary uppercase font-semibold">STORE RATING</div>
                         <div className="font-headline-md text-xl text-primary font-bold mt-1">4.9 / 5</div>
                         <div className="font-body-sm text-xs text-on-surface-variant mt-1">1,284 verified reviews</div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                      <div className="lg:col-span-7 bg-surface-container-low/60 rounded-lg p-4 border border-outline-variant/20 overflow-x-auto">
+                        <div className="flex items-center justify-between mb-3">
+                          <span className="font-title-md text-sm text-on-surface font-semibold">Recent Orders</span>
+                          <span className="font-label-sm text-xs text-primary font-semibold">Live Feed</span>
+                        </div>
+                        <table className="w-full text-left text-xs">
+                          <thead>
+                            <tr className="text-secondary font-semibold uppercase tracking-wider border-b border-outline-variant/30">
+                              <th className="py-1.5">Order</th>
+                              <th className="py-1.5">Part</th>
+                              <th className="py-1.5">Destination</th>
+                              <th className="py-1.5">Amount</th>
+                              <th className="py-1.5 text-right">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-outline-variant/20">
+                            <tr>
+                              <td className="py-2 font-medium text-on-surface">#ORD-88412</td>
+                              <td className="py-2 text-on-surface">Drain Pump Assembly</td>
+                              <td className="py-2 text-on-surface-variant">Munich, DE</td>
+                              <td className="py-2 font-semibold text-on-surface">$84.50</td>
+                              <td className="py-2 text-right"><span className="px-2 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-bold">Pending Dispatch</span></td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 font-medium text-on-surface">#ORD-88409</td>
+                              <td className="py-2 text-on-surface">Drum Door Rubber Seal</td>
+                              <td className="py-2 text-on-surface-variant">Lyon, FR</td>
+                              <td className="py-2 font-semibold text-on-surface">$62.00</td>
+                              <td className="py-2 text-right"><span className="px-2 py-0.5 rounded bg-emerald-500 text-on-primary text-[10px] font-bold">Shipped</span></td>
+                            </tr>
+                            <tr>
+                              <td className="py-2 font-medium text-on-surface">#ORD-88395</td>
+                              <td className="py-2 text-on-surface">NTC Thermal Sensor</td>
+                              <td className="py-2 text-on-surface-variant">Rotterdam, NL</td>
+                              <td className="py-2 font-semibold text-on-surface">$34.90</td>
+                              <td className="py-2 text-right"><span className="px-2 py-0.5 rounded bg-secondary-container text-on-secondary-fixed text-[10px] font-bold">Delivered</span></td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div className="lg:col-span-5 flex flex-col gap-4">
+                        <div className="bg-surface-container-low/60 rounded-lg p-4 border border-outline-variant/20">
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="font-title-md text-sm text-on-surface font-semibold">Low Stock Alerts</span>
+                            <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-bold">3 Critical</span>
+                          </div>
+                          <p className="text-xs text-on-surface-variant">3 OEM SKUs below safety threshold for immediate dispatch.</p>
+                        </div>
+                        <div className="bg-surface-container-low/60 rounded-lg p-4 border border-outline-variant/20">
+                          <div className="font-title-md text-sm text-on-surface font-semibold mb-2">AI Diagnostic Demand</div>
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between bg-surface-container-lowest px-3 py-1.5 rounded border border-outline-variant/20 text-xs">
+                              <span className="font-medium text-on-surface">E18 Drain Pump</span>
+                              <span className="text-emerald-600 font-bold">+42% searches</span>
+                            </div>
+                            <div className="flex items-center justify-between bg-surface-container-lowest px-3 py-1.5 rounded border border-outline-variant/20 text-xs">
+                              <span className="font-medium text-on-surface">E02 Water Emptying</span>
+                              <span className="text-emerald-600 font-bold">+26% searches</span>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>

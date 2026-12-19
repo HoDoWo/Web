@@ -56,7 +56,7 @@ export async function PublicHeader({ currentPath = "home" }: PublicHeaderProps) 
         <div className="flex items-center gap-4">
           <Link
             className="hidden items-center justify-center rounded-lg bg-surface-container px-4 py-2.5 font-label-lg text-label-lg text-on-surface transition-colors hover:bg-surface-container-high sm:inline-flex"
-            href="/seller"
+            href="/seller/login?tab=login"
           >
             {t(lang, "header.sellerLogin")}
           </Link>
