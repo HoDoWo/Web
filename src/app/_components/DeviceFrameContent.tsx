@@ -1,9 +1,6 @@
 import Image, { type StaticImageData } from "next/image";
 
 // Content rendered inside a DeviceFrame screen area.
-// Uses object-contain object-top with exact surface background so screenshots
-// fit the screen width without horizontal zoom-in or edge cropping.
-
 export function ScreenImage({
   image,
   alt,
@@ -14,13 +11,13 @@ export function ScreenImage({
   sizes: string;
 }) {
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#f8f9ff]">
+    <div className="relative h-full w-full px-[4%]">
       <Image
         src={image}
         alt={alt}
         fill
         sizes={sizes}
-        className="object-contain object-top"
+        className="object-fill"
       />
     </div>
   );
@@ -28,10 +25,10 @@ export function ScreenImage({
 
 export function ScreenVideo({ label }: { label: string }) {
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#f8f9ff]">
+    <div className="relative h-full w-full px-[4%]">
       <video
         src="/part.mp4"
-        className="absolute inset-0 h-full w-full object-contain object-top"
+        className="absolute inset-0 h-full w-full object-fill"
         autoPlay
         loop
         muted

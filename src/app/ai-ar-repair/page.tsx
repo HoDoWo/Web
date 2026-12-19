@@ -174,14 +174,12 @@ export default async function AiArRepair() {
                 <DeviceMockup
                   image={chatScreenshot}
                   alt={m.imageAltChat}
-                  color="obsidian"
                   zoom={0.52}
                   className="z-10"
                 />
                 <DeviceMockup
                   image={arScreenshot}
                   alt={m.imageAltArCore}
-                  color="frost"
                   zoom={0.48}
                   className="z-0 translate-y-8"
                 />
