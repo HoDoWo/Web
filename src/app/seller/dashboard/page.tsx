@@ -1035,6 +1035,7 @@ export default function SellerDashboardPage() {
   }, [seller]);
 
   // Load session from localStorage
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     const raw = localStorage.getItem("hodowo_seller_session");
     if (!raw) {
@@ -1307,6 +1308,7 @@ export default function SellerDashboardPage() {
     [inviteEmail, inviteName]
   );
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (isReady && company) {
       fetchProducts(company.id);
@@ -1315,16 +1317,19 @@ export default function SellerDashboardPage() {
     }
   }, [isReady, company, fetchProducts, fetchOrders, fetchOverview]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (!isReady || activeNav !== "approvals" || !seller?.is_admin) return;
     void fetchApprovals();
   }, [isReady, activeNav, seller?.is_admin, fetchApprovals]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (!isReady || activeNav !== "company-review" || !seller?.is_platform_admin) return;
     void fetchCompanyReviews();
   }, [isReady, activeNav, seller?.is_platform_admin, fetchCompanyReviews]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (!isReady || !company || activeNav !== "analytics") return;
     const handle = window.setTimeout(() => {

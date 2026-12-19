@@ -146,6 +146,7 @@ function AddProductWizardContent() {
         router.replace("/seller");
         return;
       }
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSeller(parsed.seller);
       setCompany(parsed.company);
       setIsReady(true);

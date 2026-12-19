@@ -82,7 +82,6 @@ export function CompanyProfileSection({
         if (!res.ok) throw new Error("Tier update failed");
       }
       setCurrentTier(tier);
-      company.partner_tier = tier;
       showToast(`Partner tier updated to Tier ${tier}.`, "verified");
     } catch {
       showToast("Could not update partner tier.", "error");
