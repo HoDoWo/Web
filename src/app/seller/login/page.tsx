@@ -244,11 +244,11 @@ function SellerLoginPageContent() {
         </Link>
         <div className="flex items-center gap-4">
           <Link
-            href="/seller"
+            href="/"
             className="font-label-lg text-label-lg text-on-surface hover:text-primary transition-colors flex items-center gap-2"
           >
-            <span className="material-symbols-outlined text-lg">storefront</span>
-            Back to Marketplace
+            <span className="material-symbols-outlined text-lg">home</span>
+            Back to Home
           </Link>
           <Link
             href="/seller/help"
@@ -473,7 +473,7 @@ function SellerLoginPageContent() {
                         required
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
-                        placeholder="e.g. marcus.vance@bsh-distribution.de"
+                        placeholder="hodowoudl@gmail.com"
                         className="w-full h-12 pl-11 pr-4 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                     </div>
@@ -744,7 +744,7 @@ function SellerLoginPageContent() {
                         required
                         value={workEmail}
                         onChange={(e) => setWorkEmail(e.target.value)}
-                        placeholder="e.g. john.doe@company.com"
+                        placeholder="hodowoudl@gmail.com"
                         className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                     </div>
