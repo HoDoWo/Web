@@ -1,0 +1,74 @@
+# OWASP ZAP Automation Framework plan for the web portal (#277): landing page and Seller Central.
+#
+#   ZAP_WEB_TARGET=http://127.0.0.1:3000 ZAP_REPORT_DIR=<folder> zap.sh -cmd -autorun <this plan with the
+#   variables replaced>
+#
+# ZAP_WEB_TARGET: `next start` on a laptop (with HODOWO_BACKEND_URL pointing to the backend's local scan
+# server, scripts/security/zap_local_server.py in the Backend repository) or a Vercel *preview*, never
+# production. The scan has no seller session: it checks what a visitor reaches, the headers of every page
+# and the seller proxy (/api/sellers/...), which must only reach the backend's seller API.
+env:
+  contexts:
+    - name: hodowo-web
+      urls:
+        - ${ZAP_WEB_TARGET}
+      includePaths:
+        - ${ZAP_WEB_TARGET}/.*
+      excludePaths:
+        - .*fonts\.(googleapis|gstatic)\.com.*
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: spider
+    parameters:
+      context: hodowo-web
+      url: ${ZAP_WEB_TARGET}
+      maxDuration: 3
+  # Pages the spider cannot find from the landing page, and the seller proxy.
+  - type: requestor
+    requests:
+      - url: ${ZAP_WEB_TARGET}/seller
+      - url: ${ZAP_WEB_TARGET}/seller/login
+      - url: ${ZAP_WEB_TARGET}/seller/dashboard
+      - url: ${ZAP_WEB_TARGET}/seller/add-product
+      - url: ${ZAP_WEB_TARGET}/marketplace
+      - url: ${ZAP_WEB_TARGET}/ai-ar-repair
+      - url: ${ZAP_WEB_TARGET}/api/sellers/companies?q=zap
+      - url: ${ZAP_WEB_TARGET}/api/sellers/products
+      - url: ${ZAP_WEB_TARGET}/api/sellers/login
+        method: POST
+        data: '{"email":"admin@zap-a.example","password":"wrong-password"}'
+        httpVersion: HTTP/1.1
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: activeScan
+    parameters:
+      context: hodowo-web
+      maxRuleDurationInMins: 2
+      maxScanDurationInMins: 20
+      threadPerHost: 4
+    policyDefinition:
+      defaultStrength: medium
+      defaultThreshold: medium
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: ${ZAP_REPORT_DIR}
+      reportFile: ${ZAP_REPORT_NAME}
+      reportTitle: HoDoWo Sprint 3 web portal - OWASP ZAP scan
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: ${ZAP_REPORT_DIR}
+      reportFile: ${ZAP_REPORT_NAME}
