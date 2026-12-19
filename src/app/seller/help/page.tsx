@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { BrandMark } from "../../_components/BrandMark";
 import { PublicFooter } from "../../_components/PublicFooter";
+import { HelpForm } from "./_components/HelpForm";
 
 export default function SellerHelpPage() {
   return (
@@ -27,35 +28,17 @@ export default function SellerHelpPage() {
         </Link>
       </header>
 
-      <main className="max-w-4xl mx-auto w-full px-6 py-16 flex-grow space-y-8">
+      <main className="max-w-3xl mx-auto w-full px-6 py-16 flex-grow space-y-8">
         <div className="space-y-3">
           <span className="font-label-sm text-xs text-primary font-bold uppercase tracking-wider">Merchant Assistance</span>
           <h1 className="font-display-lg text-3xl md:text-4xl font-extrabold tracking-tight">Seller Help &amp; Support</h1>
-          <p className="text-sm text-on-surface-variant">Get 24/7 technical assistance, API documentation, and logistics support.</p>
+          <p className="text-sm text-on-surface-variant">
+            Get 24/7 technical assistance, API documentation, and logistics support. Contact us directly at <strong className="text-on-surface">hodowoudl@gmail.com</strong>.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-surface-container-lowest p-6 rounded-2xl border border-outline-variant/30 shadow-sm space-y-3">
-            <div className="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center text-primary">
-              <span className="material-symbols-outlined text-2xl">support_agent</span>
-            </div>
-            <h2 className="text-xl font-bold text-on-surface">Partner Success Desk</h2>
-            <p className="text-sm text-on-surface-variant">Direct phone and priority ticketing for Tier 1 and Tier 2 partners.</p>
-            <a href="mailto:partners@howdowo.com" className="inline-block text-primary font-semibold hover:underline text-sm">
-              partners@howdowo.com →
-            </a>
-          </div>
-
-          <div className="bg-surface-container-lowest p-6 rounded-2xl border border-outline-variant/30 shadow-sm space-y-3">
-            <div className="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-on-surface">
-              <span className="material-symbols-outlined text-2xl">api</span>
-            </div>
-            <h2 className="text-xl font-bold text-on-surface">API &amp; Inventory Sync Docs</h2>
-            <p className="text-sm text-on-surface-variant">Automated ERP, WooCommerce, and Shopify CSV/API sync guides.</p>
-            <Link href="/seller" className="inline-block text-primary font-semibold hover:underline text-sm">
-              View Documentation →
-            </Link>
-          </div>
+        <div className="bg-surface-container-lowest p-8 rounded-2xl border border-outline-variant/30 shadow-md">
+          <HelpForm />
         </div>
       </main>
 
