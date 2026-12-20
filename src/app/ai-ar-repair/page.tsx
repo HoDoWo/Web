@@ -9,8 +9,6 @@ import { getLanguage } from "../_lib/language-server";
 import { getMessages, type Messages } from "../_lib/messages";
 import arControlsScreenshot from "../../../img/ar2.png";
 import diagnosisScreenshot from "../../../img/diagnosis.png";
-import describeScreenshot from "../../../img/describe.png";
-import instructionsScreenshot from "../../../img/instructions.png";
 import marketScreenshot from "../../../img/market.png";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -115,14 +113,14 @@ function buildCapabilities(m: Messages["aiArRepair"]): Capability[] {
       icon: "photo_camera",
       title: m.photoToGuidance,
       text: m.photoToGuidanceDesc,
-      image: describeScreenshot,
+      image: diagnosisScreenshot,
       imageAlt: m.imageAltDiagnosis,
     },
     {
       icon: "view_in_ar",
       title: m.cameraAssistedGuidance,
       text: m.cameraAssistedGuidanceDesc,
-      image: instructionsScreenshot,
+      image: arControlsScreenshot,
       imageAlt: m.imageAltArControls,
     },
     {

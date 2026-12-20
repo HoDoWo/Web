@@ -11,6 +11,7 @@ import { getMessages } from "./_lib/messages";
 import { getBackendUrl, isDynamicServerError, isRecord } from "./_lib/utils";
 import arScreenshot from "../../img/ar.png";
 import arControlsScreenshot from "../../img/ar2.png";
+import chatScreenshot from "../../img/chat.png";
 import diagnosisScreenshot from "../../img/diagnosis.png";
 import homeScreenshot from "../../img/home.png";
 import marketScreenshot from "../../img/market.png";
@@ -50,6 +51,10 @@ type HomepageData = {
 type DataResult =
   | { state: "loaded"; data: HomepageData; backendUrl: string }
   | { state: "unavailable" };
+
+const ANDROID_APK_URL =
+  process.env.NEXT_PUBLIC_ANDROID_APK_URL ||
+  "https://github.com/HoDoWo/app-kotlin/releases/latest/download/hodowo.apk";
 
 function parseHomepageCounts(value: unknown): HomepageData["counts"] {
   if (!isRecord(value)) {
