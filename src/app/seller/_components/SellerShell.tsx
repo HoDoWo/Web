@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { BrandMark } from "../../_components/BrandMark";
 import { LanguageSwitcher, useCookieLanguage } from "../../_components/LanguageSwitcher";
 import { t } from "../../_lib/i18n";
+import { useSellerT } from "../../_lib/seller-i18n";
 
 export type SellerCompany = {
   id: string;
@@ -77,13 +79,14 @@ export function SellerSidebar({
   onSignOut,
 }: SellerSidebarProps) {
   const lang = useCookieLanguage();
+  const tr = useSellerT();
   const tier = company.partner_tier || 3;
   const tierLabel =
     tier === 1
-      ? "Tier 1 Partner (5% Fee)"
+      ? tr("Tier 1 Partner (5% Fee)")
       : tier === 2
-      ? "Tier 2 Partner (3% Fee)"
-      : "Tier 3 Standard (1% Fee)";
+      ? tr("Tier 2 Partner (3% Fee)")
+      : tr("Tier 3 Standard (1% Fee)");
 
   return (
     <aside className="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between">
@@ -92,7 +95,7 @@ export function SellerSidebar({
         <div className="h-16 px-6 flex items-center gap-3 bg-surface-container-low">
           <BrandMark className="h-8 w-8" />
           <div className="flex flex-col">
-            <span className="font-title-md text-title-md text-primary tracking-tight">Howdowo</span>
+            <span translate="no" className="font-title-md text-title-md text-primary tracking-tight">Howdowo</span>
             <span className="font-label-sm text-label-sm text-secondary tracking-wider uppercase">
               Seller Central
             </span>
@@ -104,11 +107,11 @@ export function SellerSidebar({
           <button
             type="button"
             onClick={() => onSelectView?.("company-profile")}
-            title="View Company Profile & Tier Details"
+            title={tr("View Company Profile & Tier Details")}
             className="w-full text-left px-3 py-2.5 rounded-lg bg-secondary-container hover:bg-secondary-container/80 transition-colors flex items-center justify-between group"
           >
             <div className="flex items-center gap-2 overflow-hidden">
-              <span className={`material-symbols-outlined text-sm ${tier === 1 ? "text-primary font-bold" : "text-secondary"}`}>
+              <span translate="no" className={`material-symbols-outlined text-sm ${tier === 1 ? "text-primary font-bold" : "text-secondary"}`}>
                 {tier === 1 ? "verified" : "storefront"}
               </span>
               <div className="truncate">
@@ -120,7 +123,7 @@ export function SellerSidebar({
                 </span>
               </div>
             </div>
-            <span className="material-symbols-outlined text-secondary text-base opacity-0 group-hover:opacity-100 transition-opacity">
+            <span translate="no" className="material-symbols-outlined text-secondary text-base opacity-0 group-hover:opacity-100 transition-opacity">
               chevron_right
             </span>
           </button>
@@ -139,7 +142,7 @@ export function SellerSidebar({
             const baseClass = active ? ACTIVE_NAV_CLASS : INACTIVE_NAV_CLASS;
             const content = (
               <div className="flex items-center gap-3">
-                <span className="material-symbols-outlined text-xl">{item.icon}</span>
+                <span translate="no" className="material-symbols-outlined text-xl">{item.icon}</span>
                 <span>{t(lang, item.labelKey)}</span>
               </div>
             );
@@ -154,9 +157,9 @@ export function SellerSidebar({
               >
                 {content}
                 {isRestricted && (
-                  <span
+                  <span translate="no"
                     className="material-symbols-outlined text-sm text-amber-500"
-                    title="Restricted in Tier 3"
+                    title={tr("Restricted in Tier 3")}
                   >
                     lock
                   </span>
@@ -174,15 +177,15 @@ export function SellerSidebar({
             href="/"
             className="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-colors"
           >
-            <span className="material-symbols-outlined text-sm">storefront</span>
-            Back to Store
+            <span translate="no" className="material-symbols-outlined text-sm">storefront</span>
+            {tr("Back to Store")}
           </Link>
         )}
         <div className="flex items-center justify-between gap-2 px-2 pt-2">
           <button
             type="button"
             onClick={() => onSelectView?.("worker-profile")}
-            title="View Worker Profile"
+            title={tr("View Worker Profile")}
             className="flex items-center gap-3 min-w-0 text-left hover:opacity-80 transition-opacity group"
           >
             <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-md shrink-0">
@@ -200,10 +203,10 @@ export function SellerSidebar({
           <button
             type="button"
             onClick={onSignOut}
-            title="Sign Out"
+            title={tr("Sign Out")}
             className="p-1.5 rounded-lg text-secondary hover:text-error hover:bg-error-container/50 transition-colors shrink-0"
           >
-            <span className="material-symbols-outlined text-lg">logout</span>
+            <span translate="no" className="material-symbols-outlined text-lg">logout</span>
           </button>
         </div>
       </div>
@@ -216,23 +219,234 @@ type SellerTopBarProps = {
   searchValue: string;
   onSearchChange: (value: string) => void;
   onSearchSubmit?: () => void;
-  onNotificationsClick: () => void;
+  /** Items shown in the bell menu. Opening the menu marks them as read. */
+  notifications?: SellerNotification[];
+  /** Optional extra callback, called every time the bell menu opens. */
+  onNotificationsClick?: () => void;
   onQuickActionClick: () => void;
   onProfileClick?: () => void;
   avatarClassName?: string;
 };
+
+export type SellerNotification = {
+  /**
+   * Stable id. Put the value that matters in it (e.g. "low-stock-3"), so a
+   * change shows the red dot again even if the user already read the old one.
+   */
+  id: string;
+  icon: string;
+  title: string;
+  body?: string;
+  tone?: "info" | "success" | "warning" | "error";
+  onSelect?: () => void;
+};
+
+const SEEN_STORAGE_KEY = "hodowo-seller-notifications-seen";
+const SEEN_CHANGE_EVENT = "hodowo-seller-notifications-seen-change";
+const MAX_SEEN_IDS = 200;
+
+function subscribeSeen(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(SEEN_CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(SEEN_CHANGE_EVENT, onChange);
+  };
+}
+
+function readSeenRaw(): string {
+  try {
+    return window.localStorage.getItem(SEEN_STORAGE_KEY) ?? "[]";
+  } catch {
+    return "[]";
+  }
+}
+
+function parseSeen(raw: string): string[] {
+  try {
+    const value: unknown = JSON.parse(raw);
+    return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function markNotificationsSeen(ids: string[]) {
+  const merged = Array.from(new Set([...parseSeen(readSeenRaw()), ...ids])).slice(-MAX_SEEN_IDS);
+  try {
+    window.localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(merged));
+  } catch {
+    // Private mode or storage full: the dot simply comes back on reload.
+  }
+  window.dispatchEvent(new Event(SEEN_CHANGE_EVENT));
+}
+
+const TONE_CLASSES: Record<NonNullable<SellerNotification["tone"]>, string> = {
+  info: "bg-primary-fixed text-primary",
+  success: "bg-secondary-container text-on-secondary-container",
+  warning: "bg-tertiary-fixed text-on-tertiary-fixed",
+  error: "bg-error-container text-on-error-container",
+};
+
+function SellerNotificationsMenu({
+  notifications,
+  label,
+  onOpen,
+}: {
+  notifications: SellerNotification[];
+  label: string;
+  onOpen?: () => void;
+}) {
+  const tr = useSellerT();
+  const [isOpen, setIsOpen] = useState(false);
+  const [freshIds, setFreshIds] = useState<string[]>([]);
+  const containerRef = useRef<HTMLDivElement>(null);
+  // null on the server and during hydration, so the dot never flashes.
+  const seenRaw = useSyncExternalStore(subscribeSeen, readSeenRaw, () => null);
+  const seenIds = useMemo(() => (seenRaw === null ? null : new Set(parseSeen(seenRaw))), [seenRaw]);
+  const unreadCount = seenIds === null ? 0 : notifications.filter((n) => !seenIds.has(n.id)).length;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isOpen]);
+
+  const toggle = () => {
+    if (isOpen) {
+      setIsOpen(false);
+      return;
+    }
+    // Remember which items were new at this opening, then mark all as read:
+    // the red dot disappears as soon as the menu opens.
+    setFreshIds(seenIds === null ? [] : notifications.filter((n) => !seenIds.has(n.id)).map((n) => n.id));
+    markNotificationsSeen(notifications.map((n) => n.id));
+    setIsOpen(true);
+    onOpen?.();
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={toggle}
+        title={label}
+        aria-label={unreadCount > 0 ? `${label} (${unreadCount})` : label}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        className="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
+      >
+        <span translate="no" className="material-symbols-outlined text-xl">notifications</span>
+        {unreadCount > 0 && (
+          <span
+            data-testid="notifications-dot"
+            className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error ring-2 ring-surface-container-lowest"
+          />
+        )}
+      </button>
+
+      {isOpen && (
+        <div
+          role="menu"
+          aria-label={label}
+          className="absolute right-0 top-full mt-2 w-80 max-h-[420px] overflow-y-auto rounded-xl bg-surface-container-lowest shadow-[0_12px_32px_rgba(0,0,0,0.14)] ring-1 ring-outline-variant/40 z-50"
+        >
+          <div className="flex items-center justify-between px-4 py-3 border-b border-outline-variant/30">
+            <span className="font-title-sm text-title-sm text-on-surface">{label}</span>
+            <span className="font-label-sm text-label-sm text-on-surface-variant">
+              {notifications.length === 1
+                ? tr("1 notification")
+                : tr("{count} notifications", { count: notifications.length })}
+            </span>
+          </div>
+          {notifications.length === 0 ? (
+            <div className="px-4 py-8 text-center">
+              <span translate="no" className="material-symbols-outlined text-3xl text-primary">notifications_off</span>
+              <p className="font-body-sm text-body-sm text-on-surface-variant mt-2">
+                {tr("You're all caught up.")}
+              </p>
+            </div>
+          ) : (
+            <ul className="py-1">
+              {notifications.map((item) => {
+                const isFresh = freshIds.includes(item.id);
+                const content = (
+                  <>
+                    <span translate="no"
+                      className={`material-symbols-outlined text-lg w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${TONE_CLASSES[item.tone ?? "info"]}`}
+                    >
+                      {item.icon}
+                    </span>
+                    <span className="flex flex-col min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="font-label-md text-label-md text-on-surface">{item.title}</span>
+                        {isFresh && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-error text-on-error text-[10px] font-label-sm uppercase tracking-wide">
+                            {tr("New")}
+                          </span>
+                        )}
+                      </span>
+                      {item.body && (
+                        <span className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">{item.body}</span>
+                      )}
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={item.id}>
+                    {item.onSelect ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setIsOpen(false);
+                          item.onSelect?.();
+                        }}
+                        className={`w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-surface-container-low transition-colors ${isFresh ? "bg-primary-fixed/30" : ""}`}
+                      >
+                        {content}
+                      </button>
+                    ) : (
+                      <div role="menuitem" className={`flex items-start gap-3 px-4 py-3 ${isFresh ? "bg-primary-fixed/30" : ""}`}>
+                        {content}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function SellerTopBar({
   seller,
   searchValue,
   onSearchChange,
   onSearchSubmit,
+  notifications = [],
   onNotificationsClick,
   onQuickActionClick,
   onProfileClick,
   avatarClassName = "bg-primary-container text-on-primary",
 }: SellerTopBarProps) {
   const lang = useCookieLanguage();
+  const tr = useSellerT();
   return (
     <header className="fixed top-0 left-64 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-8">
       <form
@@ -243,12 +457,12 @@ export function SellerTopBar({
         }}
       >
         <div className="relative w-full flex items-center">
-          <span className="material-symbols-outlined absolute left-3 text-secondary text-lg">search</span>
+          <span translate="no" className="material-symbols-outlined absolute left-3 text-secondary text-lg">search</span>
           <input
             className="w-full pl-10 pr-4 py-2 bg-surface-container rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary"
             placeholder={t(lang, "topbar.search")}
             type="text"
-            aria-label="Search products"
+            aria-label={tr("Search products")}
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
           />
@@ -256,15 +470,11 @@ export function SellerTopBar({
       </form>
 
       <div className="flex items-center gap-4">
-        <button
-          type="button"
-          onClick={onNotificationsClick}
-          title={t(lang, "topbar.notifications")}
-          className="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
-        >
-          <span className="material-symbols-outlined text-xl">notifications</span>
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error" />
-        </button>
+        <SellerNotificationsMenu
+          notifications={notifications}
+          label={t(lang, "topbar.notifications")}
+          onOpen={onNotificationsClick}
+        />
 
         <LanguageSwitcher className="bg-surface-container/60 px-3 py-2 font-label-md text-label-md" />
 
@@ -272,7 +482,7 @@ export function SellerTopBar({
           type="button"
           onClick={onProfileClick}
           className="flex items-center gap-3 pl-3 hover:opacity-80 transition-opacity text-left"
-          title="View Worker Profile"
+          title={tr("View Worker Profile")}
         >
           <div className={`w-8 h-8 rounded-full flex items-center justify-center font-label-md ${avatarClassName}`}>
             {seller.full_name.charAt(0)}
@@ -291,7 +501,7 @@ export function SellerLoadingScreen({ message }: { message: string }) {
   return (
     <div className="min-h-screen bg-surface flex items-center justify-center">
       <div className="flex items-center gap-3 text-primary font-title-md">
-        <span className="material-symbols-outlined animate-spin">progress_activity</span>
+        <span translate="no" className="material-symbols-outlined animate-spin">progress_activity</span>
         {message}
       </div>
     </div>

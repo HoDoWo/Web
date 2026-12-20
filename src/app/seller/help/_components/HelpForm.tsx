@@ -23,7 +23,7 @@ export function HelpForm() {
     return (
       <div className="text-center py-10 space-y-4">
         <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
-          <span className="material-symbols-outlined text-3xl">check_circle</span>
+          <span translate="no" className="material-symbols-outlined text-3xl">check_circle</span>
         </div>
         <h2 className="text-2xl font-bold text-on-surface">Support Ticket Dispatched!</h2>
         <p className="text-sm text-on-surface-variant max-w-md mx-auto">
@@ -121,7 +121,7 @@ export function HelpForm() {
         className="w-full h-12 bg-primary text-on-primary rounded-xl font-bold hover:bg-primary-container transition-colors shadow-sm disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
       >
         <span>{isSubmitting ? "Dispatching Ticket..." : "Submit Support Ticket"}</span>
-        <span className="material-symbols-outlined text-lg">send</span>
+        <span translate="no" className="material-symbols-outlined text-lg">send</span>
       </button>
     </form>
   );
