@@ -247,6 +247,23 @@ type CompanyReview = {
   contacts?: CompanyReviewContact[];
 };
 
+type TeamMember = {
+  id: string;
+  company_id: string;
+  full_name: string;
+  email: string;
+  phone?: string;
+  role: string;
+  status: string;
+  is_admin: boolean;
+  permissions?: {
+    inventory?: boolean;
+    fulfillment?: boolean;
+    analytics?: boolean;
+  };
+  permission_group?: string;
+};
+
 type AnalyticsSeriesPoint = {
   label: string;
   revenue: number;
@@ -879,7 +896,8 @@ export default function SellerDashboardPage() {
   const [analyticsError, setAnalyticsError] = useState("");
   const [analyticsMenuOpen, setAnalyticsMenuOpen] = useState(false);
 
-  // Team approvals (company administrators only)
+  // Team approvals & roles management (company administrators only)
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [approvals, setApprovals] = useState<PendingApproval[]>([]);
   const [approvalsLoading, setApprovalsLoading] = useState(false);
   const [approvalsError, setApprovalsError] = useState("");
@@ -1178,20 +1196,42 @@ export default function SellerDashboardPage() {
     setApprovalsLoading(true);
     setApprovalsError("");
     try {
-      const res = await fetch("/api/sellers/approvals", {
+      const res = await fetch("/api/sellers/team", {
         cache: "no-store",
         headers: sellerAuthHeaders(),
       });
-      if (!res.ok) throw new Error("Approvals request failed");
+      if (!res.ok) throw new Error("Team request failed");
       const data = await res.json();
-      setApprovals(Array.isArray(data.approvals) ? data.approvals : []);
+      setTeamMembers(Array.isArray(data.team) ? data.team : []);
+      setApprovals(Array.isArray(data.pending) ? data.pending : []);
     } catch {
       setApprovals([]);
-      setApprovalsError("Could not load pending team members.");
+      setApprovalsError("Could not load team members and access requests.");
     } finally {
       setApprovalsLoading(false);
     }
   }, []);
+
+  const handleUpdateTeamMember = useCallback(
+    async (sellerId: string, updates: Partial<TeamMember>) => {
+      try {
+        const res = await fetch(`/api/sellers/team/${encodeURIComponent(sellerId)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", ...sellerAuthHeaders() },
+          body: JSON.stringify(updates),
+        });
+        if (!res.ok) throw new Error("Update failed");
+        const data = await res.json();
+        setTeamMembers((prev) =>
+          prev.map((m) => (m.id === sellerId ? { ...m, ...data.member } : m))
+        );
+        showToast("Team member role & permissions updated.", "check_circle");
+      } catch {
+        showToast("Could not update team member role/permissions.", "error");
+      }
+    },
+    [showToast]
+  );
 
   const handleApproval = useCallback(
     async (sellerId: string, action: "approve" | "reject") => {
@@ -3969,35 +4009,36 @@ export default function SellerDashboardPage() {
           )
           )}
 
-          {/* TEAM APPROVALS VIEW */}
+          {/* TEAM APPROVALS & ROLES MANAGEMENT VIEW */}
           {activeNav === "approvals" && seller.is_admin && (
-            <div className="flex flex-col w-full">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+            <div className="flex flex-col w-full gap-8">
+              {/* Header & Invite */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex flex-col gap-1">
                   <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-2.5 py-1 rounded-full self-start">
                     Company Administration
                   </span>
                   <h1 className="font-headline-lg text-headline-lg text-on-surface">
-                    Team Access Requests
+                    Team Access &amp; Permissions
                   </h1>
                   <p className="font-body-md text-body-md text-on-surface-variant">
-                    Colleagues who verified their work email and are waiting to join{" "}
-                    {company.legal_name}.
+                    Manage colleague access levels, security scopes, and pending team requests for {company.legal_name}.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void fetchApprovals()}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container-lowest font-label-lg text-label-lg text-on-surface shadow-sm hover:bg-surface-container-low transition-colors"
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-surface-container-lowest font-label-lg text-label-lg text-on-surface shadow-sm hover:bg-surface-container-low transition-colors cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-lg text-primary">refresh</span>
-                  Refresh
+                  Refresh Team
                 </button>
               </div>
 
+              {/* Invite Form */}
               <form
                 onSubmit={handleInvite}
-                className="mb-6 bg-surface-container-lowest rounded-xl shadow-sm p-5 flex flex-col lg:flex-row lg:items-end gap-4"
+                className="bg-surface-container-lowest rounded-xl shadow-sm p-5 flex flex-col lg:flex-row lg:items-end gap-4 border border-outline-variant/30"
               >
                 <div className="flex flex-col gap-1 flex-1">
                   <label className="font-label-md text-label-md text-on-surface font-semibold" htmlFor="invite-name">
@@ -4029,7 +4070,7 @@ export default function SellerDashboardPage() {
                 <button
                   type="submit"
                   disabled={inviteSubmitting}
-                  className="h-11 px-5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg hover:bg-primary-container transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                  className="h-11 px-5 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg hover:bg-primary-container transition-colors disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-lg">person_add</span>
                   {inviteSubmitting ? "Inviting..." : "Invite colleague"}
@@ -4041,75 +4082,222 @@ export default function SellerDashboardPage() {
                 )}
               </form>
 
-              <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
-                {approvalsLoading ? (
-                  <div className="p-10 flex items-center justify-center gap-3 text-on-surface-variant font-label-lg">
-                    <span className="material-symbols-outlined animate-spin">progress_activity</span>
-                    Loading requests...
+              {/* Section 1: Pending Access Requests */}
+              {approvals.length > 0 && (
+                <div className="flex flex-col gap-3">
+                  <h2 className="font-title-lg text-title-lg text-on-surface font-bold flex items-center gap-2">
+                    <span className="material-symbols-outlined text-amber-600">pending_actions</span>
+                    <span>Pending Access Requests ({approvals.length})</span>
+                  </h2>
+                  <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden border border-outline-variant/30">
+                    <table className="w-full text-left">
+                      <thead className="bg-surface-container-low font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
+                        <tr>
+                          <th className="px-6 py-3">Name</th>
+                          <th className="px-6 py-3">Work email</th>
+                          <th className="px-6 py-3">Requested role</th>
+                          <th className="px-6 py-3">Status</th>
+                          <th className="px-6 py-3 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-surface-container">
+                        {approvals.map((row) => (
+                          <tr key={row.id} className="hover:bg-surface-container-low/60 transition-colors">
+                            <td className="px-6 py-4 font-label-lg text-label-lg text-on-surface">
+                              {row.full_name}
+                            </td>
+                            <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
+                              {row.email}
+                            </td>
+                            <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
+                              {row.role}
+                            </td>
+                            <td className="px-6 py-4">
+                              <span className="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 font-bold">
+                                {row.status === "pending_admin_approval" ? "Awaiting approval" : "Manual review"}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4">
+                              <div className="flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleApproval(row.id, "reject")}
+                                  className="px-3 py-1.5 rounded-lg font-label-md text-label-md text-error hover:bg-error-container/40 transition-colors cursor-pointer"
+                                >
+                                  Reject
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleApproval(row.id, "approve")}
+                                  className="px-3 py-1.5 rounded-lg font-label-md text-label-md bg-primary text-on-primary hover:bg-primary-container transition-colors cursor-pointer"
+                                >
+                                  Approve
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                ) : approvalsError ? (
-                  <div className="p-10 text-center text-error font-label-lg">{approvalsError}</div>
-                ) : approvals.length === 0 ? (
-                  <div className="p-10 flex flex-col items-center gap-2 text-center">
-                    <span className="material-symbols-outlined text-4xl text-secondary">verified_user</span>
-                    <p className="font-title-md text-title-md text-on-surface">No pending requests</p>
-                    <p className="font-body-sm text-body-sm text-on-surface-variant">
-                      New colleagues who verify a company email will appear here.
+                </div>
+              )}
+
+              {/* Section 2: Roles & Permissions System (Active Team Members & Security Scopes) */}
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-headline-md text-xl font-bold text-on-surface">
+                      Role &amp; Permissions
+                    </h2>
+                    <p className="font-body-sm text-sm text-on-surface-variant">
+                      Access levels and security scopes for active company workers
                     </p>
                   </div>
-                ) : (
-                  <table className="w-full text-left">
-                    <thead className="bg-surface-container-low font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
-                      <tr>
-                        <th className="px-6 py-3">Name</th>
-                        <th className="px-6 py-3">Work email</th>
-                        <th className="px-6 py-3">Requested role</th>
-                        <th className="px-6 py-3">Status</th>
-                        <th className="px-6 py-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-surface-container">
-                      {approvals.map((row) => (
-                        <tr key={row.id} className="hover:bg-surface-container-low/60 transition-colors">
-                          <td className="px-6 py-4 font-label-lg text-label-lg text-on-surface">
-                            {row.full_name}
-                          </td>
-                          <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
-                            {row.email}
-                          </td>
-                          <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
-                            {row.role}
-                          </td>
-                          <td className="px-6 py-4">
-                            <span className="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container">
-                              {row.status === "pending_admin_approval"
-                                ? "Awaiting approval"
-                                : "Manual review"}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center justify-end gap-2">
-                              <button
-                                type="button"
-                                onClick={() => void handleApproval(row.id, "reject")}
-                                className="px-3 py-1.5 rounded-lg font-label-md text-label-md text-error hover:bg-error-container/40 transition-colors"
-                              >
-                                Reject
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void handleApproval(row.id, "approve")}
-                                className="px-3 py-1.5 rounded-lg font-label-md text-label-md bg-primary text-on-primary hover:bg-primary-container transition-colors"
-                              >
-                                Approve
-                              </button>
+                  <span className="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-sm text-xs font-bold">
+                    {teamMembers.length} Active {teamMembers.length === 1 ? "Worker" : "Workers"}
+                  </span>
+                </div>
+
+                <div className="space-y-6">
+                  {teamMembers.map((member) => {
+                    const permissions = member.permissions || { inventory: true, fulfillment: true, analytics: member.is_admin };
+                    return (
+                      <div
+                        key={member.id}
+                        className="bg-surface-container-lowest rounded-2xl p-6 shadow-sm border border-outline-variant/30 space-y-5"
+                      >
+                        {/* Member Header */}
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-outline-variant/20">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-sm">
+                              {member.full_name.charAt(0)}
                             </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-title-md text-base text-on-surface font-bold">{member.full_name}</span>
+                                {member.is_admin && (
+                                  <span className="px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label-sm text-[11px] font-bold">
+                                    Admin Access
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-xs text-on-surface-variant">{member.email} • {member.role}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-3">
+                            <div className="text-right hidden sm:block">
+                              <span className="text-xs font-bold text-secondary block uppercase">Permission Group</span>
+                              <span className="text-xs font-semibold text-primary">{member.permission_group || "BSH EU Operations Admin"}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateTeamMember(member.id, { is_admin: !member.is_admin })}
+                              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                                member.is_admin
+                                  ? "bg-surface-container-high text-on-surface hover:bg-surface-container-highest"
+                                  : "bg-primary text-on-primary hover:bg-primary-container"
+                              }`}
+                            >
+                              {member.is_admin ? "Demote from Admin" : "Promote to Admin"}
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* 3 Security Scope Cards */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          {/* Scope 1: Inventory Management */}
+                          <div className="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/30 flex flex-col justify-between gap-3">
+                            <div>
+                              <div className="flex items-center justify-between mb-1">
+                                <div className="flex items-center gap-2 font-bold text-xs text-on-surface">
+                                  <span className="material-symbols-outlined text-base text-primary">inventory_2</span>
+                                  <span>Inventory Management</span>
+                                </div>
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${permissions.inventory !== false ? "bg-emerald-100 text-emerald-800" : "bg-surface-container-high text-secondary"}`}>
+                                  {permissions.inventory !== false ? "ACTIVE" : "INACTIVE"}
+                                </span>
+                              </div>
+                              <p className="text-xs text-on-surface-variant mt-1">
+                                Create, edit, and sync OEM SKU catalogs
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleUpdateTeamMember(member.id, {
+                                  permissions: { ...permissions, inventory: !permissions.inventory },
+                                })
+                              }
+                              className="mt-2 w-full py-1.5 rounded-lg border border-outline-variant/40 bg-surface-container-lowest text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+                            >
+                              {permissions.inventory !== false ? "Disable Scope" : "Enable Scope"}
+                            </button>
+                          </div>
+
+                          {/* Scope 2: Order Fulfillment */}
+                          <div className="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/30 flex flex-col justify-between gap-3">
+                            <div>
+                              <div className="flex items-center justify-between mb-1">
+                                <div className="flex items-center gap-2 font-bold text-xs text-on-surface">
+                                  <span className="material-symbols-outlined text-base text-primary">local_shipping</span>
+                                  <span>Order Fulfillment</span>
+                                </div>
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${permissions.fulfillment !== false ? "bg-emerald-100 text-emerald-800" : "bg-surface-container-high text-secondary"}`}>
+                                  {permissions.fulfillment !== false ? "ACTIVE" : "INACTIVE"}
+                                </span>
+                              </div>
+                              <p className="text-xs text-on-surface-variant mt-1">
+                                Approve dispatches and manage hub cutoffs
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleUpdateTeamMember(member.id, {
+                                  permissions: { ...permissions, fulfillment: !permissions.fulfillment },
+                                })
+                              }
+                              className="mt-2 w-full py-1.5 rounded-lg border border-outline-variant/40 bg-surface-container-lowest text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+                            >
+                              {permissions.fulfillment !== false ? "Disable Scope" : "Enable Scope"}
+                            </button>
+                          </div>
+
+                          {/* Scope 3: Analytics & Telemetry */}
+                          <div className="p-4 rounded-xl bg-surface-container-low/60 border border-outline-variant/30 flex flex-col justify-between gap-3">
+                            <div>
+                              <div className="flex items-center justify-between mb-1">
+                                <div className="flex items-center gap-2 font-bold text-xs text-on-surface">
+                                  <span className="material-symbols-outlined text-base text-primary">analytics</span>
+                                  <span>Analytics &amp; Telemetry</span>
+                                </div>
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${permissions.analytics ? "bg-emerald-100 text-emerald-800" : "bg-surface-container-high text-secondary"}`}>
+                                  {permissions.analytics ? "ACTIVE" : "INACTIVE"}
+                                </span>
+                              </div>
+                              <p className="text-xs text-on-surface-variant mt-1">
+                                View AI diagnostic error-code matching &amp; SLA reports
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleUpdateTeamMember(member.id, {
+                                  permissions: { ...permissions, analytics: !permissions.analytics },
+                                })
+                              }
+                              className="mt-2 w-full py-1.5 rounded-lg border border-outline-variant/40 bg-surface-container-lowest text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+                            >
+                              {permissions.analytics ? "Disable Scope" : "Enable Scope"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
