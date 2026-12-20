@@ -22,7 +22,7 @@ export default function SellerPrivacyPage() {
           href="/seller"
           className="font-label-lg text-label-lg text-on-surface hover:text-primary transition-colors flex items-center gap-2"
         >
-          <span className="material-symbols-outlined text-lg">arrow_back</span>
+          <span translate="no" className="material-symbols-outlined text-lg">arrow_back</span>
           Back to Seller Portal
         </Link>
       </header>

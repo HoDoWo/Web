@@ -22,7 +22,7 @@ export default function SellerPortalLandingPage() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1 bg-surface-container-high rounded-full mb-3">
-                  <span
+                  <span translate="no"
                     className="material-symbols-outlined text-[16px] text-primary"
                     style={{ fontVariationSettings: '"FILL" 1' }}
                   >
@@ -82,7 +82,7 @@ export default function SellerPortalLandingPage() {
                         <span className="w-8 h-8 rounded-full bg-primary text-on-primary font-bold text-sm flex items-center justify-center">
                           {step.num}
                         </span>
-                        <span className="material-symbols-outlined text-[24px] text-primary">
+                        <span translate="no" className="material-symbols-outlined text-[24px] text-primary">
                           {step.icon}
                         </span>
                       </div>
@@ -217,7 +217,7 @@ export default function SellerPortalLandingPage() {
                         Full Dashboard Access
                       </div>
                       <div className="flex items-start gap-2 text-xs text-on-surface-variant">
-                        <span className="material-symbols-outlined text-sm text-emerald-600 shrink-0 mt-0.5">
+                        <span translate="no" className="material-symbols-outlined text-sm text-emerald-600 shrink-0 mt-0.5">
                           check_circle
                         </span>
                         <span>Overview, Inventory, Add Product, Orders, Analytics &amp; AI Diagnostic Demand</span>
@@ -249,13 +249,13 @@ export default function SellerPortalLandingPage() {
                         Standard Dashboard Access
                       </div>
                       <div className="flex items-start gap-2 text-xs text-on-surface-variant">
-                        <span className="material-symbols-outlined text-sm text-emerald-600 shrink-0 mt-0.5">
+                        <span translate="no" className="material-symbols-outlined text-sm text-emerald-600 shrink-0 mt-0.5">
                           check_circle
                         </span>
                         <span>Inventory, Orders &amp; Basic Analytics</span>
                       </div>
                       <div className="flex items-start gap-2 text-xs text-secondary">
-                        <span className="material-symbols-outlined text-sm text-outline shrink-0 mt-0.5">
+                        <span translate="no" className="material-symbols-outlined text-sm text-outline shrink-0 mt-0.5">
                           block
                         </span>
                         <span>AI Diagnostic Demand restricted</span>
@@ -287,13 +287,13 @@ export default function SellerPortalLandingPage() {
                         Basic Dashboard Access
                       </div>
                       <div className="flex items-start gap-2 text-xs text-on-surface-variant">
-                        <span className="material-symbols-outlined text-sm text-emerald-600 shrink-0 mt-0.5">
+                        <span translate="no" className="material-symbols-outlined text-sm text-emerald-600 shrink-0 mt-0.5">
                           check_circle
                         </span>
                         <span>Inventory, Add Product &amp; Orders only</span>
                       </div>
                       <div className="flex items-start gap-2 text-xs text-secondary">
-                        <span className="material-symbols-outlined text-sm text-outline shrink-0 mt-0.5">
+                        <span translate="no" className="material-symbols-outlined text-sm text-outline shrink-0 mt-0.5">
                           block
                         </span>
                         <span>Analytics &amp; AI Diagnostic Demand restricted</span>
@@ -351,7 +351,7 @@ export default function SellerPortalLandingPage() {
 
                       <div className="bg-surface-container-lowest rounded-lg p-3 border border-outline-variant/30 shadow-sm">
                         <div className="flex items-center gap-2">
-                          <span className="material-symbols-outlined text-lg text-primary">verified</span>
+                          <span translate="no" className="material-symbols-outlined text-lg text-primary">verified</span>
                           <div>
                             <div className="font-label-md text-xs text-on-surface font-semibold">
                               Bosch Official Partner
@@ -365,23 +365,23 @@ export default function SellerPortalLandingPage() {
 
                       <nav className="flex flex-col gap-1">
                         <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-primary text-on-primary font-label-md text-xs font-semibold">
-                          <span className="material-symbols-outlined text-base">dashboard</span>
+                          <span translate="no" className="material-symbols-outlined text-base">dashboard</span>
                           <span>Overview</span>
                         </div>
                         <div className="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high font-label-md text-xs font-semibold">
-                          <span className="material-symbols-outlined text-base">inventory_2</span>
+                          <span translate="no" className="material-symbols-outlined text-base">inventory_2</span>
                           <span>Inventory Products</span>
                         </div>
                         <div className="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high font-label-md text-xs font-semibold">
-                          <span className="material-symbols-outlined text-base">add_box</span>
+                          <span translate="no" className="material-symbols-outlined text-base">add_box</span>
                           <span>Add Product</span>
                         </div>
                         <div className="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high font-label-md text-xs font-semibold">
-                          <span className="material-symbols-outlined text-base">shopping_bag</span>
+                          <span translate="no" className="material-symbols-outlined text-base">shopping_bag</span>
                           <span>Orders</span>
                         </div>
                         <div className="flex items-center gap-3 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high font-label-md text-xs font-semibold">
-                          <span className="material-symbols-outlined text-base">analytics</span>
+                          <span translate="no" className="material-symbols-outlined text-base">analytics</span>
                           <span>Analytics</span>
                         </div>
                       </nav>
@@ -396,7 +396,7 @@ export default function SellerPortalLandingPage() {
                   <div className="lg:col-span-9 p-6 flex flex-col gap-6 bg-surface-container-lowest">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-outline-variant/20">
                       <div className="flex items-center gap-2 bg-surface-container-low px-3 py-2 rounded-lg border border-outline-variant/30 flex-1 max-w-md">
-                        <span className="material-symbols-outlined text-base text-secondary">search</span>
+                        <span translate="no" className="material-symbols-outlined text-base text-secondary">search</span>
                         <span className="font-body-sm text-xs text-on-surface-variant">
                           Search SKUs, order tokens, serials...
                         </span>

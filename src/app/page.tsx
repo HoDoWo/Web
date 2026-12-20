@@ -16,6 +16,16 @@ import homeScreenshot from "../../img/home.png";
 import marketScreenshot from "../../img/market.png";
 import profileScreenshot from "../../img/profile.png";
 
+/**
+ * Android APK download. By default it points at the asset "hodowo.apk" of the
+ * latest GitHub release of HoDoWo/app-kotlin, so publishing a new release is
+ * enough to update the button. Set NEXT_PUBLIC_ANDROID_APK_URL to override it
+ * (for example "/downloads/hodowo.apk" for a file in public/).
+ */
+const ANDROID_APK_URL =
+  process.env.NEXT_PUBLIC_ANDROID_APK_URL ||
+  "https://github.com/HoDoWo/app-kotlin/releases/latest/download/hodowo.apk";
+
 type MarketplaceItem = {
   id: string;
   title: string;
@@ -656,6 +666,26 @@ export default async function Home() {
                       {h.suiteTextMobile}
                     </span>
                   </p>
+                </div>
+                <div
+                  id="download-apk"
+                  className="mx-auto mt-8 flex max-w-xl flex-col items-center gap-3 rounded-2xl border border-surface-container bg-surface-container-lowest p-6 shadow-md"
+                >
+                  <div className="flex items-center gap-2 font-title-md text-title-md text-on-surface">
+                    <Icon className="text-[22px] text-primary">android</Icon>
+                    {h.apkTitle}
+                  </div>
+                  <p className="font-body-md text-body-md text-on-surface-variant">{h.apkText}</p>
+                  <a
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 font-label-lg text-label-lg text-on-primary shadow-sm transition-colors hover:bg-primary-container"
+                    href={ANDROID_APK_URL}
+                    download
+                    rel="noopener"
+                  >
+                    <Icon className="text-[20px]">download</Icon>
+                    {h.apkButton}
+                  </a>
+                  <p className="font-body-sm text-body-sm text-on-surface-variant">{h.apkNote}</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-5">

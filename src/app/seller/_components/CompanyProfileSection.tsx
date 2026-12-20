@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import type { SellerCompany, SellerPerson } from "./SellerShell";
 import { ProfileCard, ProfileField, ProfileHeader } from "./ProfileComponents";
+import { useSellerT } from "@/app/_lib/seller-i18n";
 
 type CompanyProfileSectionProps = {
   company: SellerCompany;
@@ -28,6 +29,7 @@ export function CompanyProfileSection({
   onUpdateTier,
   showToast,
 }: CompanyProfileSectionProps) {
+  const tr = useSellerT();
   const [storeName, setStoreName] = useState(
     company.display_hub || company.short_name || company.legal_name || "Bosch Logistics EU"
   );
@@ -61,9 +63,9 @@ export function CompanyProfileSection({
         regNumber,
         warehouseLocation,
       });
-      showToast("Company profile changes saved.", "check_circle");
+      showToast(tr("Company profile changes saved."), "check_circle");
     } catch {
-      showToast("Failed to save company profile.", "error");
+      showToast(tr("Failed to save company profile."), "error");
     } finally {
       setIsSaving(false);
     }
@@ -82,9 +84,9 @@ export function CompanyProfileSection({
         if (!res.ok) throw new Error("Tier update failed");
       }
       setCurrentTier(tier);
-      showToast(`Partner tier updated to Tier ${tier}.`, "verified");
+      showToast(tr("Partner tier updated to Tier {tier}.", { tier }), "verified");
     } catch {
-      showToast("Could not update partner tier.", "error");
+      showToast(tr("Could not update partner tier."), "error");
     } finally {
       setIsUpdatingTier(false);
     }
@@ -93,8 +95,8 @@ export function CompanyProfileSection({
   return (
     <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1280px] w-full mx-auto space-y-6">
       <ProfileHeader
-        title="Company Profile & Partner Tier"
-        description="Manage your storefront identity, European tax compliance, and partner tier subscription."
+        title={tr("Company Profile & Partner Tier")}
+        description={tr("Manage your storefront identity, European tax compliance, and partner tier subscription.")}
         isSaving={isSaving}
         onSave={handleSave}
       />
@@ -103,19 +105,19 @@ export function CompanyProfileSection({
         <div className="lg:col-span-7">
           <ProfileCard
             icon="storefront"
-            title="Storefront Identity"
+            title={tr("Storefront Identity")}
             subtitle="Public merchant details visible to buyers and technicians"
           >
             <div className="space-y-5">
               <ProfileField
                 id="storeName"
-                label="Store Name"
+                label={tr("Store Name")}
                 value={storeName}
                 onChange={setStoreName}
               />
               <ProfileField
                 id="storeDescription"
-                label="Store Description"
+                label={tr("Store Description")}
                 value={storeDescription}
                 onChange={setStoreDescription}
                 rows={3}
@@ -123,7 +125,7 @@ export function CompanyProfileSection({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <ProfileField
                   id="supportEmail"
-                  label="Support Email"
+                  label={tr("Support Email")}
                   type="email"
                   value={supportEmail}
                   onChange={setSupportEmail}
@@ -131,7 +133,7 @@ export function CompanyProfileSection({
                 />
                 <ProfileField
                   id="supportPhone"
-                  label="Phone"
+                  label={tr("Phone")}
                   type="tel"
                   value={supportPhone}
                   onChange={setSupportPhone}
@@ -145,33 +147,33 @@ export function CompanyProfileSection({
         <div className="lg:col-span-5 flex flex-col justify-between">
           <ProfileCard
             icon="local_shipping"
-            title="Fulfillment & Payouts"
+            title={tr("Fulfillment & Payouts")}
             subtitle="Logistics SLA and settlement account"
             className="h-full flex flex-col justify-between"
           >
             <div className="space-y-4">
               <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-label-md font-label-md text-on-surface-variant">Default Fulfillment</span>
+                  <span className="text-label-md font-label-md text-on-surface-variant">{tr("Default Fulfillment")}</span>
                   <span className="inline-flex items-center gap-1 text-label-sm font-label-sm text-primary bg-primary-fixed px-2 py-0.5 rounded-full">
-                    ACTIVE
+                    {tr("ACTIVE")}
                   </span>
                 </div>
-                <div className="text-title-md font-title-md text-on-surface">Howdowo Direct 24h</div>
+                <div className="text-title-md font-title-md text-on-surface">{tr("Howdowo Direct 24h")}</div>
               </div>
               <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-label-md font-label-md text-on-surface-variant">Payout Method</span>
+                  <span className="text-label-md font-label-md text-on-surface-variant">{tr("Payout Method")}</span>
                   <span className="inline-flex items-center gap-1 text-label-sm font-label-sm text-on-primary-fixed-variant bg-primary-fixed px-2 py-0.5 rounded-full">
-                    <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: '"FILL" 1' }}>
+                    <span translate="no" className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: '"FILL" 1' }}>
                       check_circle
                     </span>
-                    VERIFIED
+                    {tr("VERIFIED")}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-title-md font-title-md text-on-surface">
-                  <span className="material-symbols-outlined text-primary text-[20px]">account_balance</span>
-                  <span>Verified IBAN ending in 4820</span>
+                  <span translate="no" className="material-symbols-outlined text-primary text-[20px]">account_balance</span>
+                  <span>{tr("Verified IBAN ending in 4820")}</span>
                 </div>
               </div>
             </div>
@@ -182,7 +184,7 @@ export function CompanyProfileSection({
         <div className="lg:col-span-12">
           <ProfileCard
             icon="military_tech"
-            title="Partner Tier &amp; Commission Plan"
+            title={tr("Partner Tier & Commission Plan")}
             subtitle="Select your partner tier to adjust search placement priority and dashboard feature access"
           >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -197,22 +199,22 @@ export function CompanyProfileSection({
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="px-2.5 py-0.5 rounded bg-primary text-on-primary font-label-sm text-xs font-bold uppercase">
-                      Tier 1 Partner
+                      {tr("Tier 1 Partner")}
                     </span>
                     {currentTier === 1 && (
                       <span className="text-xs font-bold text-primary flex items-center gap-1">
-                        <span className="material-symbols-outlined text-sm">check_circle</span> Active Plan
+                        <span translate="no" className="material-symbols-outlined text-sm">check_circle</span> {tr("Active Plan")}
                       </span>
                     )}
                   </div>
                   <div className="mt-3 flex items-baseline gap-2">
                     <span className="text-2xl font-extrabold text-primary">5%</span>
-                    <span className="text-xs text-secondary">commission</span>
+                    <span className="text-xs text-secondary">{tr("commission")}</span>
                     <span className="text-outline-variant">•</span>
-                    <span className="text-sm font-bold text-on-surface">$199 / mo</span>
+                    <span className="text-sm font-bold text-on-surface">{tr("$199 / mo")}</span>
                   </div>
                   <p className="text-xs text-on-surface-variant mt-2">
-                    Top Priority Placement, Verified OEM badge, 24h Express SLA, Full Dashboard &amp; AI Demand Access.
+                    {tr("Top Priority Placement, Verified OEM badge, 24h Express SLA, Full Dashboard & AI Demand Access.")}
                   </p>
                 </div>
                 <button
@@ -225,7 +227,7 @@ export function CompanyProfileSection({
                       : "bg-primary text-on-primary hover:bg-primary-container"
                   }`}
                 >
-                  {currentTier === 1 ? "Current Tier" : "Switch to Tier 1"}
+                  {currentTier === 1 ? tr("Current Tier") : tr("Switch to Tier 1")}
                 </button>
               </div>
 
@@ -240,22 +242,22 @@ export function CompanyProfileSection({
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="px-2.5 py-0.5 rounded bg-surface-container-high text-on-surface font-label-sm text-xs font-bold uppercase">
-                      Tier 2 Partner
+                      {tr("Tier 2 Partner")}
                     </span>
                     {currentTier === 2 && (
                       <span className="text-xs font-bold text-primary flex items-center gap-1">
-                        <span className="material-symbols-outlined text-sm">check_circle</span> Active Plan
+                        <span translate="no" className="material-symbols-outlined text-sm">check_circle</span> {tr("Active Plan")}
                       </span>
                     )}
                   </div>
                   <div className="mt-3 flex items-baseline gap-2">
                     <span className="text-2xl font-extrabold text-on-surface">3%</span>
-                    <span className="text-xs text-secondary">commission</span>
+                    <span className="text-xs text-secondary">{tr("commission")}</span>
                     <span className="text-outline-variant">•</span>
-                    <span className="text-sm font-bold text-on-surface">$79 / mo</span>
+                    <span className="text-sm font-bold text-on-surface">{tr("$79 / mo")}</span>
                   </div>
                   <p className="text-xs text-on-surface-variant mt-2">
-                    Standard Placement, Inventory &amp; Orders Access, Basic Analytics (AI Diagnostic Demand Restricted).
+                    {tr("Standard Placement, Inventory & Orders Access, Basic Analytics (AI Diagnostic Demand Restricted).")}
                   </p>
                 </div>
                 <button
@@ -268,7 +270,7 @@ export function CompanyProfileSection({
                       : "bg-surface-container-high text-on-surface hover:bg-surface-container-highest"
                   }`}
                 >
-                  {currentTier === 2 ? "Current Tier" : "Switch to Tier 2"}
+                  {currentTier === 2 ? tr("Current Tier") : tr("Switch to Tier 2")}
                 </button>
               </div>
 
@@ -283,22 +285,22 @@ export function CompanyProfileSection({
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="px-2.5 py-0.5 rounded bg-surface-container-high text-on-surface font-label-sm text-xs font-bold uppercase">
-                      Tier 3 / Standard
+                      {tr("Tier 3 / Standard")}
                     </span>
                     {currentTier === 3 && (
                       <span className="text-xs font-bold text-primary flex items-center gap-1">
-                        <span className="material-symbols-outlined text-sm">check_circle</span> Active Plan
+                        <span translate="no" className="material-symbols-outlined text-sm">check_circle</span> {tr("Active Plan")}
                       </span>
                     )}
                   </div>
                   <div className="mt-3 flex items-baseline gap-2">
                     <span className="text-2xl font-extrabold text-on-surface">1%</span>
-                    <span className="text-xs text-secondary">commission</span>
+                    <span className="text-xs text-secondary">{tr("commission")}</span>
                     <span className="text-outline-variant">•</span>
-                    <span className="text-sm font-bold text-on-surface">$29 / mo</span>
+                    <span className="text-sm font-bold text-on-surface">{tr("$29 / mo")}</span>
                   </div>
                   <p className="text-xs text-on-surface-variant mt-2">
-                    Base Placement, Inventory &amp; Orders Access Only (Overview, Analytics &amp; AI Demand Restricted).
+                    {tr("Base Placement, Inventory & Orders Access Only (Overview, Analytics & AI Demand Restricted).")}
                   </p>
                 </div>
                 <button
@@ -311,7 +313,7 @@ export function CompanyProfileSection({
                       : "bg-surface-container-high text-on-surface hover:bg-surface-container-highest"
                   }`}
                 >
-                  {currentTier === 3 ? "Current Tier" : "Switch to Tier 3"}
+                  {currentTier === 3 ? tr("Current Tier") : tr("Switch to Tier 3")}
                 </button>
               </div>
             </div>
@@ -321,31 +323,31 @@ export function CompanyProfileSection({
         <div className="lg:col-span-12">
           <ProfileCard
             icon="business_center"
-            title="Business &amp; Tax Details"
+            title={tr("Business & Tax Details")}
             subtitle="Verified corporate registration and European VAT compliance"
           >
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
               <ProfileField
                 id="legalName"
-                label="Company Legal Name"
+                label={tr("Company Legal Name")}
                 value={legalName}
                 onChange={setLegalName}
               />
               <ProfileField
                 id="vatId"
-                label="Tax / VAT ID"
+                label={tr("Tax / VAT ID")}
                 value={vatId}
                 onChange={setVatId}
               />
               <ProfileField
                 id="regNumber"
-                label="Business Registration"
+                label={tr("Business Registration")}
                 value={regNumber}
                 onChange={setRegNumber}
               />
               <ProfileField
                 id="warehouseLocation"
-                label="Warehouse Dispatch Location"
+                label={tr("Warehouse Dispatch Location")}
                 value={warehouseLocation}
                 onChange={setWarehouseLocation}
                 icon="location_on"
