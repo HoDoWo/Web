@@ -52,10 +52,6 @@ type DataResult =
   | { state: "loaded"; data: HomepageData; backendUrl: string }
   | { state: "unavailable" };
 
-const ANDROID_APK_URL =
-  process.env.NEXT_PUBLIC_ANDROID_APK_URL ||
-  "https://github.com/HoDoWo/app-kotlin/releases/latest/download/hodowo.apk";
-
 function parseHomepageCounts(value: unknown): HomepageData["counts"] {
   if (!isRecord(value)) {
     throw new Error("The homepage response has invalid catalogue counts.");
