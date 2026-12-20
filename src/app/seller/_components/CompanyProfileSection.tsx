@@ -165,14 +165,14 @@ export function CompanyProfileSection({
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-label-md font-label-md text-on-surface-variant">{tr("Payout Method")}</span>
                   <span className="inline-flex items-center gap-1 text-label-sm font-label-sm text-on-primary-fixed-variant bg-primary-fixed px-2 py-0.5 rounded-full">
-                    <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: '"FILL" 1' }}>
+                    <span translate="no" className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: '"FILL" 1' }}>
                       check_circle
                     </span>
                     {tr("VERIFIED")}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-title-md font-title-md text-on-surface">
-                  <span className="material-symbols-outlined text-primary text-[20px]">account_balance</span>
+                  <span translate="no" className="material-symbols-outlined text-primary text-[20px]">account_balance</span>
                   <span>{tr("Verified IBAN ending in 4820")}</span>
                 </div>
               </div>
@@ -203,7 +203,7 @@ export function CompanyProfileSection({
                     </span>
                     {currentTier === 1 && (
                       <span className="text-xs font-bold text-primary flex items-center gap-1">
-                        <span className="material-symbols-outlined text-sm">check_circle</span> {tr("Active Plan")}
+                        <span translate="no" className="material-symbols-outlined text-sm">check_circle</span> {tr("Active Plan")}
                       </span>
                     )}
                   </div>
@@ -246,7 +246,7 @@ export function CompanyProfileSection({
                     </span>
                     {currentTier === 2 && (
                       <span className="text-xs font-bold text-primary flex items-center gap-1">
-                        <span className="material-symbols-outlined text-sm">check_circle</span> {tr("Active Plan")}
+                        <span translate="no" className="material-symbols-outlined text-sm">check_circle</span> {tr("Active Plan")}
                       </span>
                     )}
                   </div>
@@ -289,7 +289,7 @@ export function CompanyProfileSection({
                     </span>
                     {currentTier === 3 && (
                       <span className="text-xs font-bold text-primary flex items-center gap-1">
-                        <span className="material-symbols-outlined text-sm">check_circle</span> {tr("Active Plan")}
+                        <span translate="no" className="material-symbols-outlined text-sm">check_circle</span> {tr("Active Plan")}
                       </span>
                     )}
                   </div>

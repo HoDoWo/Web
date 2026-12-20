@@ -95,7 +95,7 @@ export function SellerSidebar({
         <div className="h-16 px-6 flex items-center gap-3 bg-surface-container-low">
           <BrandMark className="h-8 w-8" />
           <div className="flex flex-col">
-            <span className="font-title-md text-title-md text-primary tracking-tight">Howdowo</span>
+            <span translate="no" className="font-title-md text-title-md text-primary tracking-tight">Howdowo</span>
             <span className="font-label-sm text-label-sm text-secondary tracking-wider uppercase">
               Seller Central
             </span>
@@ -111,7 +111,7 @@ export function SellerSidebar({
             className="w-full text-left px-3 py-2.5 rounded-lg bg-secondary-container hover:bg-secondary-container/80 transition-colors flex items-center justify-between group"
           >
             <div className="flex items-center gap-2 overflow-hidden">
-              <span className={`material-symbols-outlined text-sm ${tier === 1 ? "text-primary font-bold" : "text-secondary"}`}>
+              <span translate="no" className={`material-symbols-outlined text-sm ${tier === 1 ? "text-primary font-bold" : "text-secondary"}`}>
                 {tier === 1 ? "verified" : "storefront"}
               </span>
               <div className="truncate">
@@ -123,7 +123,7 @@ export function SellerSidebar({
                 </span>
               </div>
             </div>
-            <span className="material-symbols-outlined text-secondary text-base opacity-0 group-hover:opacity-100 transition-opacity">
+            <span translate="no" className="material-symbols-outlined text-secondary text-base opacity-0 group-hover:opacity-100 transition-opacity">
               chevron_right
             </span>
           </button>
@@ -142,7 +142,7 @@ export function SellerSidebar({
             const baseClass = active ? ACTIVE_NAV_CLASS : INACTIVE_NAV_CLASS;
             const content = (
               <div className="flex items-center gap-3">
-                <span className="material-symbols-outlined text-xl">{item.icon}</span>
+                <span translate="no" className="material-symbols-outlined text-xl">{item.icon}</span>
                 <span>{t(lang, item.labelKey)}</span>
               </div>
             );
@@ -157,7 +157,7 @@ export function SellerSidebar({
               >
                 {content}
                 {isRestricted && (
-                  <span
+                  <span translate="no"
                     className="material-symbols-outlined text-sm text-amber-500"
                     title={tr("Restricted in Tier 3")}
                   >
@@ -177,7 +177,7 @@ export function SellerSidebar({
             href="/"
             className="flex items-center gap-2 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface font-label-md text-label-md transition-colors"
           >
-            <span className="material-symbols-outlined text-sm">storefront</span>
+            <span translate="no" className="material-symbols-outlined text-sm">storefront</span>
             {tr("Back to Store")}
           </Link>
         )}
@@ -206,7 +206,7 @@ export function SellerSidebar({
             title={tr("Sign Out")}
             className="p-1.5 rounded-lg text-secondary hover:text-error hover:bg-error-container/50 transition-colors shrink-0"
           >
-            <span className="material-symbols-outlined text-lg">logout</span>
+            <span translate="no" className="material-symbols-outlined text-lg">logout</span>
           </button>
         </div>
       </div>
@@ -348,7 +348,7 @@ function SellerNotificationsMenu({
         aria-expanded={isOpen}
         className="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
       >
-        <span className="material-symbols-outlined text-xl">notifications</span>
+        <span translate="no" className="material-symbols-outlined text-xl">notifications</span>
         {unreadCount > 0 && (
           <span
             data-testid="notifications-dot"
@@ -373,7 +373,7 @@ function SellerNotificationsMenu({
           </div>
           {notifications.length === 0 ? (
             <div className="px-4 py-8 text-center">
-              <span className="material-symbols-outlined text-3xl text-primary">notifications_off</span>
+              <span translate="no" className="material-symbols-outlined text-3xl text-primary">notifications_off</span>
               <p className="font-body-sm text-body-sm text-on-surface-variant mt-2">
                 {tr("You're all caught up.")}
               </p>
@@ -384,7 +384,7 @@ function SellerNotificationsMenu({
                 const isFresh = freshIds.includes(item.id);
                 const content = (
                   <>
-                    <span
+                    <span translate="no"
                       className={`material-symbols-outlined text-lg w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${TONE_CLASSES[item.tone ?? "info"]}`}
                     >
                       {item.icon}
@@ -457,7 +457,7 @@ export function SellerTopBar({
         }}
       >
         <div className="relative w-full flex items-center">
-          <span className="material-symbols-outlined absolute left-3 text-secondary text-lg">search</span>
+          <span translate="no" className="material-symbols-outlined absolute left-3 text-secondary text-lg">search</span>
           <input
             className="w-full pl-10 pr-4 py-2 bg-surface-container rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary"
             placeholder={t(lang, "topbar.search")}
@@ -501,7 +501,7 @@ export function SellerLoadingScreen({ message }: { message: string }) {
   return (
     <div className="min-h-screen bg-surface flex items-center justify-center">
       <div className="flex items-center gap-3 text-primary font-title-md">
-        <span className="material-symbols-outlined animate-spin">progress_activity</span>
+        <span translate="no" className="material-symbols-outlined animate-spin">progress_activity</span>
         {message}
       </div>
     </div>

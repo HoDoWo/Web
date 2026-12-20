@@ -602,11 +602,11 @@ function AddProductWizardContent() {
                   <Link className="hover:text-primary transition-colors" href="/seller/dashboard?view=inventory">
                     {tr("Inventory")}
                   </Link>
-                  <span className="material-symbols-outlined text-xs">chevron_right</span>
+                  <span translate="no" className="material-symbols-outlined text-xs">chevron_right</span>
                   <Link className="hover:text-primary transition-colors" href="/seller/dashboard?view=inventory">
                     {tr("Products")}
                   </Link>
-                  <span className="material-symbols-outlined text-xs">chevron_right</span>
+                  <span translate="no" className="material-symbols-outlined text-xs">chevron_right</span>
                   <span className="text-on-surface font-title-md">{tr("Add New Product")}</span>
                 </nav>
                 <div className="flex items-center gap-3 flex-wrap">
@@ -639,7 +639,7 @@ function AddProductWizardContent() {
                   onClick={() => saveDraft()}
                   className="px-4 py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-lg text-label-lg transition-colors shadow-sm flex items-center gap-1.5 disabled:opacity-60"
                 >
-                  <span className="material-symbols-outlined text-sm">save</span>
+                  <span translate="no" className="material-symbols-outlined text-sm">save</span>
                   {isSaving ? tr("Saving...") : tr("Save as Draft")}
                 </button>
                 <button
@@ -648,7 +648,7 @@ function AddProductWizardContent() {
                   onClick={() => void handlePublish()}
                   className="px-5 py-2.5 rounded-lg bg-primary-container hover:opacity-95 text-on-primary font-label-lg text-label-lg transition-all shadow-sm flex items-center gap-2 disabled:opacity-60"
                 >
-                  <span className={`material-symbols-outlined text-lg ${isPublishing ? "animate-spin" : ""}`}>
+                  <span translate="no" className={`material-symbols-outlined text-lg ${isPublishing ? "animate-spin" : ""}`}>
                     {publishSuccess ? "check_circle" : isPublishing ? "refresh" : "rocket_launch"}
                   </span>
                   {publishSuccess ? tr("Live on Howdowo!") : isPublishing ? tr("Publishing...") : tr("Publish Product")}
@@ -677,7 +677,7 @@ function AddProductWizardContent() {
                     }`}
                   >
                     {currentStep > 1 || step1Completed ? (
-                      <span className="material-symbols-outlined text-sm">check</span>
+                      <span translate="no" className="material-symbols-outlined text-sm">check</span>
                     ) : (
                       "1"
                     )}
@@ -735,7 +735,7 @@ function AddProductWizardContent() {
                     }`}
                   >
                     {step2Completed && currentStep !== 2 ? (
-                      <span className="material-symbols-outlined text-sm">check</span>
+                      <span translate="no" className="material-symbols-outlined text-sm">check</span>
                     ) : (
                       "2"
                     )}
@@ -825,7 +825,7 @@ function AddProductWizardContent() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
-                          <span className="material-symbols-outlined text-base">info</span>
+                          <span translate="no" className="material-symbols-outlined text-base">info</span>
                         </div>
                         <div>
                           <h2 className="font-title-lg text-title-lg text-on-surface">{tr("Basic Information")}</h2>
@@ -911,14 +911,14 @@ function AddProductWizardContent() {
                                 onChange={() => setListingKind(opt.value)}
                               />
                               <div className="flex items-center justify-between mb-1">
-                                <span
+                                <span translate="no"
                                   className={`material-symbols-outlined text-xl ${
                                     active ? "text-on-primary-fixed" : "text-secondary"
                                   }`}
                                 >
                                   {opt.icon}
                                 </span>
-                                {active && <span className="material-symbols-outlined text-sm">check_circle</span>}
+                                {active && <span translate="no" className="material-symbols-outlined text-sm">check_circle</span>}
                               </div>
                               <span className="font-label-lg text-label-lg font-semibold">{tr(opt.title)}</span>
                               <span className="font-body-sm text-body-sm opacity-80 mt-0.5">{tr(opt.desc)}</span>
@@ -944,7 +944,7 @@ function AddProductWizardContent() {
                           onClick={() => applyMarkdown("**", "**", "bold text")}
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
-                          <span className="material-symbols-outlined text-base">format_bold</span>
+                          <span translate="no" className="material-symbols-outlined text-base">format_bold</span>
                         </button>
                         <button
                           type="button"
@@ -952,7 +952,7 @@ function AddProductWizardContent() {
                           onClick={() => applyMarkdown("*", "*", "italic text")}
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
-                          <span className="material-symbols-outlined text-base">format_italic</span>
+                          <span translate="no" className="material-symbols-outlined text-base">format_italic</span>
                         </button>
                         <button
                           type="button"
@@ -960,7 +960,7 @@ function AddProductWizardContent() {
                           onClick={() => applyMarkdown("<u>", "</u>", "underlined text")}
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
-                          <span className="material-symbols-outlined text-base">format_underlined</span>
+                          <span translate="no" className="material-symbols-outlined text-base">format_underlined</span>
                         </button>
                         <span className="w-px h-4 bg-outline-variant mx-1" />
                         <button
@@ -969,7 +969,7 @@ function AddProductWizardContent() {
                           onClick={() => applyMarkdown("\n- ", "", "Error code or spec item")}
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
-                          <span className="material-symbols-outlined text-base">format_list_bulleted</span>
+                          <span translate="no" className="material-symbols-outlined text-base">format_list_bulleted</span>
                         </button>
                         <button
                           type="button"
@@ -977,7 +977,7 @@ function AddProductWizardContent() {
                           onClick={() => applyMarkdown("\n1. ", "", "Step description")}
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
-                          <span className="material-symbols-outlined text-base">format_list_numbered</span>
+                          <span translate="no" className="material-symbols-outlined text-base">format_list_numbered</span>
                         </button>
                         <button
                           type="button"
@@ -985,7 +985,7 @@ function AddProductWizardContent() {
                           onClick={() => applyMarkdown("`", "`", "PART-SKU")}
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
-                          <span className="material-symbols-outlined text-base">terminal</span>
+                          <span translate="no" className="material-symbols-outlined text-base">terminal</span>
                         </button>
                         <span className="w-px h-4 bg-outline-variant mx-1" />
                         <button
@@ -994,7 +994,7 @@ function AddProductWizardContent() {
                           onClick={() => applyMarkdown("[", "](https://)", "Manual reference")}
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
-                          <span className="material-symbols-outlined text-base">link</span>
+                          <span translate="no" className="material-symbols-outlined text-base">link</span>
                         </button>
                         <button
                           type="button"
@@ -1008,7 +1008,7 @@ function AddProductWizardContent() {
                           }
                           className="p-1.5 hover:bg-surface-container-high rounded text-on-surface-variant hover:text-on-surface"
                         >
-                          <span className="material-symbols-outlined text-base">schema</span>
+                          <span translate="no" className="material-symbols-outlined text-base">schema</span>
                         </button>
                       </div>
                       <textarea
@@ -1028,7 +1028,7 @@ function AddProductWizardContent() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-lg bg-secondary-container flex items-center justify-center text-on-secondary-fixed">
-                          <span className="material-symbols-outlined text-base">photo_library</span>
+                          <span translate="no" className="material-symbols-outlined text-base">photo_library</span>
                         </div>
                         <div>
                           <h2 className="font-title-lg text-title-lg text-on-surface">
@@ -1077,7 +1077,7 @@ function AddProductWizardContent() {
                         }`}
                       >
                         <span className="w-14 h-14 rounded-full bg-surface-container-high group-hover:scale-110 transition-transform flex items-center justify-center text-primary mb-3">
-                          <span className="material-symbols-outlined text-2xl">cloud_upload</span>
+                          <span translate="no" className="material-symbols-outlined text-2xl">cloud_upload</span>
                         </span>
                         <span className="font-title-md text-title-md text-on-surface mb-1">
                           {tr("Drag and drop technical media here, or")}{" "}
@@ -1122,7 +1122,7 @@ function AddProductWizardContent() {
                                 onClick={() => setPreviewItem(item)}
                                 className="p-2 rounded-full bg-surface-container-lowest text-on-surface hover:text-primary shadow"
                               >
-                                <span className="material-symbols-outlined text-sm">visibility</span>
+                                <span translate="no" className="material-symbols-outlined text-sm">visibility</span>
                               </button>
                               {!item.is_primary && (
                                 <button
@@ -1131,7 +1131,7 @@ function AddProductWizardContent() {
                                   onClick={() => setPrimaryMedia(item.id)}
                                   className="p-2 rounded-full bg-surface-container-lowest text-on-surface hover:text-primary shadow"
                                 >
-                                  <span className="material-symbols-outlined text-sm">star</span>
+                                  <span translate="no" className="material-symbols-outlined text-sm">star</span>
                                 </button>
                               )}
                               <button
@@ -1140,7 +1140,7 @@ function AddProductWizardContent() {
                                 onClick={() => removeMedia(item.id)}
                                 className="p-2 rounded-full bg-surface-container-lowest text-on-surface hover:text-error shadow"
                               >
-                                <span className="material-symbols-outlined text-sm">delete</span>
+                                <span translate="no" className="material-symbols-outlined text-sm">delete</span>
                               </button>
                             </div>
                           </div>
@@ -1156,7 +1156,7 @@ function AddProductWizardContent() {
                       disabled
                       className="px-4 py-2.5 rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md opacity-60 cursor-not-allowed flex items-center gap-2"
                     >
-                      <span className="material-symbols-outlined text-sm">arrow_back</span> {tr("Previous Step")}
+                      <span translate="no" className="material-symbols-outlined text-sm">arrow_back</span> {tr("Previous Step")}
                     </button>
                     <div className="flex items-center gap-3">
                       <button
@@ -1173,7 +1173,7 @@ function AddProductWizardContent() {
                         className="px-6 py-2.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-all shadow flex items-center gap-2 disabled:opacity-60"
                       >
                         <span>{tr("Next: Compatibility & AI")}</span>
-                        <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                        <span translate="no" className="material-symbols-outlined text-sm">arrow_forward</span>
                       </button>
                     </div>
                   </div>
@@ -1189,7 +1189,7 @@ function AddProductWizardContent() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                           <div className="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
-                            <span className="material-symbols-outlined text-base">precision_manufacturing</span>
+                            <span translate="no" className="material-symbols-outlined text-base">precision_manufacturing</span>
                           </div>
                           <div>
                             <h2 className="font-title-lg text-title-lg text-on-surface">
@@ -1229,7 +1229,7 @@ function AddProductWizardContent() {
                                       : "bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant/30"
                                   }`}
                                 >
-                                  <span
+                                  <span translate="no"
                                     className={`material-symbols-outlined text-base ${
                                       isSelected ? "text-on-primary" : "text-secondary"
                                     }`}
@@ -1250,7 +1250,7 @@ function AddProductWizardContent() {
                         {/* Inline Add Brand Input */}
                         <div className="flex items-center gap-2 pt-1">
                           <div className="flex-1 flex items-center gap-2 bg-surface-container-low px-3 py-2 rounded-lg border border-outline-variant/30 focus-within:ring-2 focus-within:ring-primary">
-                            <span className="material-symbols-outlined text-secondary text-sm">add_business</span>
+                            <span translate="no" className="material-symbols-outlined text-secondary text-sm">add_business</span>
                             <input
                               type="text"
                               value={newBrandInput}
@@ -1271,7 +1271,7 @@ function AddProductWizardContent() {
                             onClick={handleAddBrand}
                             className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-colors flex items-center gap-1.5 disabled:opacity-50 shadow-sm shrink-0"
                           >
-                            <span className="material-symbols-outlined text-sm">add</span>
+                            <span translate="no" className="material-symbols-outlined text-sm">add</span>
                             <span>{isAddingBrand ? tr("Adding...") : tr("Add Brand")}</span>
                           </button>
                         </div>
@@ -1296,7 +1296,7 @@ function AddProductWizardContent() {
                                 </option>
                               ))}
                             </select>
-                            <span className="material-symbols-outlined absolute right-3 top-3.5 text-secondary pointer-events-none text-base">
+                            <span translate="no" className="material-symbols-outlined absolute right-3 top-3.5 text-secondary pointer-events-none text-base">
                               expand_more
                             </span>
                           </div>
@@ -1319,7 +1319,7 @@ function AddProductWizardContent() {
                                 </option>
                               ))}
                             </select>
-                            <span className="material-symbols-outlined absolute right-3 top-3.5 text-secondary pointer-events-none text-base">
+                            <span translate="no" className="material-symbols-outlined absolute right-3 top-3.5 text-secondary pointer-events-none text-base">
                               expand_more
                             </span>
                           </div>
@@ -1338,19 +1338,19 @@ function AddProductWizardContent() {
                               key={model}
                               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-highest text-on-surface font-body-sm text-body-sm font-semibold shadow-sm"
                             >
-                              <span className="material-symbols-outlined text-xs text-primary">verified</span>
+                              <span translate="no" className="material-symbols-outlined text-xs text-primary">verified</span>
                               <span>{model}</span>
                               <button
                                 type="button"
                                 onClick={() => handleRemoveModel(model)}
                                 className="hover:text-error transition-colors ml-0.5"
                               >
-                                <span className="material-symbols-outlined text-sm">close</span>
+                                <span translate="no" className="material-symbols-outlined text-sm">close</span>
                               </button>
                             </span>
                           ))}
                           <div className="flex-1 min-w-[220px] flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-lg border border-outline-variant/30">
-                            <span className="material-symbols-outlined text-secondary text-sm">search</span>
+                            <span translate="no" className="material-symbols-outlined text-secondary text-sm">search</span>
                             <input
                               type="text"
                               value={newModelInput}
@@ -1383,7 +1383,7 @@ function AddProductWizardContent() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                           <div className="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
-                            <span className="material-symbols-outlined text-base">error</span>
+                            <span translate="no" className="material-symbols-outlined text-base">error</span>
                           </div>
                           <div>
                             <h2 className="font-title-lg text-title-lg text-on-surface">
@@ -1428,7 +1428,7 @@ function AddProductWizardContent() {
                                 onClick={() => handleRemoveErrorCode(idx)}
                                 className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-error transition-colors shrink-0"
                               >
-                                <span className="material-symbols-outlined text-base">delete</span>
+                                <span translate="no" className="material-symbols-outlined text-base">delete</span>
                               </button>
                             </div>
                           ))}
@@ -1465,7 +1465,7 @@ function AddProductWizardContent() {
                           onClick={handleAddErrorCode}
                           className="px-4 py-2 bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md rounded-lg transition-colors flex items-center justify-center gap-1.5 font-semibold shrink-0 shadow-sm"
                         >
-                          <span className="material-symbols-outlined text-sm">add</span>
+                          <span translate="no" className="material-symbols-outlined text-sm">add</span>
                           <span>{tr("Add Code")}</span>
                         </button>
                       </div>
@@ -1477,7 +1477,7 @@ function AddProductWizardContent() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
-                          <span className="material-symbols-outlined text-base">picture_as_pdf</span>
+                          <span translate="no" className="material-symbols-outlined text-base">picture_as_pdf</span>
                         </div>
                         <div>
                           <h2 className="font-title-lg text-title-lg text-on-surface">
@@ -1521,7 +1521,7 @@ function AddProductWizardContent() {
                         }`}
                       >
                         <span className="w-14 h-14 rounded-full bg-surface-container-high group-hover:scale-110 transition-transform flex items-center justify-center text-primary mb-3">
-                          <span className="material-symbols-outlined text-2xl">upload_file</span>
+                          <span translate="no" className="material-symbols-outlined text-2xl">upload_file</span>
                         </span>
                         <span className="font-title-md text-title-md text-on-surface mb-1">
                           {tr("Drag and drop your PDF manual here, or")}{" "}
@@ -1539,7 +1539,7 @@ function AddProductWizardContent() {
                         <div className="p-3.5 bg-surface-container-low rounded-lg border border-outline-variant/30 flex items-center justify-between hover:bg-surface-container transition-colors group">
                           <div className="flex items-center gap-3.5 min-w-0">
                             <div className="w-12 h-12 rounded-lg bg-error-container text-on-error-container flex items-center justify-center shrink-0">
-                              <span className="material-symbols-outlined text-2xl">picture_as_pdf</span>
+                              <span translate="no" className="material-symbols-outlined text-2xl">picture_as_pdf</span>
                             </div>
                             <div className="flex flex-col min-w-0">
                               <div className="flex items-center gap-2">
@@ -1561,7 +1561,7 @@ function AddProductWizardContent() {
                               onClick={() => setPreviewPdfOpen(true)}
                               className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-primary font-label-sm text-label-sm font-semibold shadow-sm hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-1.5"
                             >
-                              <span className="material-symbols-outlined text-sm">visibility</span>
+                              <span translate="no" className="material-symbols-outlined text-sm">visibility</span>
                               <span>{tr("Preview PDF")}</span>
                             </button>
                             <button
@@ -1570,7 +1570,7 @@ function AddProductWizardContent() {
                               onClick={() => setManualPdf(null)}
                               className="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-error transition-colors"
                             >
-                              <span className="material-symbols-outlined text-base">delete</span>
+                              <span translate="no" className="material-symbols-outlined text-base">delete</span>
                             </button>
                           </div>
                         </div>
@@ -1588,7 +1588,7 @@ function AddProductWizardContent() {
                       }}
                       className="px-4 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-colors flex items-center gap-2 font-medium"
                     >
-                      <span className="material-symbols-outlined text-sm">arrow_back</span>
+                      <span translate="no" className="material-symbols-outlined text-sm">arrow_back</span>
                       <span>{tr("Previous: Basics & Media")}</span>
                     </button>
                     <div className="flex items-center gap-3">
@@ -1606,7 +1606,7 @@ function AddProductWizardContent() {
                         className="px-6 py-2.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-all shadow-md hover:shadow-lg flex items-center gap-2 disabled:opacity-60"
                       >
                         <span>{tr("Next: Pricing & Logistics")}</span>
-                        <span className="material-symbols-outlined text-sm">arrow_forward</span>
+                        <span translate="no" className="material-symbols-outlined text-sm">arrow_forward</span>
                       </button>
                     </div>
                   </div>
@@ -1624,7 +1624,7 @@ function AddProductWizardContent() {
                         <div className="flex items-center justify-between pb-2">
                           <div className="flex items-center gap-3">
                             <span className="w-10 h-10 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
-                              <span className="material-symbols-outlined text-xl">payments</span>
+                              <span translate="no" className="material-symbols-outlined text-xl">payments</span>
                             </span>
                             <div>
                               <h2 className="font-title-lg text-title-lg text-on-surface font-semibold">
@@ -1683,7 +1683,7 @@ function AddProductWizardContent() {
                                     : "bg-surface-container hover:bg-surface-container-high text-on-surface"
                                 }`}
                               >
-                                <span className="material-symbols-outlined text-sm">attach_money</span>
+                                <span translate="no" className="material-symbols-outlined text-sm">attach_money</span>
                                 {tr("USD (US Dollar)")}
                               </button>
                               <button
@@ -1695,7 +1695,7 @@ function AddProductWizardContent() {
                                     : "bg-surface-container hover:bg-surface-container-high text-on-surface"
                                 }`}
                               >
-                                <span className="material-symbols-outlined text-sm">euro</span>
+                                <span translate="no" className="material-symbols-outlined text-sm">euro</span>
                                 {tr("EUR (Eurozone)")}
                               </button>
                             </div>
@@ -1716,7 +1716,7 @@ function AddProductWizardContent() {
                             <div className="p-4 rounded-xl bg-surface-container-low flex flex-col md:flex-row items-center justify-between gap-4">
                               <div className="flex items-center gap-4">
                                 <div className="w-12 h-12 rounded-xl bg-secondary-container flex items-center justify-center text-primary">
-                                  <span className="material-symbols-outlined text-2xl">account_balance_wallet</span>
+                                  <span translate="no" className="material-symbols-outlined text-2xl">account_balance_wallet</span>
                                 </div>
                                 <div className="flex flex-col">
                                   <span className="font-label-sm text-label-sm text-secondary uppercase tracking-wider">
@@ -1764,7 +1764,7 @@ function AddProductWizardContent() {
                       <section className="bg-surface-container-lowest rounded-xl shadow-sm p-6 flex flex-col gap-6 border border-outline-variant/20">
                         <div className="flex items-center gap-3 pb-2">
                           <span className="w-10 h-10 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
-                            <span className="material-symbols-outlined text-xl">inventory</span>
+                            <span translate="no" className="material-symbols-outlined text-xl">inventory</span>
                           </span>
                           <div>
                             <h2 className="font-title-lg text-title-lg text-on-surface font-semibold">
@@ -1794,7 +1794,7 @@ function AddProductWizardContent() {
                                 placeholder={tr("e.g. BOS-DRN-8209")}
                                 className="w-full px-4 py-2.5 bg-surface-container rounded-lg font-title-md text-title-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-mono uppercase"
                               />
-                              <span className="material-symbols-outlined absolute right-3 top-2.5 text-secondary text-lg">
+                              <span translate="no" className="material-symbols-outlined absolute right-3 top-2.5 text-secondary text-lg">
                                 tag
                               </span>
                             </div>
@@ -1813,10 +1813,10 @@ function AddProductWizardContent() {
                                 placeholder="e.g. 4242005128934"
                                 className="w-full pl-10 pr-10 py-2.5 bg-surface-container rounded-lg font-title-md text-title-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-mono"
                               />
-                              <span className="material-symbols-outlined absolute left-3 top-2.5 text-secondary text-lg">
+                              <span translate="no" className="material-symbols-outlined absolute left-3 top-2.5 text-secondary text-lg">
                                 barcode
                               </span>
-                              <span className="material-symbols-outlined absolute right-3 top-2.5 text-secondary text-lg">
+                              <span translate="no" className="material-symbols-outlined absolute right-3 top-2.5 text-secondary text-lg">
                                 qr_code_scanner
                               </span>
                             </div>
@@ -1881,7 +1881,7 @@ function AddProductWizardContent() {
                                 placeholder={tr("e.g. Zone B, Rack 04, Bin 12")}
                                 className="w-full px-4 py-2.5 pr-10 bg-surface-container rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                               />
-                              <span className="material-symbols-outlined absolute right-3 top-2.5 text-secondary text-lg">
+                              <span translate="no" className="material-symbols-outlined absolute right-3 top-2.5 text-secondary text-lg">
                                 warehouse
                               </span>
                             </div>
@@ -1899,7 +1899,7 @@ function AddProductWizardContent() {
                       <section className="bg-surface-container-lowest rounded-xl shadow-sm p-6 flex flex-col gap-5 border border-outline-variant/20">
                         <div className="flex items-center gap-3">
                           <span className="w-10 h-10 rounded-lg bg-surface-container-high text-primary flex items-center justify-center">
-                            <span className="material-symbols-outlined text-xl">local_shipping</span>
+                            <span translate="no" className="material-symbols-outlined text-xl">local_shipping</span>
                           </span>
                           <div>
                             <h2 className="font-title-lg text-title-lg text-on-surface font-semibold">{tr("Fulfillment")}</h2>
@@ -2001,13 +2001,13 @@ function AddProductWizardContent() {
                           </span>
                           <div className="flex flex-wrap gap-2">
                             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container font-label-md text-label-md text-on-surface">
-                              <span className="material-symbols-outlined text-sm text-primary">
+                              <span translate="no" className="material-symbols-outlined text-sm text-primary">
                                 published_with_changes
                               </span>
                               {tr("30-Day Hassle-Free Return")}
                             </span>
                             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container font-label-md text-label-md text-on-surface">
-                              <span className="material-symbols-outlined text-sm text-primary">verified_user</span>
+                              <span translate="no" className="material-symbols-outlined text-sm text-primary">verified_user</span>
                               {tr("12-Mo Official OEM Warranty")}
                             </span>
                           </div>
@@ -2026,7 +2026,7 @@ function AddProductWizardContent() {
                               return primaryImg ? (
                                 <img src={primaryImg.url} alt={title || tr("Product")} className="w-full h-full object-cover" />
                               ) : (
-                                <span className="material-symbols-outlined text-2xl text-secondary">inventory_2</span>
+                                <span translate="no" className="material-symbols-outlined text-2xl text-secondary">inventory_2</span>
                               );
                             })()}
                           </div>
@@ -2059,7 +2059,7 @@ function AddProductWizardContent() {
                       }}
                       className="w-full sm:w-auto px-5 py-2.5 rounded-lg font-label-lg text-label-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors flex items-center justify-center gap-2"
                     >
-                      <span className="material-symbols-outlined text-lg">arrow_back</span>
+                      <span translate="no" className="material-symbols-outlined text-lg">arrow_back</span>
                       {tr("Previous: Compatibility & AI")}
                     </button>
                     <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
@@ -2085,7 +2085,7 @@ function AddProductWizardContent() {
                             ? tr("Publishing to Catalog...")
                             : tr("Publish to Marketplace")}
                         </span>
-                        <span
+                        <span translate="no"
                           className={`material-symbols-outlined text-xl ${isPublishing ? "animate-spin" : ""}`}
                         >
                           {publishSuccess ? "check_circle" : isPublishing ? "refresh" : "rocket_launch"}
@@ -2119,7 +2119,7 @@ function AddProductWizardContent() {
                 onClick={() => setPreviewItem(null)}
                 className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant"
               >
-                <span className="material-symbols-outlined text-lg">close</span>
+                <span translate="no" className="material-symbols-outlined text-lg">close</span>
               </button>
             </div>
             <div className="rounded-xl overflow-hidden bg-surface-container max-h-[70vh] flex items-center justify-center">
@@ -2150,7 +2150,7 @@ function AddProductWizardContent() {
                 onClick={() => setPreviewPdfOpen(false)}
                 className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant"
               >
-                <span className="material-symbols-outlined text-lg">close</span>
+                <span translate="no" className="material-symbols-outlined text-lg">close</span>
               </button>
             </div>
             <iframe
@@ -2165,7 +2165,7 @@ function AddProductWizardContent() {
       {/* Toast Notification */}
       {toast && (
         <div className="fixed bottom-6 right-8 bg-inverse-surface text-inverse-on-surface px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3 z-50">
-          <span
+          <span translate="no"
             className={`material-symbols-outlined text-xl ${
               toast.type === "error"
                 ? "text-error-container"
