@@ -309,7 +309,15 @@
     "videoUnsupported": "Ihr Browser unterstützt das Video-Tag nicht.",
     "preview": "Vorschau",
     "imageAltDiagnosis": "Howdowo Gerätediagnose-Bildschirm",
-    "imageAltArControls": "Howdowo-Bildschirm für kameragestützte Gerätesteuerung"
+    "imageAltArControls": "Howdowo-Bildschirm für kameragestützte Gerätesteuerung",
+    "cartScreen": "Warenkorb",
+    "cartScreenDesc": "Ausgewählte Teile prüfen und bezahlen in der App.",
+    "sellProductScreen": "Produkt Verkaufen",
+    "sellProductScreenDesc": "Ihre eigenen Teile oder Geräte im Marktplatz anbieten.",
+    "forumScreen": "Community Forum",
+    "forumScreenDesc": "Fragen stellen und Reparaturtipps mit anderen Nutzern teilen.",
+    "reviewsScreen": "Verkäuferbewertungen",
+    "reviewsScreenDesc": "Bewertungen und Rezensionen von Howdowo-Käufern lesen."
   },
   "aiArRepair": {
     "title": "KI & AR Reparatur | Howdowo",

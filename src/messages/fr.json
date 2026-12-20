@@ -309,7 +309,15 @@
     "videoUnsupported": "Votre navigateur ne prend pas en charge la balise vidéo.",
     "preview": "Aperçu",
     "imageAltDiagnosis": "Écran de diagnostic d'appareils Howdowo",
-    "imageAltArControls": "Écran des commandes d'appareil assistées par caméra Howdowo"
+    "imageAltArControls": "Écran des commandes d'appareil assistées par caméra Howdowo",
+    "cartScreen": "Panier",
+    "cartScreenDesc": "Vérifiez les pièces sélectionnées et payez dans l'application.",
+    "sellProductScreen": "Vendre un Produit",
+    "sellProductScreenDesc": "Proposez vos propres pièces ou appareils sur le marketplace.",
+    "forumScreen": "Forum Communauté",
+    "forumScreenDesc": "Posez des questions et partagez des conseils de réparation avec les autres utilisateurs.",
+    "reviewsScreen": "Avis Vendeurs",
+    "reviewsScreenDesc": "Lisez les notes et avis des acheteurs Howdowo."
   },
   "aiArRepair": {
     "title": "IA & Réparation AR | Howdowo",

@@ -309,7 +309,15 @@
     "videoUnsupported": "El teu navegador no admet l'etiqueta de vídeo.",
     "preview": "Vista prèvia",
     "imageAltDiagnosis": "Pantalla de diagnòstic d'electrodomèstics de Howdowo",
-    "imageAltArControls": "Pantalla de controls d'electrodomèstics assistida per càmera de Howdowo"
+    "imageAltArControls": "Pantalla de controls d'electrodomèstics assistida per càmera de Howdowo",
+    "cartScreen": "Cistella",
+    "cartScreenDesc": "Revisa les peces seleccionades i paga a l'app.",
+    "sellProductScreen": "Venda un Producte",
+    "sellProductScreenDesc": "Llista les teves peces o electrodomèstics al marketplace.",
+    "forumScreen": "Fòrum de la Comunitat",
+    "forumScreenDesc": "Fes preguntes i comparteix consells de reparació amb altres usuaris.",
+    "reviewsScreen": "Resenyes de Venedors",
+    "reviewsScreenDesc": "Llegeix valoracions i resenyes de compradors de Howdowo."
   },
   "aiArRepair": {
     "title": "IA i Reparació AR | Howdowo",
