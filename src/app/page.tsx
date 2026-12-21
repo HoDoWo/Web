@@ -46,6 +46,7 @@ type HomepageData = {
   counts: {
     listings: number;
     brands: number;
+    users: number;
   };
   currency: string;
 };
@@ -61,6 +62,7 @@ function parseHomepageCounts(value: unknown): HomepageData["counts"] {
 
   const listings = value.listings;
   const brands = value.brands;
+  const users = value.users;
 
   if (
     typeof listings !== "number" ||
@@ -68,12 +70,15 @@ function parseHomepageCounts(value: unknown): HomepageData["counts"] {
     listings < 0 ||
     typeof brands !== "number" ||
     !Number.isInteger(brands) ||
-    brands < 0
+    brands < 0 ||
+    typeof users !== "number" ||
+    !Number.isInteger(users) ||
+    users < 0
   ) {
     throw new Error("The homepage response has invalid catalogue counts.");
   }
 
-  return { listings, brands };
+  return { listings, brands, users };
 }
 
 function parseHomepageData(value: unknown): HomepageData {
@@ -339,14 +344,26 @@ function AppScreenshot({
 
 function AppScreenFrame({
   image,
+  src,
+  track,
   alt,
 }: {
-  image: StaticImageData;
+  image?: StaticImageData;
+  src?: string;
+  track?: string;
   alt: string;
 }) {
   return (
     <DeviceFrame zoom={0.5}>
-      <ScreenImage image={image} alt={alt} sizes="220px" />
+      {src ? (
+        <ScreenVideo
+          src={src}
+          label={alt}
+          track={track}
+        />
+      ) : image ? (
+        <ScreenImage image={image} alt={alt} sizes="220px" />
+      ) : null}
     </DeviceFrame>
   );
 }
@@ -700,7 +717,7 @@ export default async function Home() {
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
-                      image={homeScreenshot}
+                      src="/home.mp4"
                       alt={h.imageAltHomeScreen}
                     />
                   </div>
@@ -712,7 +729,7 @@ export default async function Home() {
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
-                      image={chatScreenshot}
+                      src="/aichat.mp4"
                       alt={h.imageAltChatScreen}
                     />
                   </div>
@@ -724,7 +741,7 @@ export default async function Home() {
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
-                      image={marketScreenshot}
+                      src="/market.mp4"
                       alt={h.imageAltMarketScreen}
                     />
                   </div>
@@ -736,7 +753,8 @@ export default async function Home() {
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
-                      image={arScreenshot}
+                      src="/ar.mp4"
+                      track="/captions/ar.vtt"
                       alt={h.imageAltArScreen}
                     />
                   </div>
@@ -748,7 +766,7 @@ export default async function Home() {
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
-                      image={profileScreenshot}
+                      src="/profile.mp4"
                       alt={h.imageAltProfileScreen}
                     />
                   </div>
@@ -921,10 +939,10 @@ export default async function Home() {
                 </article>
                 <article className="flex flex-col items-center rounded-2xl bg-surface-container-lowest p-8 text-center shadow-md">
                   <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container-highest text-primary">
-                    <Icon className="text-2xl">payments</Icon>
+                    <Icon className="text-2xl">group</Icon>
                   </span>
-                  <p className="mb-1 font-display-lg text-display-lg font-extrabold uppercase text-primary">
-                    {result.state === "loaded" ? result.data.currency : "—"}
+                  <p className="mb-1 font-display-lg text-display-lg font-extrabold text-primary">
+                    {result.state === "loaded" ? result.data.counts.users : "—"}
                   </p>
                   <h3 className="mb-2 font-title-md text-title-md font-bold text-on-surface">
                     {h.statCurrencyTitle}

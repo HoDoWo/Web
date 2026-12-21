@@ -184,7 +184,7 @@ export default async function Marketplace() {
                     zoom={0.48}
                     className="z-0"
                   >
-                    <ScreenVideo src="/part.mp4" label={m.videoLabelSuggested} track="/captions/part.vtt" />
+                    <ScreenVideo src="/market.mp4" label={m.videoLabelSuggested} track="/captions/market.vtt" />
                   </DeviceFrame>
                 </div>
               </div>
@@ -299,11 +299,11 @@ export default async function Marketplace() {
                   </div>
                 </div>
 
-                <div className="flex w-full max-w-lg flex-1 flex-col gap-space-md rounded-2xl border border-outline-variant/50 bg-surface-container p-space-md shadow-md">
-                  <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden rounded-xl bg-inverse-surface">
+                <div className="mx-auto flex w-full max-w-[360px] flex-col gap-space-md rounded-2xl border border-outline-variant/50 bg-surface-container p-space-md shadow-md">
+                  <div className="relative mx-auto flex aspect-[9/16] w-full max-w-[300px] items-center justify-center overflow-hidden rounded-xl bg-inverse-surface">
                     <video
-                      src="/part.mp4"
-                      className="absolute inset-0 h-full w-full object-cover object-top"
+                      src="/market.mp4"
+                      className="absolute inset-0 h-full w-full object-contain"
                       autoPlay
                       loop
                       muted
@@ -311,7 +311,7 @@ export default async function Marketplace() {
                       preload="auto"
                       aria-label={m.videoTourLabel}
                     >
-                      <track kind="captions" src="/captions/part.vtt" srcLang="en" label="English" default />
+                      <track kind="captions" src="/captions/market.vtt" srcLang="en" label="English" default />
                       {m.videoUnsupported}
                     </video>
                     <div className="absolute bottom-3 left-3 rounded bg-surface-container-lowest/90 px-2.5 py-1 font-label-sm text-label-sm font-medium text-on-surface">
