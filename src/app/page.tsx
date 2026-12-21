@@ -12,9 +12,11 @@ import { getBackendUrl, isDynamicServerError, isRecord } from "./_lib/utils";
 import arScreenshot from "../../img/ar.png";
 import arControlsScreenshot from "../../img/ar2.png";
 import chatScreenshot from "../../img/chat.png";
+import describeScreenshot from "../../img/describe.png";
 import diagnosisScreenshot from "../../img/diagnosis.png";
 import homeScreenshot from "../../img/home.png";
 import marketScreenshot from "../../img/market.png";
+import partScreenshot from "../../img/part.png";
 import profileScreenshot from "../../img/profile.png";
 
 /**
@@ -795,16 +797,12 @@ export default async function Home() {
                           {h.wfStep1Text}
                         </p>
                       </div>
-                      <div className="mt-6 rounded-xl border border-white/10 bg-black/30 p-4">
-                        <div className="flex items-center gap-3">
-                          <Icon className="text-xl text-cyan-300">image_search</Icon>
-                          <span className="font-label-md text-label-md text-white">
-                            {h.wfStep1InnerTitle}
-                          </span>
-                        </div>
-                        <p className="mt-2 font-body-sm text-body-sm text-white/70">
-                          {h.wfStep1InnerText}
-                        </p>
+                      <div className="relative mt-6 h-[220px] overflow-hidden rounded-xl border border-white/10 bg-black/30">
+                        <AppScreenshot
+                          image={describeScreenshot}
+                          alt={h.wfStep1InnerTitle}
+                          className="h-full w-full object-cover object-top"
+                        />
                       </div>
                     </article>
 
@@ -830,16 +828,12 @@ export default async function Home() {
                           </span>
                         </p>
                       </div>
-                      <div className="mt-6 rounded-xl border border-white/10 bg-black/30 p-4">
-                        <div className="flex items-center gap-3">
-                          <Icon className="text-xl text-purple-300">fact_check</Icon>
-                          <span className="font-label-md text-label-md text-white">
-                            {h.wfStep2InnerTitle}
-                          </span>
-                        </div>
-                        <p className="mt-2 font-body-sm text-body-sm text-white/70">
-                          {h.wfStep2InnerText}
-                        </p>
+                      <div className="relative mt-6 h-[220px] overflow-hidden rounded-xl border border-white/10 bg-black/30">
+                        <AppScreenshot
+                          image={diagnosisScreenshot}
+                          alt={h.wfStep2InnerTitle}
+                          className="h-full w-full object-cover object-top"
+                        />
                       </div>
                     </article>
 
@@ -865,16 +859,13 @@ export default async function Home() {
                           </span>
                         </p>
                       </div>
-                      {result.state === "loaded" && item ? (
-                        <ProductCard
-                          item={item}
-                          currency={result.data.currency}
-                          backendUrl={result.backendUrl}
-                          lang={lang}
+                      <div className="relative mt-6 h-[220px] overflow-hidden rounded-xl border border-white/10 bg-white">
+                        <AppScreenshot
+                          image={partScreenshot}
+                          alt={h.step03}
+                          className="h-full w-full object-cover object-top"
                         />
-                      ) : (
-                        <ProductPreview result={result} item={undefined} lang={lang} />
-                      )}
+                      </div>
                     </article>
                   </div>
                   <div
