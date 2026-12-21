@@ -313,7 +313,15 @@
     "videoUnsupported": "Tu navegador no admite la etiqueta de vídeo.",
     "preview": "Vista previa",
     "imageAltDiagnosis": "Pantalla de diagnóstico de electrodomésticos de Howdowo",
-    "imageAltArControls": "Pantalla de controles de electrodomésticos con asistencia de cámara de Howdowo"
+    "imageAltArControls": "Pantalla de controles de electrodomésticos con asistencia de cámara de Howdowo",
+    "cartScreen": "Carrito",
+    "cartScreenDesc": "Revisa las piezas seleccionadas y paga en la app.",
+    "sellProductScreen": "Vender un Producto",
+    "sellProductScreenDesc": "Lista tus propias piezas o electrodomésticos en el marketplace.",
+    "forumScreen": "Foro de la Comunidad",
+    "forumScreenDesc": "Haz preguntas y comparte consejos de reparación con otros usuarios.",
+    "reviewsScreen": "Reseñas de Vendedores",
+    "reviewsScreenDesc": "Lee calificaciones y reseñas de compradores de Howdowo."
   },
   "aiArRepair": {
     "title": "IA y Reparación AR | Howdowo",

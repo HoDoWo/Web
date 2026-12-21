@@ -1,4 +1,5 @@
 import Image, { type StaticImageData } from "next/image";
+import QRCode from "qrcode";
 import { BrandMark } from "./_components/BrandMark";
 import { DeviceFrame } from "./_components/DeviceFrame";
 import { ScreenImage, ScreenVideo } from "./_components/DeviceFrameContent";
@@ -364,6 +365,12 @@ export default async function Home() {
           ),
         )
       : [];
+
+  const qrDataUrl = await QRCode.toDataURL(ANDROID_APK_URL, {
+    width: 256,
+    margin: 2,
+    color: { dark: "#000000", light: "#FFFFFFFF" },
+  });
 
   return (
     <>
@@ -961,10 +968,10 @@ export default async function Home() {
                 </div>
                 <div className="flex shrink-0 flex-col items-center rounded-2xl bg-surface-container-low p-5 text-center">
                   <div className="mb-3 h-36 w-36 overflow-hidden rounded-xl bg-surface-container-lowest shadow-inner">
-                    <AppScreenshot
-                      image={chatScreenshot}
-                      alt={h.fieldAlt}
-                      className="h-full w-full object-cover object-top"
+                    <img
+                      src={qrDataUrl}
+                      alt="QR code to download the Howdowo APK"
+                      className="h-full w-full object-contain"
                     />
                   </div>
                   <span className="font-label-md text-label-md font-semibold text-on-surface">

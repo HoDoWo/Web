@@ -23,11 +23,11 @@ export function ScreenImage({
   );
 }
 
-export function ScreenVideo({ label }: { label: string }) {
+export function ScreenVideo({ src = "/part.mp4", label }: { src?: string; label: string }) {
   return (
     <div className="relative h-full w-full px-[4%]">
       <video
-        src="/part.mp4"
+        src={src}
         className="absolute inset-0 h-full w-full object-fill"
         autoPlay
         loop

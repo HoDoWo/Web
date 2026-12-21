@@ -7,10 +7,9 @@ import { PublicFooter } from "../_components/PublicFooter";
 import { PublicHeader } from "../_components/PublicHeader";
 import { getLanguage } from "../_lib/language-server";
 import { getMessages, type Messages } from "../_lib/messages";
-import arScreenshot from "../../../img/ar.png";
 import arControlsScreenshot from "../../../img/ar2.png";
-import chatScreenshot from "../../../img/chat.png";
 import diagnosisScreenshot from "../../../img/diagnosis.png";
+import marketScreenshot from "../../../img/market.png";
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLanguage();
@@ -99,15 +98,38 @@ function buildSteps(m: Messages["aiArRepair"]): Step[] {
   ];
 }
 
-function buildCapabilities(m: Messages["aiArRepair"]) {
+type Capability = {
+  icon: string;
+  title: string;
+  text: string;
+  link?: { href: string; label: string };
+  image?: StaticImageData;
+  imageAlt?: string;
+};
+
+function buildCapabilities(m: Messages["aiArRepair"]): Capability[] {
   return [
-    { icon: "bolt", title: m.photoToGuidance, text: m.photoToGuidanceDesc },
-    { icon: "view_in_ar", title: m.cameraAssistedGuidance, text: m.cameraAssistedGuidanceDesc },
+    {
+      icon: "photo_camera",
+      title: m.photoToGuidance,
+      text: m.photoToGuidanceDesc,
+      image: diagnosisScreenshot,
+      imageAlt: m.imageAltDiagnosis,
+    },
+    {
+      icon: "view_in_ar",
+      title: m.cameraAssistedGuidance,
+      text: m.cameraAssistedGuidanceDesc,
+      image: arControlsScreenshot,
+      imageAlt: m.imageAltArControls,
+    },
     {
       icon: "build_circle",
       title: m.partMatchingMarketplace,
       text: m.partMatchingMarketplaceDesc,
       link: { href: "/marketplace", label: m.browseMarketplace },
+      image: marketScreenshot,
+      imageAlt: "Howdowo marketplace listings",
     },
   ];
 }
@@ -172,13 +194,13 @@ export default async function AiArRepair() {
               />
               <div className="relative flex flex-wrap items-start justify-center gap-5 sm:gap-10">
                 <DeviceMockup
-                  image={chatScreenshot}
+                  src="/aichat.mp4"
                   alt={m.imageAltChat}
                   zoom={0.52}
                   className="z-10"
                 />
                 <DeviceMockup
-                  image={arScreenshot}
+                  src="/ar.mp4"
                   alt={m.imageAltArCore}
                   zoom={0.48}
                   className="z-0 translate-y-8"
@@ -262,9 +284,21 @@ export default async function AiArRepair() {
                   className="flex flex-col gap-space-sm rounded-xl border border-surface-container-high/50 bg-surface-container-lowest p-space-lg shadow-sm"
                   key={capability.title}
                 >
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-container text-on-primary">
-                    <Icon className="text-[24px]">{capability.icon}</Icon>
-                  </div>
+                  {capability.image ? (
+                    <div className="relative h-[150px] overflow-hidden rounded-xl border border-surface-container-high/50 bg-surface-container-lowest mb-4">
+                      <Image
+                        src={capability.image}
+                        alt={capability.imageAlt ?? capability.title}
+                        fill
+                        sizes="200px"
+                        className="object-cover object-top"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-container text-on-primary mb-4">
+                      <Icon className="text-[24px]">{capability.icon}</Icon>
+                    </div>
+                  )}
                   <h3 className="font-title-lg text-title-lg text-on-surface">
                     {capability.title}
                   </h3>
@@ -273,7 +307,7 @@ export default async function AiArRepair() {
                   </p>
                   {capability.link ? (
                     <Link
-                      className="inline-flex items-center gap-1 font-label-md text-label-md font-bold text-primary-container hover:text-primary"
+                      className="inline-flex items-center gap-1 font-label-md text-label-md font-bold text-primary-container hover:text-primary mt-2"
                       href={capability.link.href}
                     >
                       <span>{capability.link.label}</span>

@@ -10,10 +10,11 @@ import { PublicHeader } from "../_components/PublicHeader";
 import { getLanguage } from "../_lib/language-server";
 import { getMessages, type Messages } from "../_lib/messages";
 import { getBackendUrl, isDynamicServerError, isRecord } from "../_lib/utils";
-import arControlsScreenshot from "../../../img/ar2.png";
-import chatScreenshot from "../../../img/chat.png";
-import diagnosisScreenshot from "../../../img/diagnosis.png";
-import marketScreenshot from "../../../img/market.png";
+import suggestPartScreenshot from "../../../img/suggest-part.png";
+import cartScreenshot from "../../../img/cart.png";
+import sellProductScreenshot from "../../../img/sell-product.png";
+import forumScreenshot from "../../../img/forums.png";
+import reviewScreenshot from "../../../img/reviews.png";
 
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLanguage();
@@ -67,57 +68,49 @@ async function getCounts(): Promise<Counts | null> {
   }
 }
 
-type ShowcaseItem =
-  | {
-      title: string;
-      description: string;
-      videoLabel: string;
-    }
-  | {
-      title: string;
-      description: string;
-      image: StaticImageData;
-      imageAlt: string;
-    };
+type ShowcaseItem = {
+  title: string;
+  description: string;
+  image: StaticImageData;
+  imageAlt: string;
+};
 
 function buildShowcaseItems(m: Messages["marketplace"]): ShowcaseItem[] {
   return [
     {
-      title: m.marketplaceHome,
-      description: m.marketplaceHomeDesc,
-      image: marketScreenshot,
-      imageAlt: m.imageAltMarket,
-    },
-    {
       title: m.suggestedParts,
       description: m.suggestedPartsDesc,
-      videoLabel: m.videoLabelSuggested,
+      image: suggestPartScreenshot,
+      imageAlt: "Howdowo suggested parts screen",
     },
     {
-      title: m.aiDiagnosisTitle,
-      description: m.aiDiagnosisDesc,
-      image: diagnosisScreenshot,
-      imageAlt: m.imageAltDiagnosis,
+      title: m.cartScreen,
+      description: m.cartScreenDesc,
+      image: cartScreenshot,
+      imageAlt: "Howdowo cart screen",
     },
     {
-      title: m.arRepairGuidance,
-      description: m.arRepairGuidanceDesc,
-      image: arControlsScreenshot,
-      imageAlt: m.imageAltArControls,
+      title: m.sellProductScreen,
+      description: m.sellProductScreenDesc,
+      image: sellProductScreenshot,
+      imageAlt: "Howdowo sell product screen",
     },
     {
-      title: m.aiChat,
-      description: m.aiChatDesc,
-      image: chatScreenshot,
-      imageAlt: m.imageAltChatScreen,
+      title: m.forumScreen,
+      description: m.forumScreenDesc,
+      image: forumScreenshot,
+      imageAlt: "Howdowo community forum screen",
+    },
+    {
+      title: m.reviewsScreen,
+      description: m.reviewsScreenDesc,
+      image: reviewScreenshot,
+      imageAlt: "Howdowo reviews screen",
     },
   ];
 }
 
 function showcaseScreen(item: ShowcaseItem): ReactNode {
-  if ("videoLabel" in item) {
-    return <ScreenVideo label={item.videoLabel} />;
-  }
   return <ScreenImage image={item.image} alt={item.imageAlt} sizes="220px" />;
 }
 
@@ -164,13 +157,6 @@ export default async function Marketplace() {
                     <Icon className="text-[22px]">download</Icon>
                     <span>{m.downloadAndroid}</span>
                   </Link>
-                  <Link
-                    className="flex h-12 items-center gap-space-sm rounded-xl bg-surface-container px-space-lg font-label-lg text-label-lg text-on-surface shadow-sm transition-all hover:bg-surface-container-high"
-                    href="/#featured-items"
-                  >
-                    <Icon className="text-[22px] text-primary">storefront</Icon>
-                    <span>{m.seeLiveListings}</span>
-                  </Link>
                 </div>
                 <div className="flex flex-wrap items-center gap-space-lg pt-space-xs font-label-sm text-label-sm text-on-surface-variant">
                   <div className="flex items-center gap-1">
@@ -193,19 +179,12 @@ export default async function Marketplace() {
               </div>
 
               <div className="relative flex flex-1 items-center justify-center">
-                <div className="relative flex items-center justify-center gap-4 sm:gap-6">
-                  <DeviceFrame zoom={0.52} className="z-10">
-                    <ScreenImage
-                      image={marketScreenshot}
-                      alt={m.imageAltMarket}
-                      sizes="(max-width: 640px) 230px, 260px"
-                    />
-                  </DeviceFrame>
+                <div className="relative flex items-center justify-center">
                   <DeviceFrame
                     zoom={0.48}
-                    className="z-0 -mt-6 hidden sm:block sm:-mt-10"
+                    className="z-0"
                   >
-                    <ScreenVideo label={m.videoLabelSuggested} />
+                    <ScreenVideo src="/market.mp4" label={m.videoLabelSuggested} />
                   </DeviceFrame>
                 </div>
               </div>
@@ -323,7 +302,7 @@ export default async function Marketplace() {
                 <div className="flex w-full max-w-lg flex-1 flex-col gap-space-md rounded-2xl border border-outline-variant/50 bg-surface-container p-space-md shadow-md">
                   <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden rounded-xl bg-inverse-surface">
                     <video
-                      src="/part.mp4"
+                      src="/market.mp4"
                       className="absolute inset-0 h-full w-full object-cover object-top"
                       autoPlay
                       loop
