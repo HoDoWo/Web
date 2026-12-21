@@ -196,12 +196,14 @@ export default async function AiArRepair() {
                 <DeviceMockup
                   src="/aichat.mp4"
                   alt={m.imageAltChat}
+                  track="/captions/aichat.vtt"
                   zoom={0.52}
                   className="z-10"
                 />
                 <DeviceMockup
                   src="/ar.mp4"
                   alt={m.imageAltArCore}
+                  track="/captions/ar.vtt"
                   zoom={0.48}
                   className="z-0 translate-y-8"
                 />

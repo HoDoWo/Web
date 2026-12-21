@@ -474,7 +474,7 @@ function SellerLoginPageContent() {
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
                         placeholder="hodowoudl@gmail.com"
-                        className="w-full h-12 pl-11 pr-4 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="w-full h-12 pl-11 pr-4 bg-surface-container-low rounded-xl border border-[#475569] text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                     </div>
                   </div>
@@ -495,7 +495,7 @@ function SellerLoginPageContent() {
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full h-12 pl-11 pr-11 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="w-full h-12 pl-11 pr-11 bg-surface-container-low rounded-xl border border-[#475569] text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                       <button
                         type="button"
@@ -559,7 +559,7 @@ function SellerLoginPageContent() {
                       value={verificationCode}
                       onChange={(e) => setVerificationCode(e.target.value)}
                       placeholder="123456"
-                      className="w-full h-14 text-center text-2xl tracking-[0.5em] font-mono bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full h-14 text-center text-2xl tracking-[0.5em] font-mono bg-surface-container-low rounded-xl border border-[#475569] text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
 
@@ -631,11 +631,11 @@ function SellerLoginPageContent() {
                         onChange={handleCompanyNameChange}
                         onFocus={() => { if (companyName.trim()) setShowCompanySuggestions(true); }}
                         placeholder="e.g. Bosch Home Appliances Distribution GmbH"
-                        className="w-full h-12 pl-11 pr-10 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="w-full h-12 pl-11 pr-10 bg-surface-container-low rounded-xl border border-[#475569] text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                     </div>
                     {showCompanySuggestions && companyName.trim().length > 0 && (
-                      <div className="absolute top-full left-0 w-full mt-1 bg-surface-container-lowest border border-outline-variant/50 rounded-xl shadow-xl z-30 overflow-hidden max-h-60 overflow-y-auto divide-y divide-surface-container">
+                      <div className="absolute top-full left-0 w-full mt-1 bg-surface-container-lowest border border-[#475569] rounded-xl shadow-xl z-30 overflow-hidden max-h-60 overflow-y-auto divide-y divide-surface-container">
                         <div className="px-3 py-1.5 bg-surface-container-low text-secondary text-xs font-semibold uppercase">
                           Matching Registered Companies
                         </div>
@@ -675,7 +675,7 @@ function SellerLoginPageContent() {
                         id="reg-class"
                         value={classification}
                         onChange={(e) => setClassification(e.target.value as "tier1" | "tier2" | "tier3")}
-                        className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                        className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-[#475569] text-on-surface focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
                       >
                         <option value="tier1">Tier 1 Partner</option>
                         <option value="tier2">Tier 2 Partner</option>
@@ -694,7 +694,7 @@ function SellerLoginPageContent() {
                         value={vatId}
                         onChange={(e) => setVatId(e.target.value)}
                         placeholder="e.g. DE283910482"
-                        className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-[#475569] text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                     </div>
                   </div>
@@ -713,7 +713,7 @@ function SellerLoginPageContent() {
                       value={lei}
                       onChange={(e) => setLei(e.target.value)}
                       placeholder="e.g. 529900T8BM49AURSDO55"
-                      className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-[#475569] text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
 
@@ -730,7 +730,7 @@ function SellerLoginPageContent() {
                         value={representativeName}
                         onChange={(e) => setRepresentativeName(e.target.value)}
                         placeholder="e.g. John Doe"
-                        className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-[#475569] text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                     </div>
 
@@ -745,7 +745,7 @@ function SellerLoginPageContent() {
                         value={workEmail}
                         onChange={(e) => setWorkEmail(e.target.value)}
                         placeholder="hodowoudl@gmail.com"
-                        className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-[#475569] text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                     </div>
                   </div>
@@ -763,7 +763,7 @@ function SellerLoginPageContent() {
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="e.g. +49 89 4590 2810"
-                        className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-[#475569] text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                     </div>
 
@@ -778,7 +778,7 @@ function SellerLoginPageContent() {
                         value={warehouse}
                         onChange={(e) => setWarehouse(e.target.value)}
                         placeholder="e.g. Munich Central Depot #1 (Postal Code 81739)"
-                        className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="w-full h-12 px-3 bg-surface-container-low rounded-xl border border-[#475569] text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                     </div>
                   </div>
@@ -797,7 +797,7 @@ function SellerLoginPageContent() {
                         value={regPassword}
                         onChange={(e) => setRegPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full h-12 pl-3 pr-11 bg-surface-container-low rounded-xl border border-outline-variant/50 text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="w-full h-12 pl-3 pr-11 bg-surface-container-low rounded-xl border border-[#475569] text-on-surface placeholder:text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                       <button
                         type="button"

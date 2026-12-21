@@ -8,18 +8,20 @@ export function DeviceMockup({
   image,
   src,
   alt,
+  track,
   zoom,
   className = "",
 }: {
   image?: StaticImageData;
   src?: string;
   alt: string;
+  track?: string;
   zoom: number;
   className?: string;
 }) {
   return (
     <DeviceFrame zoom={zoom} className={className}>
-      {src ? <ScreenVideo src={src} label={alt} /> : <ScreenImage image={image!} alt={alt} sizes="412px" />}
+      {src ? <ScreenVideo src={src} label={alt} track={track} /> : <ScreenImage image={image!} alt={alt} sizes="412px" />}
     </DeviceFrame>
   );
 }

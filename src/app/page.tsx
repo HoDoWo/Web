@@ -12,9 +12,11 @@ import { getBackendUrl, isDynamicServerError, isRecord } from "./_lib/utils";
 import arScreenshot from "../../img/ar.png";
 import arControlsScreenshot from "../../img/ar2.png";
 import chatScreenshot from "../../img/chat.png";
+import describeScreenshot from "../../img/describe.png";
 import diagnosisScreenshot from "../../img/diagnosis.png";
 import homeScreenshot from "../../img/home.png";
 import marketScreenshot from "../../img/market.png";
+import partScreenshot from "../../img/part.png";
 import profileScreenshot from "../../img/profile.png";
 
 /**
@@ -44,6 +46,7 @@ type HomepageData = {
   counts: {
     listings: number;
     brands: number;
+    users: number;
   };
   currency: string;
 };
@@ -59,6 +62,7 @@ function parseHomepageCounts(value: unknown): HomepageData["counts"] {
 
   const listings = value.listings;
   const brands = value.brands;
+  const users = value.users;
 
   if (
     typeof listings !== "number" ||
@@ -66,12 +70,15 @@ function parseHomepageCounts(value: unknown): HomepageData["counts"] {
     listings < 0 ||
     typeof brands !== "number" ||
     !Number.isInteger(brands) ||
-    brands < 0
+    brands < 0 ||
+    typeof users !== "number" ||
+    !Number.isInteger(users) ||
+    users < 0
   ) {
     throw new Error("The homepage response has invalid catalogue counts.");
   }
 
-  return { listings, brands };
+  return { listings, brands, users };
 }
 
 function parseHomepageData(value: unknown): HomepageData {
@@ -337,14 +344,26 @@ function AppScreenshot({
 
 function AppScreenFrame({
   image,
+  src,
+  track,
   alt,
 }: {
-  image: StaticImageData;
+  image?: StaticImageData;
+  src?: string;
+  track?: string;
   alt: string;
 }) {
   return (
     <DeviceFrame zoom={0.5}>
-      <ScreenImage image={image} alt={alt} sizes="220px" />
+      {src ? (
+        <ScreenVideo
+          src={src}
+          label={alt}
+          track={track}
+        />
+      ) : image ? (
+        <ScreenImage image={image} alt={alt} sizes="220px" />
+      ) : null}
     </DeviceFrame>
   );
 }
@@ -636,6 +655,7 @@ export default async function Home() {
                       preload="auto"
                       aria-label={h.card3VideoLabel}
                     >
+                      <track kind="captions" src="/captions/part.vtt" srcLang="en" label="English" default />
                       {getMessages(lang).marketplace.videoUnsupported}
                     </video>
                   </div>
@@ -697,7 +717,7 @@ export default async function Home() {
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
-                      image={homeScreenshot}
+                      src="/home.mp4"
                       alt={h.imageAltHomeScreen}
                     />
                   </div>
@@ -709,7 +729,7 @@ export default async function Home() {
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
-                      image={chatScreenshot}
+                      src="/aichat.mp4"
                       alt={h.imageAltChatScreen}
                     />
                   </div>
@@ -721,7 +741,7 @@ export default async function Home() {
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
-                      image={marketScreenshot}
+                      src="/market.mp4"
                       alt={h.imageAltMarketScreen}
                     />
                   </div>
@@ -733,7 +753,8 @@ export default async function Home() {
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
-                      image={arScreenshot}
+                      src="/ar.mp4"
+                      track="/captions/ar.vtt"
                       alt={h.imageAltArScreen}
                     />
                   </div>
@@ -745,7 +766,7 @@ export default async function Home() {
                   </p>
                   <div className="relative mt-auto">
                     <AppScreenFrame
-                      image={profileScreenshot}
+                      src="/profile.mp4"
                       alt={h.imageAltProfileScreen}
                     />
                   </div>
@@ -794,16 +815,12 @@ export default async function Home() {
                           {h.wfStep1Text}
                         </p>
                       </div>
-                      <div className="mt-6 rounded-xl border border-white/10 bg-black/30 p-4">
-                        <div className="flex items-center gap-3">
-                          <Icon className="text-xl text-cyan-300">image_search</Icon>
-                          <span className="font-label-md text-label-md text-white">
-                            {h.wfStep1InnerTitle}
-                          </span>
-                        </div>
-                        <p className="mt-2 font-body-sm text-body-sm text-white/70">
-                          {h.wfStep1InnerText}
-                        </p>
+                      <div className="relative mt-6 h-[220px] overflow-hidden rounded-xl border border-white/10 bg-black/30">
+                        <AppScreenshot
+                          image={describeScreenshot}
+                          alt={h.wfStep1InnerTitle}
+                          className="h-full w-full object-cover object-top"
+                        />
                       </div>
                     </article>
 
@@ -829,16 +846,12 @@ export default async function Home() {
                           </span>
                         </p>
                       </div>
-                      <div className="mt-6 rounded-xl border border-white/10 bg-black/30 p-4">
-                        <div className="flex items-center gap-3">
-                          <Icon className="text-xl text-purple-300">fact_check</Icon>
-                          <span className="font-label-md text-label-md text-white">
-                            {h.wfStep2InnerTitle}
-                          </span>
-                        </div>
-                        <p className="mt-2 font-body-sm text-body-sm text-white/70">
-                          {h.wfStep2InnerText}
-                        </p>
+                      <div className="relative mt-6 h-[220px] overflow-hidden rounded-xl border border-white/10 bg-black/30">
+                        <AppScreenshot
+                          image={diagnosisScreenshot}
+                          alt={h.wfStep2InnerTitle}
+                          className="h-full w-full object-cover object-top"
+                        />
                       </div>
                     </article>
 
@@ -864,16 +877,13 @@ export default async function Home() {
                           </span>
                         </p>
                       </div>
-                      {result.state === "loaded" && item ? (
-                        <ProductCard
-                          item={item}
-                          currency={result.data.currency}
-                          backendUrl={result.backendUrl}
-                          lang={lang}
+                      <div className="relative mt-6 h-[220px] overflow-hidden rounded-xl border border-white/10 bg-white">
+                        <AppScreenshot
+                          image={partScreenshot}
+                          alt={h.step03}
+                          className="h-full w-full object-cover object-top"
                         />
-                      ) : (
-                        <ProductPreview result={result} item={undefined} lang={lang} />
-                      )}
+                      </div>
                     </article>
                   </div>
                   <div
@@ -929,10 +939,10 @@ export default async function Home() {
                 </article>
                 <article className="flex flex-col items-center rounded-2xl bg-surface-container-lowest p-8 text-center shadow-md">
                   <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container-highest text-primary">
-                    <Icon className="text-2xl">payments</Icon>
+                    <Icon className="text-2xl">group</Icon>
                   </span>
-                  <p className="mb-1 font-display-lg text-display-lg font-extrabold uppercase text-primary">
-                    {result.state === "loaded" ? result.data.currency : "—"}
+                  <p className="mb-1 font-display-lg text-display-lg font-extrabold text-primary">
+                    {result.state === "loaded" ? result.data.counts.users : "—"}
                   </p>
                   <h3 className="mb-2 font-title-md text-title-md font-bold text-on-surface">
                     {h.statCurrencyTitle}
