@@ -184,7 +184,7 @@ export default async function Marketplace() {
                     zoom={0.48}
                     className="z-0"
                   >
-                    <ScreenVideo src="/market.mp4" label={m.videoLabelSuggested} />
+                    <ScreenVideo src="/market.mp4" label={m.videoLabelSuggested} track="/captions/market.vtt" />
                   </DeviceFrame>
                 </div>
               </div>
@@ -311,6 +311,7 @@ export default async function Marketplace() {
                       preload="auto"
                       aria-label={m.videoTourLabel}
                     >
+                      <track kind="captions" src="/captions/market.vtt" srcLang="en" label="English" default />
                       {m.videoUnsupported}
                     </video>
                     <div className="absolute bottom-3 left-3 rounded bg-surface-container-lowest/90 px-2.5 py-1 font-label-sm text-label-sm font-medium text-on-surface">

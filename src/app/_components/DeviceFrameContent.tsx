@@ -23,7 +23,7 @@ export function ScreenImage({
   );
 }
 
-export function ScreenVideo({ src = "/part.mp4", label }: { src?: string; label: string }) {
+export function ScreenVideo({ src = "/part.mp4", label, track = "/captions/part.vtt" }: { src?: string; label: string; track?: string }) {
   return (
     <div className="relative h-full w-full px-[4%]">
       <video
@@ -36,6 +36,7 @@ export function ScreenVideo({ src = "/part.mp4", label }: { src?: string; label:
         preload="auto"
         aria-label={label}
       >
+        <track kind="captions" src={track} srcLang="en" label="English" default />
         Your browser does not support the video tag.
       </video>
     </div>

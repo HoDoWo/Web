@@ -108,6 +108,10 @@ type Order = {
   tracking_events?: TrackingEvent[];
   has_label?: boolean;
   label_url?: string;
+  shipment_provider?: string;
+  shipment_mode?: string;
+  fallback_reason?: string;
+  can_book_label?: boolean;
   weight_kg?: number;
   created_at: string;
   created_at_iso?: string;
@@ -118,6 +122,15 @@ type Order = {
   expected_delivery?: string;
   return_reason?: string;
   notes?: string;
+};
+
+type CarrierOption = {
+  key: string;
+  name: string;
+  tracking_supported: boolean;
+  api_configured: boolean;
+  via_shipstation: boolean;
+  managed: boolean;
 };
 
 type OrderSummary = {
@@ -869,6 +882,17 @@ export default function SellerDashboardPage() {
   const [orderDetailRefreshing, setOrderDetailRefreshing] = useState(false);
   const [orderDetailError, setOrderDetailError] = useState("");
   const [labelLoadingId, setLabelLoadingId] = useState<string | null>(null);
+  const [carrierCatalog, setCarrierCatalog] = useState<CarrierOption[]>([]);
+  const [carrierMode, setCarrierMode] = useState<string>("mock");
+  const [shipstationConfigured, setShipstationConfigured] = useState<boolean>(false);
+  const [editFulfillmentChannel, setEditFulfillmentChannel] = useState<"hodowo_direct" | "self_ship">("hodowo_direct");
+  const [editCarrier, setEditCarrier] = useState("");
+  const [editTrackingNumber, setEditTrackingNumber] = useState("");
+  const [editOrderStatus, setEditOrderStatus] = useState("Pending Dispatch");
+  const [editExpectedDelivery, setEditExpectedDelivery] = useState("");
+  const [editOrderNotes, setEditOrderNotes] = useState("");
+  const [orderShippingSaving, setOrderShippingSaving] = useState(false);
+  const [orderBookingLabel, setOrderBookingLabel] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   // Overview analytics state
@@ -1313,14 +1337,37 @@ export default function SellerDashboardPage() {
     [inviteEmail, inviteName, tr]
   );
 
+  // Fetch supported carriers & ShipStation status
+  const fetchCarriers = useCallback(
+    async (companyId: string) => {
+      try {
+        const res = await fetch(
+          `/api/sellers/carriers?company_id=${encodeURIComponent(companyId)}`,
+          { cache: "no-store", headers: sellerAuthHeaders() }
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.carriers)) {
+          setCarrierCatalog(data.carriers as CarrierOption[]);
+        }
+        if (typeof data.mode === "string") setCarrierMode(data.mode);
+        setShipstationConfigured(Boolean(data.shipstation_configured));
+      } catch {
+        // Fallback options remain selectable if the endpoint is unavailable.
+      }
+    },
+    []
+  );
+
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (isReady && company) {
       fetchProducts(company.id);
       fetchOrders(company.id);
       void fetchOverview(company.id, "30d");
+      void fetchCarriers(company.id);
     }
-  }, [isReady, company, fetchProducts, fetchOrders, fetchOverview]);
+  }, [isReady, company, fetchProducts, fetchOrders, fetchOverview, fetchCarriers]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
@@ -1938,9 +1985,19 @@ export default function SellerDashboardPage() {
     );
   };
 
+  const syncOrderDetailForm = (order: Order) => {
+    setEditFulfillmentChannel(order.fulfillment_channel === "self_ship" ? "self_ship" : "hodowo_direct");
+    setEditCarrier(order.carrier || "");
+    setEditTrackingNumber(order.tracking_number || "");
+    setEditOrderStatus(order.status || "Pending Dispatch");
+    setEditExpectedDelivery(order.expected_delivery || "");
+    setEditOrderNotes(order.notes || "");
+  };
+
   // Open an order manifest and refresh its carrier tracking timeline.
   const handleOpenOrderDetail = async (order: Order) => {
     setOrderDetail(order);
+    syncOrderDetailForm(order);
     setOrderDetailError("");
     if (!company) return;
     setOrderDetailRefreshing(true);
@@ -1957,6 +2014,7 @@ export default function SellerDashboardPage() {
       const fresh = data.order as Order | undefined;
       if (fresh) {
         setOrderDetail(fresh);
+        syncOrderDetailForm(fresh);
         setOrders((current) =>
           current.map((item) => (item.id === fresh.id ? { ...item, ...fresh } : item))
         );
@@ -1965,6 +2023,96 @@ export default function SellerDashboardPage() {
       setOrderDetailError(tr("Could not refresh tracking. Showing the last known status."));
     } finally {
       setOrderDetailRefreshing(false);
+    }
+  };
+
+  // Save seller transport choice (HoDoWo managed vs self-ship carrier), tracking & status.
+  const handleSaveOrderShipping = async () => {
+    if (!company || !orderDetail) return;
+    setOrderShippingSaving(true);
+    setOrderDetailError("");
+    try {
+      const payload: Record<string, string> = {
+        status: editOrderStatus,
+        fulfillment_channel: editFulfillmentChannel,
+      };
+      if (editCarrier.trim()) payload.carrier = editCarrier.trim();
+      if (editTrackingNumber.trim()) payload.tracking_number = editTrackingNumber.trim();
+      if (editExpectedDelivery.trim()) payload.expected_delivery = editExpectedDelivery.trim();
+      if (editOrderNotes.trim()) payload.notes = editOrderNotes.trim();
+
+      const res = await fetch(
+        `/api/sellers/orders/${encodeURIComponent(orderDetail.id)}?company_id=${encodeURIComponent(company.id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", ...sellerAuthHeaders() },
+          body: JSON.stringify(payload),
+        }
+      );
+      if (!res.ok) {
+        if (redirectIfUnauthorized(res.status)) return;
+        throw new Error("Order shipping update failed");
+      }
+      const data = await res.json();
+      const updated = data.order as Order | undefined;
+      if (updated) {
+        setOrderDetail(updated);
+        syncOrderDetailForm(updated);
+        setOrders((current) =>
+          current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item))
+        );
+      }
+      await fetchOrders(company.id);
+      void fetchOverview(company.id, overviewRange);
+      showToast(tr("Shipping details saved for {id}.", { id: orderDetail.id }), "local_shipping");
+    } catch {
+      setOrderDetailError(tr("Could not save shipping settings. Please try again."));
+    } finally {
+      setOrderShippingSaving(false);
+    }
+  };
+
+  // Book or regenerate a shipping label via ShipStation (or selected carrier).
+  const handleBookOrderLabel = async () => {
+    if (!company || !orderDetail) return;
+    setOrderBookingLabel(true);
+    setOrderDetailError("");
+    try {
+      const body: Record<string, string> = { service: "standard" };
+      if (editFulfillmentChannel === "self_ship" && editCarrier.trim()) {
+        body.carrier = editCarrier.trim();
+      }
+      const res = await fetch(
+        `/api/sellers/orders/${encodeURIComponent(orderDetail.id)}/book-label?company_id=${encodeURIComponent(company.id)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...sellerAuthHeaders() },
+          body: JSON.stringify(body),
+        }
+      );
+      if (!res.ok) {
+        if (redirectIfUnauthorized(res.status)) return;
+        throw new Error("Label booking failed");
+      }
+      const data = await res.json();
+      const updated = data.order as Order | undefined;
+      if (updated) {
+        setOrderDetail(updated);
+        syncOrderDetailForm(updated);
+        setOrders((current) =>
+          current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item))
+        );
+      }
+      await fetchOrders(company.id);
+      void fetchOverview(company.id, overviewRange);
+      showToast(
+        tr("Shipping label booked for {id}.", { id: orderDetail.id }),
+        "confirmation_number"
+      );
+    } catch {
+      setOrderDetailError(tr("Could not book the shipping label. Please try again."));
+    } finally {
+      setOrderBookingLabel(false);
     }
   };
 
@@ -3161,8 +3309,20 @@ export default function SellerDashboardPage() {
                             </thead>
                             <tbody className="divide-y divide-surface-container font-body-sm">
                               {overview.recent_orders.map((order) => (
-                                <tr key={order.id} className="hover:bg-surface-container-low/50">
-                                  <td className="py-3.5 px-6 font-mono font-bold text-on-surface">
+                                <tr
+                                  key={order.id}
+                                  role="button"
+                                  tabIndex={0}
+                                  onClick={() => void handleOpenOrderDetail(order)}
+                                  onKeyDown={(event) => {
+                                    if (event.key === "Enter" || event.key === " ") {
+                                      event.preventDefault();
+                                      void handleOpenOrderDetail(order);
+                                    }
+                                  }}
+                                  className="cursor-pointer hover:bg-surface-container-low/70 focus-visible:outline-none focus-visible:bg-surface-container-low transition-colors"
+                                >
+                                  <td className="py-3.5 px-6 font-mono font-bold text-primary underline-offset-2 hover:underline">
                                     {order.id}
                                   </td>
                                   <td className="py-3.5 px-4 text-on-surface-variant">
@@ -3189,7 +3349,10 @@ export default function SellerDashboardPage() {
                                     </span>
                                   </td>
                                   <td className="py-3.5 px-6 text-right text-on-surface-variant">
-                                    {order.created_at_label}
+                                    <div className="inline-flex items-center justify-end gap-1.5">
+                                      <span>{order.created_at_label}</span>
+                                      <span translate="no" className="material-symbols-outlined text-base text-on-surface-variant/60">chevron_right</span>
+                                    </div>
                                   </td>
                                 </tr>
                               ))}
@@ -3384,7 +3547,7 @@ export default function SellerDashboardPage() {
                     { key: "pending", label: "Pending" },
                     { key: "shipped", label: "Shipped" },
                     { key: "delivered", label: "Delivered" },
-                    { key: "returns", label: "Returns" },
+                    { key: "returned", label: "Returns" },
                   ].map((tab) => {
                     const active = orderStatusFilter === tab.key;
                     return (
@@ -3424,11 +3587,14 @@ export default function SellerDashboardPage() {
                       className="appearance-none pl-10 pr-9 py-2 bg-surface-container-low rounded-lg font-label-md text-label-md text-on-surface focus:outline-none focus:bg-surface-container cursor-pointer transition-colors"
                       id="fulfillment-filter"
                       value={orderFulfillmentFilter}
-                      onChange={(e) => setOrderFulfillmentFilter(e.target.value as OrderFulfillmentFilter)}
+                      onChange={(e) => {
+                        setOrderFulfillmentFilter(e.target.value as OrderFulfillmentFilter);
+                        setOrderPage(1);
+                      }}
                     >
                       <option value="all">{tr("All Fulfillment Channels")}</option>
-                      <option value="Howdowo Direct 24h">{tr("Howdowo Direct 24h")}</option>
-                      <option value="Self-Ship">{tr("Self-Ship")}</option>
+                      <option value="hodowo_direct">{tr("Howdowo Direct 24h")}</option>
+                      <option value="self_ship">{tr("Self-Ship")}</option>
                     </select>
                     <span translate="no" className="material-symbols-outlined absolute right-2.5 text-secondary text-lg pointer-events-none">expand_more</span>
                   </div>
@@ -3451,21 +3617,30 @@ export default function SellerDashboardPage() {
                       </tr>
                     </thead>
                     <tbody className="bg-surface-container-lowest" id="orders-table-body">
-                      {filteredOrders.length === 0 ? (
+                      {visibleOrders.length === 0 ? (
                         <tr>
                           <td colSpan={8} className="py-12 text-center text-on-surface-variant font-body-md">
                             {tr("No matching orders found.")}
                           </td>
                         </tr>
                       ) : (
-                        filteredOrders.map((order, idx) => {
+                        visibleOrders.map((order, idx) => {
                           const isEven = idx % 2 === 1;
                           return (
                             <tr
                               key={order.id}
-                              className={`order-row transition-colors ${isEven ? "bg-surface-container-low/30" : ""} hover:bg-surface-container-low/60`}
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => void handleOpenOrderDetail(order)}
+                              onKeyDown={(event) => {
+                                if (event.key === "Enter" || event.key === " ") {
+                                  event.preventDefault();
+                                  void handleOpenOrderDetail(order);
+                                }
+                              }}
+                              className={`order-row cursor-pointer transition-colors ${isEven ? "bg-surface-container-low/30" : ""} hover:bg-surface-container-low/70 focus-visible:outline-none focus-visible:bg-surface-container-low`}
                             >
-                              <td className="py-4 px-5 font-label-lg text-label-lg text-primary whitespace-nowrap">{order.id}</td>
+                              <td className="py-4 px-5 font-label-lg text-label-lg text-primary whitespace-nowrap underline-offset-2 hover:underline">{order.id}</td>
                               <td className="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">{order.created_at_label || "Oct 24, 14:22"}</td>
                               <td className="py-4 px-4">
                                 <div className="flex flex-col">
@@ -3480,10 +3655,29 @@ export default function SellerDashboardPage() {
                                 </div>
                               </td>
                               <td className="py-4 px-4 whitespace-nowrap">
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">
-                                  <span translate="no" className="material-symbols-outlined text-sm">bolt</span>
-                                  {order.fulfillment_label || tr("Howdowo Direct 24h")}
-                                </span>
+                                <div className="flex flex-col gap-1 items-start">
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-label-sm text-label-sm ${
+                                      order.fulfillment_channel === "self_ship"
+                                        ? "bg-surface-container-high text-on-surface"
+                                        : "bg-primary-fixed text-on-primary-fixed-variant"
+                                    }`}
+                                  >
+                                    <span translate="no" className="material-symbols-outlined text-sm">
+                                      {order.fulfillment_channel === "self_ship" ? "local_shipping" : "bolt"}
+                                    </span>
+                                    {order.fulfillment_label || tr("Howdowo Direct 24h")}
+                                  </span>
+                                  <span className="font-body-sm text-[11px] text-on-surface-variant pl-0.5">
+                                    {order.carrier
+                                      ? order.shipment_provider === "shipstation"
+                                        ? `${order.carrier} · ShipStation`
+                                        : order.carrier
+                                      : order.fulfillment_channel === "self_ship"
+                                        ? tr("Choose carrier")
+                                        : tr("HoDoWo / ShipStation")}
+                                  </span>
+                                </div>
                               </td>
                               <td className="py-4 px-4 font-label-lg text-label-lg text-on-surface text-right whitespace-nowrap">{formatCurrency(order.total)}</td>
                               <td className="py-4 px-4 whitespace-nowrap">
@@ -3499,7 +3693,10 @@ export default function SellerDashboardPage() {
                                     title={order.has_label || order.label_url ? tr("Download Label") : tr("Print Label")}
                                     type="button"
                                     disabled={labelLoadingId === order.id}
-                                    onClick={() => void handleOrderLabel(order)}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      void handleOrderLabel(order);
+                                    }}
                                   >
                                     <span translate="no" className={`material-symbols-outlined text-lg ${labelLoadingId === order.id ? "animate-spin" : ""}`}>
                                       {labelLoadingId === order.id ? "progress_activity" : "print"}
@@ -3508,7 +3705,10 @@ export default function SellerDashboardPage() {
                                   <button
                                     className="action-view-details px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors"
                                     type="button"
-                                    onClick={() => void handleOpenOrderDetail(order)}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      void handleOpenOrderDetail(order);
+                                    }}
                                   >
                                     {tr("View Details")}
                                   </button>
@@ -3524,14 +3724,39 @@ export default function SellerDashboardPage() {
 
                 <div className="bg-surface-container-low px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
                   <span className="font-body-sm text-body-sm text-on-surface-variant" id="table-count">
-                    {tr("Showing")} {filteredOrders.length} {tr("of")} {orderSummary.total} {tr("orders")}
+                    {tr("Showing")} {visibleOrders.length} {tr("of")} {filteredOrders.length} {tr("orders")}
                   </span>
                   <div className="flex items-center gap-1.5">
-                    <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">{tr("Previous")}</button>
-                    <button className="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md" type="button">1</button>
-                    <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">2</button>
-                    <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">3</button>
-                    <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors" type="button">{tr("Next")}</button>
+                    <button
+                      className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors disabled:opacity-40"
+                      type="button"
+                      disabled={currentOrderPage <= 1}
+                      onClick={() => setOrderPage((p) => Math.max(1, p - 1))}
+                    >
+                      {tr("Previous")}
+                    </button>
+                    {Array.from({ length: orderPageCount }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        className={`px-3 py-1.5 rounded-lg font-label-md text-label-md transition-colors ${
+                          page === currentOrderPage
+                            ? "bg-primary text-on-primary"
+                            : "bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container"
+                        }`}
+                        type="button"
+                        onClick={() => setOrderPage(page)}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                    <button
+                      className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface-variant font-label-md text-label-md hover:bg-surface-container transition-colors disabled:opacity-40"
+                      type="button"
+                      disabled={currentOrderPage >= orderPageCount}
+                      onClick={() => setOrderPage((p) => Math.min(orderPageCount, p + 1))}
+                    >
+                      {tr("Next")}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -4605,7 +4830,7 @@ export default function SellerDashboardPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-outline-variant/50 p-4 flex flex-col gap-3">
+              <div className="rounded-xl border border-outline-variant/50 p-4 flex flex-col gap-4">
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-3">
                     <span className="w-10 h-10 rounded-lg bg-primary-fixed text-primary flex items-center justify-center shrink-0">
@@ -4613,11 +4838,19 @@ export default function SellerDashboardPage() {
                     </span>
                     <div className="flex flex-col">
                       <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
-                        {tr("Carrier")}
+                        {tr("Transport & Carrier")}
                       </span>
-                      <span className="font-label-lg text-label-lg text-on-surface">
-                        {orderDetail.carrier || tr("Carrier pending")}
-                      </span>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-label-lg text-label-lg text-on-surface">
+                          {orderDetail.carrier || tr("Carrier pending")}
+                        </span>
+                        {orderDetail.shipment_provider === "shipstation" && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-label-sm text-[11px]">
+                            ShipStation
+                            {orderDetail.shipment_mode ? ` · ${orderDetail.shipment_mode}` : ""}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                   {orderDetail.tracking_number && (
@@ -4643,12 +4876,167 @@ export default function SellerDashboardPage() {
                   )}
                 </div>
 
+                {orderDetail.fallback_reason && (
+                  <div className="rounded-lg bg-tertiary-fixed/70 text-on-tertiary-fixed px-3 py-2 font-body-sm text-xs flex items-center gap-2">
+                    <span translate="no" className="material-symbols-outlined text-base">warning</span>
+                    <span>
+                      {tr("Simulated fallback active")}: {orderDetail.fallback_reason}
+                    </span>
+                  </div>
+                )}
+
+                {/* Fulfillment mode selector: HoDoWo managed (ShipStation) vs Seller self-ship */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditFulfillmentChannel("hodowo_direct")}
+                    className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition-colors ${
+                      editFulfillmentChannel === "hodowo_direct"
+                        ? "border-primary bg-primary-fixed/40 text-on-surface"
+                        : "border-outline-variant/60 bg-surface-container-low/40 text-on-surface-variant hover:bg-surface-container-low"
+                    }`}
+                  >
+                    <span translate="no" className="material-symbols-outlined text-lg text-primary mt-0.5">bolt</span>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-label-md text-label-md text-on-surface">
+                        {tr("Let HoDoWo manage")}
+                      </span>
+                      <span className="font-body-sm text-[11px] text-on-surface-variant">
+                        {shipstationConfigured
+                          ? tr("Auto-book via ShipStation")
+                          : `${tr("ShipStation")} (${carrierMode})`}
+                      </span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditFulfillmentChannel("self_ship")}
+                    className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition-colors ${
+                      editFulfillmentChannel === "self_ship"
+                        ? "border-primary bg-primary-fixed/40 text-on-surface"
+                        : "border-outline-variant/60 bg-surface-container-low/40 text-on-surface-variant hover:bg-surface-container-low"
+                    }`}
+                  >
+                    <span translate="no" className="material-symbols-outlined text-lg text-primary mt-0.5">local_shipping</span>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-label-md text-label-md text-on-surface">
+                        {tr("I choose the carrier")}
+                      </span>
+                      <span className="font-body-sm text-[11px] text-on-surface-variant">
+                        {tr("GLS, UPS, DHL, SEUR, Correos...")}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+
+                {/* Editable carrier, tracking, status, ETA */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">
+                      {tr("Delivery company")}
+                    </span>
+                    <select
+                      value={editCarrier}
+                      onChange={(e) => setEditCarrier(e.target.value)}
+                      className="px-3 py-2 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    >
+                      <option value="">{tr("Auto / HoDoWo chooses best")}</option>
+                      {(carrierCatalog.length > 0
+                        ? carrierCatalog.map((c) => c.name)
+                        : ["GLS", "UPS", "DHL", "SEUR", "Correos", "FedEx", "USPS", "InPost", "Mondial Relay", "ShipStation", "Howdowo Fleet"]
+                      ).map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">
+                      {tr("Order status")}
+                    </span>
+                    <select
+                      value={editOrderStatus}
+                      onChange={(e) => setEditOrderStatus(e.target.value)}
+                      className="px-3 py-2 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    >
+                      <option value="Pending Dispatch">{tr("Pending Dispatch")}</option>
+                      <option value="Shipped">{tr("Shipped")}</option>
+                      <option value="Delivered">{tr("Delivered")}</option>
+                      <option value="Returned">{tr("Returned")}</option>
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">
+                      {tr("Tracking number")}
+                    </span>
+                    <input
+                      type="text"
+                      value={editTrackingNumber}
+                      onChange={(e) => setEditTrackingNumber(e.target.value)}
+                      placeholder={tr("e.g. GLS-123456 or 1Z999...")}
+                      className="px-3 py-2 rounded-lg bg-surface-container-low text-on-surface font-mono text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">
+                      {tr("Expected delivery")}
+                    </span>
+                    <input
+                      type="text"
+                      value={editExpectedDelivery}
+                      onChange={(e) => setEditExpectedDelivery(e.target.value)}
+                      placeholder={tr("e.g. Tomorrow, 12:00")}
+                      className="px-3 py-2 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    />
+                  </label>
+                </div>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-label-sm text-label-sm text-on-surface-variant">
+                    {tr("Shipping notes")}
+                  </span>
+                  <input
+                    type="text"
+                    value={editOrderNotes}
+                    onChange={(e) => setEditOrderNotes(e.target.value)}
+                    placeholder={tr("Optional dispatch or courier notes...")}
+                    className="px-3 py-2 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  />
+                </label>
+
                 <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    disabled={orderShippingSaving}
+                    onClick={() => void handleSaveOrderShipping()}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors disabled:opacity-60"
+                  >
+                    <span translate="no" className={`material-symbols-outlined text-lg ${orderShippingSaving ? "animate-spin" : ""}`}>
+                      {orderShippingSaving ? "progress_activity" : "save"}
+                    </span>
+                    {orderShippingSaving ? tr("Saving…") : tr("Save shipping")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={orderBookingLabel}
+                    onClick={() => void handleBookOrderLabel()}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary-container text-on-secondary-fixed-variant font-label-md text-label-md hover:bg-secondary-container/80 transition-colors disabled:opacity-60"
+                  >
+                    <span translate="no" className={`material-symbols-outlined text-lg ${orderBookingLabel ? "animate-spin" : ""}`}>
+                      {orderBookingLabel ? "progress_activity" : "confirmation_number"}
+                    </span>
+                    {orderBookingLabel
+                      ? tr("Booking label…")
+                      : editFulfillmentChannel === "hodowo_direct"
+                        ? tr("Book via ShipStation")
+                        : tr("Generate label")}
+                  </button>
                   <button
                     type="button"
                     disabled={labelLoadingId === orderDetail.id}
                     onClick={() => void handleOrderLabel(orderDetail, "pdf")}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors disabled:opacity-60"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md hover:bg-surface-container transition-colors disabled:opacity-60"
                   >
                     <span translate="no" className="material-symbols-outlined text-lg">
                       {labelLoadingId === orderDetail.id ? "progress_activity" : "download"}

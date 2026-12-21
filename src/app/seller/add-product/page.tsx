@@ -1073,7 +1073,7 @@ function AddProductWizardContent() {
                         className={`w-full flex flex-col items-center justify-center p-8 rounded-xl text-center transition-colors cursor-pointer group border-2 border-dashed ${
                           isDragging
                             ? "bg-primary-fixed/40 border-primary"
-                            : "bg-surface-container-low hover:bg-surface-container border-outline-variant/60"
+                            : "bg-surface-container-low hover:bg-surface-container border-[#475569]"
                         }`}
                       >
                         <span className="w-14 h-14 rounded-full bg-surface-container-high group-hover:scale-110 transition-transform flex items-center justify-center text-primary mb-3">
@@ -1225,8 +1225,8 @@ function AddProductWizardContent() {
                                   onClick={() => toggleBrand(brand)}
                                   className={`flex items-center justify-center gap-2 p-3 rounded-lg font-label-md text-label-md transition-all ${
                                     isSelected
-                                      ? "bg-primary text-on-primary font-semibold shadow-sm"
-                                      : "bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant/30"
+                                        ? "bg-primary text-on-primary font-semibold shadow-sm"
+                                      : "bg-surface-container-low hover:bg-surface-container text-on-surface border border-[#475569]"
                                   }`}
                                 >
                                   <span translate="no"
@@ -1249,7 +1249,7 @@ function AddProductWizardContent() {
 
                         {/* Inline Add Brand Input */}
                         <div className="flex items-center gap-2 pt-1">
-                          <div className="flex-1 flex items-center gap-2 bg-surface-container-low px-3 py-2 rounded-lg border border-outline-variant/30 focus-within:ring-2 focus-within:ring-primary">
+                            <div className="flex-1 flex items-center gap-2 bg-surface-container-low px-3 py-2 rounded-lg border border-[#475569] focus-within:ring-2 focus-within:ring-primary">
                             <span translate="no" className="material-symbols-outlined text-secondary text-sm">add_business</span>
                             <input
                               type="text"
@@ -1349,7 +1349,7 @@ function AddProductWizardContent() {
                               </button>
                             </span>
                           ))}
-                          <div className="flex-1 min-w-[220px] flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-lg border border-outline-variant/30">
+                            <div className="flex-1 min-w-[220px] flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-lg border border-[#475569]">
                             <span translate="no" className="material-symbols-outlined text-secondary text-sm">search</span>
                             <input
                               type="text"
@@ -1435,14 +1435,14 @@ function AddProductWizardContent() {
                         </div>
                       )}
 
-                      <div className="p-3.5 rounded-lg bg-surface-container-low/60 border border-dashed border-outline-variant/60 flex flex-col md:flex-row items-stretch md:items-center gap-3">
+                      <div className="p-3.5 rounded-lg bg-surface-container-low/60 border border-dashed border-[#475569] flex flex-col md:flex-row items-stretch md:items-center gap-3">
                         <div className="w-full md:w-40 shrink-0">
                           <input
                             type="text"
                             value={newErrorCode}
                             onChange={(e) => setNewErrorCode(e.target.value)}
                             placeholder={tr("Code (e.g. E23)")}
-                            className="w-full px-3 py-2 bg-surface-container-lowest rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary border border-outline-variant/30 uppercase font-semibold"
+                              className="w-full px-3 py-2 bg-surface-container-lowest rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary border border-[#475569] uppercase font-semibold"
                           />
                         </div>
                         <div className="flex-1">
@@ -1457,7 +1457,7 @@ function AddProductWizardContent() {
                               }
                             }}
                             placeholder={tr("Description (e.g. Aquastop base tray leak detection)")}
-                            className="w-full px-3 py-2 bg-surface-container-lowest rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary border border-outline-variant/30"
+                            className="w-full px-3 py-2 bg-surface-container-lowest rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-1 focus:ring-primary border border-[#475569]"
                           />
                         </div>
                         <button
@@ -1517,7 +1517,7 @@ function AddProductWizardContent() {
                         className={`w-full flex flex-col items-center justify-center p-8 rounded-xl text-center transition-colors cursor-pointer group border-2 border-dashed ${
                           isDraggingPdf
                             ? "bg-primary-fixed/40 border-primary"
-                            : "bg-surface-container-low hover:bg-surface-container border-outline-variant/60"
+                            : "bg-surface-container-low hover:bg-surface-container border-[#475569]"
                         }`}
                       >
                         <span className="w-14 h-14 rounded-full bg-surface-container-high group-hover:scale-110 transition-transform flex items-center justify-center text-primary mb-3">

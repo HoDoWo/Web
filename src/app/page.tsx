@@ -636,6 +636,7 @@ export default async function Home() {
                       preload="auto"
                       aria-label={h.card3VideoLabel}
                     >
+                      <track kind="captions" src="/captions/part.vtt" srcLang="en" label="English" default />
                       {getMessages(lang).marketplace.videoUnsupported}
                     </video>
                   </div>

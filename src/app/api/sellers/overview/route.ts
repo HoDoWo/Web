@@ -393,6 +393,10 @@ export async function GET(req: NextRequest) {
         customer: order.customer ?? "",
         total: orderTotal(order),
         status: order.status ?? "Pending Dispatch",
+        fulfillment_channel: order.fulfillment_channel ?? "hodowo_direct",
+        fulfillment_label: order.fulfillment_label ?? "",
+        carrier: order.carrier ?? "",
+        tracking_number: order.tracking_number ?? "",
         created_at: String(order.created_at ?? ""),
         created_at_label: displayOrderDate(date, order.created_at),
       }));
