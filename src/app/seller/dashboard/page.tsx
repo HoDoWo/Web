@@ -2061,6 +2061,30 @@ export default function SellerDashboardPage() {
     }
   };
 
+  const refreshOrderAfterResponse = async (
+    response: Response,
+    companyId: string,
+    failureMessage: string
+  ): Promise<boolean> => {
+    if (!response.ok) {
+      if (redirectIfUnauthorized(response.status)) return false;
+      throw new Error(failureMessage);
+    }
+
+    const data = await response.json();
+    const updated = data.order as Order | undefined;
+    if (updated) {
+      setOrderDetail(updated);
+      syncOrderDetailForm(updated);
+      setOrders((current) =>
+        current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item))
+      );
+    }
+    await fetchOrders(companyId);
+    void fetchOverview(companyId, overviewRange);
+    return true;
+  };
+
   // Save seller transport choice (HoDoWo managed vs self-ship carrier), tracking & status.
   const handleSaveOrderShipping = async () => {
     if (!company || !orderDetail) return;
@@ -2084,21 +2108,7 @@ export default function SellerDashboardPage() {
           body: JSON.stringify(payload),
         }
       );
-      if (!res.ok) {
-        if (redirectIfUnauthorized(res.status)) return;
-        throw new Error("Order shipping update failed");
-      }
-      const data = await res.json();
-      const updated = data.order as Order | undefined;
-      if (updated) {
-        setOrderDetail(updated);
-        syncOrderDetailForm(updated);
-        setOrders((current) =>
-          current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item))
-        );
-      }
-      await fetchOrders(company.id);
-      void fetchOverview(company.id, overviewRange);
+      if (!(await refreshOrderAfterResponse(res, company.id, "Order shipping update failed"))) return;
       showToast(tr("Shipping details saved for {id}.", { id: orderDetail.id }), "local_shipping");
     } catch {
       setOrderDetailError(tr("Could not save shipping settings. Please try again."));
@@ -2125,21 +2135,7 @@ export default function SellerDashboardPage() {
           body: JSON.stringify(body),
         }
       );
-      if (!res.ok) {
-        if (redirectIfUnauthorized(res.status)) return;
-        throw new Error("Label booking failed");
-      }
-      const data = await res.json();
-      const updated = data.order as Order | undefined;
-      if (updated) {
-        setOrderDetail(updated);
-        syncOrderDetailForm(updated);
-        setOrders((current) =>
-          current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item))
-        );
-      }
-      await fetchOrders(company.id);
-      void fetchOverview(company.id, overviewRange);
+      if (!(await refreshOrderAfterResponse(res, company.id, "Label booking failed"))) return;
       showToast(
         tr("Shipping label booked for {id}.", { id: orderDetail.id }),
         "confirmation_number"
