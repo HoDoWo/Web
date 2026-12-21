@@ -313,7 +313,15 @@
     "videoUnsupported": "Your browser does not support the video tag.",
     "preview": "Preview",
     "imageAltDiagnosis": "Howdowo appliance diagnosis screen",
-    "imageAltArControls": "Howdowo camera-assisted appliance controls screen"
+    "imageAltArControls": "Howdowo camera-assisted appliance controls screen",
+    "cartScreen": "Cart",
+    "cartScreenDesc": "Review selected parts and checkout in the app.",
+    "sellProductScreen": "Sell a Product",
+    "sellProductScreenDesc": "List your own parts or appliances in the marketplace.",
+    "forumScreen": "Community Forum",
+    "forumScreenDesc": "Ask questions and share repair tips with other users.",
+    "reviewsScreen": "Seller Reviews",
+    "reviewsScreenDesc": "Read ratings and reviews from HoDoWo buyers."
   },
   "aiArRepair": {
     "title": "AI & AR Repair | Howdowo",

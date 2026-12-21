@@ -313,7 +313,15 @@
     "videoUnsupported": "Il tuo browser non supporta il tag video.",
     "preview": "Anteprima",
     "imageAltDiagnosis": "Schermata di diagnosi elettrodomestici Howdowo",
-    "imageAltArControls": "Schermata dei comandi dell'elettrodomestico assistita da fotocamera Howdowo"
+    "imageAltArControls": "Schermata dei comandi dell'elettrodomestico assistita da fotocamera Howdowo",
+    "cartScreen": "Carrello",
+    "cartScreenDesc": "Rivedi i pezzi selezionati e acquista nell'app.",
+    "sellProductScreen": "Vendi un Prodotto",
+    "sellProductScreenDesc": "Inserisci i tuoi pezzi o elettrodomestici nel marketplace.",
+    "forumScreen": "Forum Community",
+    "forumScreenDesc": "Fai domande e condividi consigli di riparazione con altri utenti.",
+    "reviewsScreen": "Recensioni Venditori",
+    "reviewsScreenDesc": "Leggi valutazioni e recensioni degli acquirenti Howdowo."
   },
   "aiArRepair": {
     "title": "IA e Riparazione AR | Howdowo",
