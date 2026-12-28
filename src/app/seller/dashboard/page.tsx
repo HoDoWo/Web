@@ -13,6 +13,10 @@ import {
 import { CompanyProfileSection } from "../_components/CompanyProfileSection";
 import { WorkerProfileSection } from "../_components/WorkerProfileSection";
 import { useSellerT, type SellerT } from "@/app/_lib/seller-i18n";
+import {
+  resolveCompanyBenefits,
+  sellerFeatureForView,
+} from "@/app/_lib/seller-tier-access";
 
 /**
  * Seller APIs are authenticated with the signed session token. Reads happen
@@ -220,6 +224,7 @@ type OverviewData = {
   recent_orders: OverviewRecentOrder[];
   low_stock: OverviewLowStock[];
   diagnostic_demand: OverviewDemand[];
+  ai_demand_restricted?: boolean;
 };
 
 type NavView = "overview" | "inventory" | "orders" | "analytics" | "approvals" | "company-review" | "company-profile" | "worker-profile";
@@ -357,6 +362,7 @@ type AnalyticsData = {
   total_ai_matches: number;
   unique_sessions: number;
   quality: AnalyticsQuality;
+  ai_demand_restricted?: boolean;
 };
 
 const OVERVIEW_RANGE_OPTIONS: ReadonlyArray<{ value: OverviewRange; label: string }> = [
@@ -728,12 +734,21 @@ function AnalyticsSparkline({
   );
 }
 
-function AnalyticsTrendChart({ series }: { series: AnalyticsSeriesPoint[] }) {
+function AnalyticsTrendChart({
+  series,
+  showAiMatches = true,
+}: {
+  series: AnalyticsSeriesPoint[];
+  showAiMatches?: boolean;
+}) {
   const tr = useSellerT();
   if (
     series.length === 0 ||
     !series.some(
-      (point) => point.revenue > 0 || point.ai_matches > 0 || point.matched_orders > 0
+      (point) =>
+        point.revenue > 0 ||
+        (showAiMatches && point.ai_matches > 0) ||
+        point.matched_orders > 0
     )
   ) {
     return (
@@ -758,11 +773,13 @@ function AnalyticsTrendChart({ series }: { series: AnalyticsSeriesPoint[] }) {
   const baseline = padding.top + plotHeight;
   const gridLines = [0, 0.25, 0.5, 0.75, 1];
 
-  const matchPoints = series.map((point, index) => {
-    const x = padding.left + step * index + step / 2;
-    const y = baseline - (point.ai_matches / maxMatches) * plotHeight;
-    return { ...point, x, y };
-  });
+  const matchPoints = showAiMatches
+    ? series.map((point, index) => {
+        const x = padding.left + step * index + step / 2;
+        const y = baseline - (point.ai_matches / maxMatches) * plotHeight;
+        return { ...point, x, y };
+      })
+    : [];
 
   const matchLine = matchPoints
     .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
@@ -774,7 +791,11 @@ function AnalyticsTrendChart({ series }: { series: AnalyticsSeriesPoint[] }) {
         viewBox={`0 0 ${width} ${height}`}
         className="w-full min-w-[620px] h-auto"
         role="img"
-        aria-label={tr("Revenue and AI matches over the selected period")}
+        aria-label={
+          showAiMatches
+            ? tr("Revenue and AI matches over the selected period")
+            : tr("Revenue and orders over the selected period")
+        }
       >
         {gridLines.map((ratio) => {
           const y = baseline - ratio * plotHeight;
@@ -814,7 +835,11 @@ function AnalyticsTrendChart({ series }: { series: AnalyticsSeriesPoint[] }) {
                 rx="5"
                 fill="#c8bfff"
               >
-                <title>{`${point.label}: ${tr("{revenue} revenue, {matches} AI matches, {views} product views", { revenue: formatCurrency(point.revenue), matches: point.ai_matches, views: point.product_views })}`}</title>
+                <title>
+                  {showAiMatches
+                    ? `${point.label}: ${tr("{revenue} revenue, {matches} AI matches, {views} product views", { revenue: formatCurrency(point.revenue), matches: point.ai_matches, views: point.product_views })}`
+                    : `${point.label}: ${tr("{revenue} revenue, {views} product views", { revenue: formatCurrency(point.revenue), views: point.product_views })}`}
+                </title>
               </rect>
               <text
                 x={center}
@@ -829,25 +854,29 @@ function AnalyticsTrendChart({ series }: { series: AnalyticsSeriesPoint[] }) {
           );
         })}
 
-        <path
-          d={matchLine}
-          fill="none"
-          stroke="#ef9900"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {matchPoints.map((point, index) => (
-          <circle
-            key={`match-${index}`}
-            cx={point.x}
-            cy={point.y}
-            r="3.5"
-            fill="#ef9900"
-          >
-            <title>{`${point.label}: ${tr("{count} AI matches", { count: point.ai_matches })}`}</title>
-          </circle>
-        ))}
+        {showAiMatches && (
+          <>
+            <path
+              d={matchLine}
+              fill="none"
+              stroke="#ef9900"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {matchPoints.map((point, index) => (
+              <circle
+                key={`match-${index}`}
+                cx={point.x}
+                cy={point.y}
+                r="3.5"
+                fill="#ef9900"
+              >
+                <title>{`${point.label}: ${tr("{count} AI matches", { count: point.ai_matches })}`}</title>
+              </circle>
+            ))}
+          </>
+        )}
       </svg>
     </div>
   );
@@ -861,6 +890,7 @@ export default function SellerDashboardPage() {
   const [seller, setSeller] = useState<SellerPerson | null>(null);
   const [company, setCompany] = useState<Company | null>(null);
   const [isReady, setIsReady] = useState(false);
+  const benefits = resolveCompanyBenefits(company);
 
   // Navigation state
   const [activeNav, setActiveNav] = useState<NavView>("overview");
@@ -1124,6 +1154,58 @@ export default function SellerDashboardPage() {
     }
   }, [router]);
 
+  // Refresh authoritative tier entitlements from the backend on load so a
+  // cached localStorage session cannot keep stale benefits.
+  useEffect(() => {
+    if (!isReady) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/sellers/entitlements", {
+          cache: "no-store",
+          headers: sellerAuthHeaders(),
+        });
+        if (!res.ok) {
+          if (redirectIfUnauthorized(res.status)) return;
+          return;
+        }
+        const data = (await res.json()) as {
+          partner_tier?: number;
+          commission_pct?: number;
+          benefits?: Record<string, boolean>;
+          features?: string[];
+        };
+        if (cancelled) return;
+        setCompany((prev) => {
+          if (!prev) return prev;
+          const updated: Company = {
+            ...prev,
+            partner_tier: data.partner_tier ?? prev.partner_tier,
+            commission_pct: data.commission_pct ?? prev.commission_pct,
+            benefits: data.benefits ?? prev.benefits,
+            features: data.features ?? prev.features,
+          };
+          try {
+            const raw = window.localStorage.getItem("hodowo_seller_session");
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              parsed.company = updated;
+              window.localStorage.setItem("hodowo_seller_session", JSON.stringify(parsed));
+            }
+          } catch {
+            // ignore storage errors
+          }
+          return updated;
+        });
+      } catch {
+        // Keep the cached session if the entitlements refresh fails.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isReady]);
+
   // Fetch products & orders from backend
   const fetchProducts = useCallback(async (companyId: string) => {
     setIsLoading(true);
@@ -1219,6 +1301,61 @@ export default function SellerDashboardPage() {
       }
     },
     [tr]
+  );
+
+  const handleUpdateTier = useCallback(
+    async (newTier: number) => {
+      if (!company) return;
+      const res = await fetch(
+        `/api/sellers/companies/${encodeURIComponent(company.id)}/tier?tier=${encodeURIComponent(
+          String(newTier)
+        )}`,
+        { method: "PATCH", headers: sellerAuthHeaders() }
+      );
+      const data = (await res.json().catch(() => null)) as {
+        company?: Company;
+        detail?: unknown;
+      } | null;
+      if (!res.ok) {
+        if (redirectIfUnauthorized(res.status)) return;
+        throw new Error(
+          typeof data?.detail === "string" ? data.detail : "Tier update failed"
+        );
+      }
+
+      const updatedCompany: Company = {
+        ...company,
+        ...(data?.company ?? { partner_tier: newTier }),
+      };
+      setCompany(updatedCompany);
+      try {
+        const raw = window.localStorage.getItem("hodowo_seller_session");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          parsed.company = updatedCompany;
+          window.localStorage.setItem("hodowo_seller_session", JSON.stringify(parsed));
+        }
+      } catch {
+        // ignore storage errors
+      }
+
+      const nextBenefits = resolveCompanyBenefits(updatedCompany);
+      if (!nextBenefits.overview) {
+        setOverview(null);
+        setOverviewError("");
+        setOverviewLoading(false);
+      }
+      if (!nextBenefits.analytics) {
+        setAnalytics(null);
+        setAnalyticsError("");
+        setAnalyticsLoading(false);
+      }
+      const activeFeature = sellerFeatureForView(activeNav);
+      if (activeFeature && !nextBenefits[activeFeature]) {
+        setActiveNav("inventory");
+      }
+    },
+    [company, activeNav]
   );
 
   const fetchApprovals = useCallback(async () => {
@@ -1404,10 +1541,16 @@ export default function SellerDashboardPage() {
     if (isReady && company) {
       fetchProducts(company.id);
       fetchOrders(company.id);
-      void fetchOverview(company.id, "30d");
+      if (benefits.overview) {
+        void fetchOverview(company.id, "30d");
+      } else {
+        setOverview(null);
+        setOverviewError("");
+        setOverviewLoading(false);
+      }
       void fetchCarriers(company.id);
     }
-  }, [isReady, company, fetchProducts, fetchOrders, fetchOverview, fetchCarriers]);
+  }, [isReady, company, benefits.overview, fetchProducts, fetchOrders, fetchOverview, fetchCarriers]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
@@ -1424,11 +1567,17 @@ export default function SellerDashboardPage() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (!isReady || !company || activeNav !== "analytics") return;
+    if (!benefits.analytics) {
+      setAnalytics(null);
+      setAnalyticsError("");
+      setAnalyticsLoading(false);
+      return;
+    }
     const handle = window.setTimeout(() => {
       void fetchAnalytics(company.id, analyticsRange);
     }, 0);
     return () => window.clearTimeout(handle);
-  }, [isReady, company, activeNav, analyticsRange, fetchAnalytics]);
+  }, [isReady, company, activeNav, analyticsRange, fetchAnalytics, benefits.analytics]);
 
   // Sign out
   const handleSignOut = () => {
@@ -1823,17 +1972,21 @@ export default function SellerDashboardPage() {
       ...overview.low_stock.map((item) =>
         [escape(item.title), escape(item.sku), item.stock, escape(item.status)].join(",")
       ),
-      "",
-      "Diagnostic Demand,Code,SKU,Orders,Share",
-      ...overview.diagnostic_demand.map((item) =>
-        [
-          escape(item.label),
-          escape(item.code || "No code"),
-          escape(item.sku || "No SKU"),
-          item.count,
-          `${item.share.toFixed(1)}%`,
-        ].join(",")
-      ),
+      ...(benefits.ai_diagnostic_demand && !overview.ai_demand_restricted
+        ? [
+            "",
+            "Diagnostic Demand,Code,SKU,Orders,Share",
+            ...overview.diagnostic_demand.map((item) =>
+              [
+                escape(item.label),
+                escape(item.code || "No code"),
+                escape(item.sku || "No SKU"),
+                item.count,
+                `${item.share.toFixed(1)}%`,
+              ].join(",")
+            ),
+          ]
+        : []),
     ];
 
     const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -2235,6 +2388,8 @@ export default function SellerDashboardPage() {
     return <SellerLoadingScreen message={tr("Loading Seller Central...")} />;
   }
 
+  const aiDemandAllowed =
+    benefits.ai_diagnostic_demand && analytics?.ai_demand_restricted !== true;
   const pendingDispatch = orderSummary.counts.pending;
   const notifications: SellerNotification[] = [];
   if (pendingDispatch > 0) {
@@ -2366,6 +2521,7 @@ export default function SellerDashboardPage() {
               company={company}
               seller={seller}
               onSaveProfile={handleSaveProfile}
+              onUpdateTier={handleUpdateTier}
               showToast={showToast}
             />
           )}
@@ -2961,7 +3117,7 @@ export default function SellerDashboardPage() {
 
           {/* OVERVIEW VIEW */}
           {activeNav === "overview" && (
-            company.partner_tier === 3 ? (
+            !benefits.overview ? (
               <div className="bg-surface-container-lowest border border-amber-300 rounded-xl p-10 text-center max-w-2xl mx-auto my-12 shadow-sm space-y-4">
                 <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
                   <span translate="no" className="material-symbols-outlined text-3xl">lock</span>
@@ -3253,7 +3409,26 @@ export default function SellerDashboardPage() {
                         </div>
                       </div>
 
-                      {overview.diagnostic_demand.length === 0 ? (
+                      {!benefits.ai_diagnostic_demand || overview.ai_demand_restricted ? (
+                        <div className="flex-1 flex flex-col items-center justify-center text-center py-10 px-2">
+                          <span className="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mb-3">
+                            <span translate="no" className="material-symbols-outlined text-2xl">lock</span>
+                          </span>
+                          <p className="font-title-md text-title-md text-on-surface">
+                            {tr("AI Diagnostic Demand restricted")}
+                          </p>
+                          <p className="font-body-sm text-body-sm text-on-surface-variant mt-1 max-w-[240px]">
+                            {tr("AI Diagnostic Demand is restricted for Tier 2 Partner sellers ($79/mo). Upgrade to Tier 1 ($199/mo) to unlock AI demand insights.")}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setActiveNav("company-profile")}
+                            className="mt-4 inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 font-label-md text-label-md text-on-primary hover:bg-primary-container transition-colors"
+                          >
+                            {tr("View Partner Tiers & Upgrade")}
+                          </button>
+                        </div>
+                      ) : overview.diagnostic_demand.length === 0 ? (
                         <div className="flex-1 flex flex-col items-center justify-center text-center py-10">
                           <span translate="no" className="material-symbols-outlined text-3xl text-secondary">
                             insights
@@ -3803,7 +3978,7 @@ export default function SellerDashboardPage() {
 
           {/* ANALYTICS VIEW */}
           {activeNav === "analytics" && (
-            company.partner_tier === 3 ? (
+            !benefits.analytics ? (
               <div className="bg-surface-container-lowest border border-amber-300 rounded-xl p-10 text-center max-w-2xl mx-auto my-12 shadow-sm space-y-4">
                 <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
                   <span translate="no" className="material-symbols-outlined text-3xl">lock</span>
@@ -4079,44 +4254,70 @@ export default function SellerDashboardPage() {
                         <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
                           {tr("AI Diagnostic Match Rate")}
                         </span>
-                        <span className="w-9 h-9 rounded-lg bg-primary text-on-primary flex items-center justify-center shrink-0">
-                          <span translate="no" className="material-symbols-outlined text-xl">
-                            auto_awesome
-                          </span>
-                        </span>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                        <span className="font-display-lg text-display-lg text-primary">
-                          {formatPercent(analytics.kpis.ai_matched_share, 0)}
-                        </span>
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm ${deltaBadgeClass(
-                            analytics.kpis.ai_matched_delta_pp
-                          )}`}
+                          className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                            aiDemandAllowed
+                              ? "bg-primary text-on-primary"
+                              : "bg-amber-100 text-amber-700"
+                          }`}
                         >
-                          <span translate="no" className="material-symbols-outlined text-xs">
-                            bolt
+                          <span translate="no" className="material-symbols-outlined text-xl">
+                            {aiDemandAllowed ? "auto_awesome" : "lock"}
                           </span>
-                          {tr(formatSignedPoints(analytics.kpis.ai_matched_delta_pp))}
                         </span>
                       </div>
-                      <div className="flex flex-col gap-2">
-                        <div className="w-full bg-surface-container rounded-full h-2 overflow-hidden">
-                          <div
-                            className="bg-primary h-2 rounded-full transition-all duration-500"
-                            style={{
-                              width: `${clampPercent(
-                                analytics.kpis.ai_matched_share
-                              )}%`,
-                            }}
-                          />
+                      {aiDemandAllowed ? (
+                        <>
+                          <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                            <span className="font-display-lg text-display-lg text-primary">
+                              {formatPercent(analytics.kpis.ai_matched_share, 0)}
+                            </span>
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm ${deltaBadgeClass(
+                                analytics.kpis.ai_matched_delta_pp
+                              )}`}
+                            >
+                              <span translate="no" className="material-symbols-outlined text-xs">
+                                bolt
+                              </span>
+                              {tr(formatSignedPoints(analytics.kpis.ai_matched_delta_pp))}
+                            </span>
+                          </div>
+                          <div className="flex flex-col gap-2">
+                            <div className="w-full bg-surface-container rounded-full h-2 overflow-hidden">
+                              <div
+                                className="bg-primary h-2 rounded-full transition-all duration-500"
+                                style={{
+                                  width: `${clampPercent(
+                                    analytics.kpis.ai_matched_share
+                                  )}%`,
+                                }}
+                              />
+                            </div>
+                            <span className="font-body-sm text-body-sm text-on-surface-variant">
+                              {formatNumber(analytics.kpis.ai_matches)} {tr("of")}{" "}
+                              {formatNumber(analytics.kpis.ai_diagnostics)} {tr("AI diagnostics matched ·")}{" "}
+                              {formatNumber(analytics.kpis.unique_sessions)} {tr("sessions")}
+                            </span>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="flex flex-col gap-2">
+                          <span className="font-title-md text-title-md text-on-surface">
+                            {tr("Restricted in Tier 2")}
+                          </span>
+                          <span className="font-body-sm text-body-sm text-on-surface-variant">
+                            {tr("AI Diagnostic Demand is restricted for Tier 2 Partner sellers ($79/mo). Upgrade to Tier 1 ($199/mo) to unlock AI demand insights.")}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setActiveNav("company-profile")}
+                            className="self-start font-label-md text-label-md text-primary font-semibold hover:underline"
+                          >
+                            {tr("View Partner Tiers & Upgrade")}
+                          </button>
                         </div>
-                        <span className="font-body-sm text-body-sm text-on-surface-variant">
-                          {formatNumber(analytics.kpis.ai_matches)} {tr("of")}{" "}
-                          {formatNumber(analytics.kpis.ai_diagnostics)} {tr("AI diagnostics matched ·")}{" "}
-                          {formatNumber(analytics.kpis.unique_sessions)} {tr("sessions")}
-                        </span>
-                      </div>
+                      )}
                     </div>
                   </div>
 
@@ -4128,7 +4329,9 @@ export default function SellerDashboardPage() {
                             {tr("Sales & Revenue Trend")}
                           </h2>
                           <p className="font-body-sm text-body-sm text-on-surface-variant">
-                            {tr("Gross revenue (bars) vs. AI part matches (line)")}
+                            {aiDemandAllowed
+                              ? tr("Gross revenue (bars) vs. AI part matches (line)")
+                              : tr("Revenue and orders over the selected period")}
                           </p>
                         </div>
                         <div className="flex items-center gap-4">
@@ -4138,15 +4341,20 @@ export default function SellerDashboardPage() {
                               {tr("Revenue ($)")}
                             </span>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="w-3 h-0.5 bg-on-tertiary-container" />
-                            <span className="font-label-sm text-label-sm text-on-surface-variant">
-                              {tr("AI Matches")}
-                            </span>
-                          </div>
+                          {aiDemandAllowed && (
+                            <div className="flex items-center gap-2">
+                              <span className="w-3 h-0.5 bg-on-tertiary-container" />
+                              <span className="font-label-sm text-label-sm text-on-surface-variant">
+                                {tr("AI Matches")}
+                              </span>
+                            </div>
+                          )}
                         </div>
                       </div>
-                      <AnalyticsTrendChart series={analytics.series} />
+                      <AnalyticsTrendChart
+                        series={analytics.series}
+                        showAiMatches={aiDemandAllowed}
+                      />
                     </div>
 
                     <div className="lg:col-span-4 bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col justify-between">
@@ -4231,7 +4439,9 @@ export default function SellerDashboardPage() {
                             {tr("Top Performing SKUs")}
                           </h2>
                           <p className="font-body-sm text-body-sm text-on-surface-variant">
-                            {tr("Ranked by revenue, product views and AI matches recorded in the selected period")}
+                            {aiDemandAllowed
+                              ? tr("Ranked by revenue, product views and AI matches recorded in the selected period")
+                              : tr("Ranked by revenue, product views and orders recorded in the selected period")}
                           </p>
                         </div>
                         <span className="font-label-md text-label-md text-primary bg-primary-fixed px-3 py-1 rounded-full self-start sm:self-auto">
@@ -4252,9 +4462,11 @@ export default function SellerDashboardPage() {
                               <th className="py-3 px-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right">
                                 {tr("Views")}
                               </th>
-                              <th className="py-3 px-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right">
-                                {tr("AI Matches")}
-                              </th>
+                              {aiDemandAllowed && (
+                                <th className="py-3 px-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right">
+                                  {tr("AI Matches")}
+                                </th>
+                              )}
                               <th className="py-3 px-4 font-label-md text-label-md text-on-surface-variant uppercase tracking-wider text-right">
                                 {tr("Orders")}
                               </th>
@@ -4267,7 +4479,7 @@ export default function SellerDashboardPage() {
                             {analytics.top_skus.length === 0 ? (
                               <tr>
                                 <td
-                                  colSpan={6}
+                                  colSpan={aiDemandAllowed ? 6 : 5}
                                   className="py-12 text-center text-on-surface-variant font-body-md text-body-md"
                                 >
                                   {tr("No SKU sales or views recorded for this period.")}
@@ -4292,11 +4504,13 @@ export default function SellerDashboardPage() {
                                   <td className="py-3.5 px-4 font-body-md text-body-md text-on-surface-variant text-right">
                                     {formatNumber(row.views)}
                                   </td>
-                                  <td className="py-3.5 px-4 text-right">
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">
-                                      {formatNumber(row.ai_matches)}
-                                    </span>
-                                  </td>
+                                  {aiDemandAllowed && (
+                                    <td className="py-3.5 px-4 text-right">
+                                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">
+                                        {formatNumber(row.ai_matches)}
+                                      </span>
+                                    </td>
+                                  )}
                                   <td className="py-3.5 px-4 font-label-lg text-label-lg text-on-surface text-right">
                                     {formatNumber(row.orders)}
                                   </td>
@@ -4313,7 +4527,9 @@ export default function SellerDashboardPage() {
                   </div>
 
                   <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    {tr("Metrics are computed live by the marketplace backend from seller orders, real product-detail views, AI diagnosis and part-match events, return/warranty status changes and catalog SKUs. Catalog conversion is the share of viewed SKUs that sold in the period; AI diagnostic match rate is the share of diagnoses that resolved to one of your SKUs.")}
+                    {aiDemandAllowed
+                      ? tr("Metrics are computed live by the marketplace backend from seller orders, real product-detail views, AI diagnosis and part-match events, return/warranty status changes and catalog SKUs. Catalog conversion is the share of viewed SKUs that sold in the period; AI diagnostic match rate is the share of diagnoses that resolved to one of your SKUs.")
+                      : tr("Metrics are computed live by the marketplace backend from seller orders, real product-detail views, return/warranty status changes and catalog SKUs. AI diagnostic demand metrics are restricted for your partner tier.")}
                   </p>
                 </div>
               ) : null}

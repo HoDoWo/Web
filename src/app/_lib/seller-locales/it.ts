@@ -651,6 +651,15 @@ const IT: Record<string, string> = {
   "e.g. Tomorrow, 12:00": "es. domani, 12:00",
   "Listing {sku} paused.": "Annuncio {sku} in pausa.",
   "Listing {sku} reactivated.": "Annuncio {sku} riattivato.",
+  "Restricted in Tier {tier}": "Limitato nel livello {tier}",
+  "Restricted in Tier 2": "Limitato nel livello 2",
+  "AI Diagnostic Demand restricted": "Domanda di diagnostica IA limitata",
+  "AI Diagnostic Demand is restricted for Tier 2 Partner sellers ($79/mo). Upgrade to Tier 1 ($199/mo) to unlock AI demand insights.": "La domanda di diagnostica IA è limitata per i venditori di livello 2 Partner ($79/mese). Passa al livello 1 ($199/mese) per sbloccare gli approfondimenti sulla domanda IA.",
+  "{revenue} revenue, {views} product views": "{revenue} di ricavi, {views} visualizzazioni di prodotto",
+  "Ranked by revenue, product views and orders recorded in the selected period": "Ordinati per ricavi, visualizzazioni di prodotto e ordini registrati nel periodo selezionato",
+  "Metrics are computed live by the marketplace backend from seller orders, real product-detail views, return/warranty status changes and catalog SKUs. AI diagnostic demand metrics are restricted for your partner tier.": "Le metriche vengono calcolate in tempo reale dal backend del marketplace a partire dagli ordini del venditore, dalle visualizzazioni reali dei prodotti, dai cambi di stato reso/garanzia e dagli SKU del catalogo. Le metriche della domanda di diagnostica IA sono limitate per il tuo livello di partner.",
+  "Standard Placement, Inventory, Add Product & Orders Access, Basic Analytics (AI Diagnostic Demand Restricted).": "Posizionamento standard, accesso a inventario, aggiunta prodotto e ordini, analisi di base (domanda di diagnostica IA limitata).",
+  "Base Placement, Inventory, Add Product & Orders Access Only (Overview, Analytics & AI Demand Restricted).": "Posizionamento base, solo accesso a inventario, aggiunta prodotto e ordini (panoramica, analisi e domanda IA limitate).",
 };
 
 export default IT;

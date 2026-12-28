@@ -648,6 +648,15 @@ const ES: Record<string, string> = {
   "e.g. Tomorrow, 12:00": "p. ej. mañana, 12:00",
   "Listing {sku} paused.": "Anuncio {sku} en pausa.",
   "Listing {sku} reactivated.": "Anuncio {sku} reactivado.",
+  "Restricted in Tier {tier}": "Restringido en el nivel {tier}",
+  "Restricted in Tier 2": "Restringido en el nivel 2",
+  "AI Diagnostic Demand restricted": "Demanda de diagnóstico IA restringida",
+  "AI Diagnostic Demand is restricted for Tier 2 Partner sellers ($79/mo). Upgrade to Tier 1 ($199/mo) to unlock AI demand insights.": "La demanda de diagnóstico IA está restringida para vendedores de nivel 2 Partner ($79/mes). Mejora al nivel 1 ($199/mes) para desbloquear la información de demanda IA.",
+  "{revenue} revenue, {views} product views": "{revenue} de ingresos, {views} visualizaciones de producto",
+  "Ranked by revenue, product views and orders recorded in the selected period": "Clasificados por ingresos, visualizaciones de producto y pedidos registrados en el periodo seleccionado",
+  "Metrics are computed live by the marketplace backend from seller orders, real product-detail views, return/warranty status changes and catalog SKUs. AI diagnostic demand metrics are restricted for your partner tier.": "Las métricas se calculan en directo en el backend del marketplace a partir de los pedidos del vendedor, las visualizaciones reales de productos, los cambios de estado de devolución/garantía y los SKU del catálogo. Las métricas de demanda de diagnóstico IA están restringidas para tu nivel de partner.",
+  "Standard Placement, Inventory, Add Product & Orders Access, Basic Analytics (AI Diagnostic Demand Restricted).": "Colocación estándar, acceso a inventario, añadir producto y pedidos, analítica básica (demanda de diagnóstico IA restringida).",
+  "Base Placement, Inventory, Add Product & Orders Access Only (Overview, Analytics & AI Demand Restricted).": "Colocación base, solo acceso a inventario, añadir producto y pedidos (resumen, analítica y demanda IA restringidos).",
 };
 
 export default ES;

@@ -6,6 +6,12 @@ import { BrandMark } from "../../_components/BrandMark";
 import { LanguageSwitcher, useCookieLanguage } from "../../_components/LanguageSwitcher";
 import { t } from "../../_lib/i18n";
 import { useSellerT } from "../../_lib/seller-i18n";
+import {
+  getTierPlan,
+  resolveCompanyBenefits,
+  sellerFeatureForView,
+  type SellerBenefits,
+} from "../../_lib/seller-tier-access";
 
 export type SellerCompany = {
   id: string;
@@ -18,6 +24,9 @@ export type SellerCompany = {
   phone: string;
   warehouse_location: string;
   partner_tier: number;
+  commission_pct?: number;
+  benefits?: Partial<SellerBenefits>;
+  features?: string[];
   verified: boolean;
 };
 
@@ -80,7 +89,8 @@ export function SellerSidebar({
 }: SellerSidebarProps) {
   const lang = useCookieLanguage();
   const tr = useSellerT();
-  const tier = company.partner_tier || 3;
+  const tier = getTierPlan(company.partner_tier).tier;
+  const benefits = resolveCompanyBenefits(company);
   const tierLabel =
     tier === 1
       ? tr("Tier 1 Partner (5% Fee)")
@@ -137,8 +147,8 @@ export function SellerSidebar({
             return true;
           }).map((item) => {
             const active = item.view === activeView;
-            const isRestricted =
-              tier === 3 && (item.view === "overview" || item.view === "analytics");
+            const feature = sellerFeatureForView(item.view);
+            const isRestricted = feature !== null && !benefits[feature];
             const baseClass = active ? ACTIVE_NAV_CLASS : INACTIVE_NAV_CLASS;
             const content = (
               <div className="flex items-center gap-3">
@@ -159,7 +169,7 @@ export function SellerSidebar({
                 {isRestricted && (
                   <span translate="no"
                     className="material-symbols-outlined text-sm text-amber-500"
-                    title={tr("Restricted in Tier 3")}
+                    title={tr("Restricted in Tier {tier}", { tier })}
                   >
                     lock
                   </span>

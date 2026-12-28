@@ -226,6 +226,49 @@ export async function GET(req: NextRequest) {
   const query = `company_id=${encodeURIComponent(companyId)}`;
 
   try {
+    // Check the company's partner-tier entitlements before computing the
+    // overview so restricted tiers cannot read the data from this route.
+    const entitlementsResponse = await fetch(
+      `${BACKEND_URL}/api/sellers/entitlements?${query}`,
+      { headers, cache: "no-store" }
+    );
+
+    if (!entitlementsResponse.ok) {
+      if (
+        entitlementsResponse.status === 401 ||
+        entitlementsResponse.status === 403
+      ) {
+        const payload = (await entitlementsResponse
+          .json()
+          .catch(() => null)) as { detail?: unknown } | null;
+        const detail =
+          typeof payload?.detail === "string"
+            ? payload.detail
+            : "Seller authentication required.";
+        return NextResponse.json({ error: detail }, { status: entitlementsResponse.status });
+      }
+      return NextResponse.json(
+        { error: "The seller analytics service is unavailable." },
+        { status: 502 }
+      );
+    }
+
+    const entitlements = (await entitlementsResponse.json()) as {
+      benefits?: Record<string, boolean>;
+    };
+    const benefits = entitlements.benefits ?? {};
+    if (benefits.overview === false) {
+      return NextResponse.json(
+        {
+          error:
+            "Overview analytics are restricted for your partner tier.",
+          code: "tier_restricted",
+        },
+        { status: 403 }
+      );
+    }
+    const aiDemandAllowed = benefits.ai_diagnostic_demand !== false;
+
     const [productsResponse, ordersResponse] = await Promise.all([
       fetch(`${BACKEND_URL}/api/sellers/products?${query}`, {
         headers,
@@ -238,14 +281,19 @@ export async function GET(req: NextRequest) {
     ]);
 
     if (!productsResponse.ok || !ordersResponse.ok) {
-      const status = [productsResponse.status, ordersResponse.status].find(
-        (code) => code === 401 || code === 403
+      const failed = [productsResponse, ordersResponse].find(
+        (response) => !response.ok
       );
-      if (status) {
-        return NextResponse.json(
-          { error: "Seller authentication required." },
-          { status }
-        );
+      const status = failed?.status;
+      if (status === 401 || status === 403) {
+        const payload = (await failed
+          ?.json()
+          .catch(() => null)) as { detail?: unknown } | null;
+        const detail =
+          typeof payload?.detail === "string"
+            ? payload.detail
+            : "Seller authentication required.";
+        return NextResponse.json({ error: detail }, { status });
       }
       return NextResponse.json(
         { error: "The seller analytics service is unavailable." },
@@ -442,7 +490,8 @@ export async function GET(req: NextRequest) {
       })),
       recent_orders: recentOrders,
       low_stock: lowStock,
-      diagnostic_demand: diagnosticDemand,
+      diagnostic_demand: aiDemandAllowed ? diagnosticDemand : [],
+      ai_demand_restricted: !aiDemandAllowed,
     });
   } catch {
     return NextResponse.json(

@@ -646,6 +646,15 @@ const CA: Record<string, string> = {
   "e.g. Tomorrow, 12:00": "p. ex. demà, 12:00",
   "Listing {sku} paused.": "Anunci {sku} en pausa.",
   "Listing {sku} reactivated.": "Anunci {sku} reactivat.",
+  "Restricted in Tier {tier}": "Restringit al nivell {tier}",
+  "Restricted in Tier 2": "Restringit al nivell 2",
+  "AI Diagnostic Demand restricted": "Demanda de diagnòstic IA restringida",
+  "AI Diagnostic Demand is restricted for Tier 2 Partner sellers ($79/mo). Upgrade to Tier 1 ($199/mo) to unlock AI demand insights.": "La demanda de diagnòstic IA està restringida per a venedors de nivell 2 Partner ($79/mes). Millora al nivell 1 ($199/mes) per desbloquejar la informació de demanda IA.",
+  "{revenue} revenue, {views} product views": "{revenue} d'ingressos, {views} visualitzacions de producte",
+  "Ranked by revenue, product views and orders recorded in the selected period": "Classificats per ingressos, visualitzacions de producte i comandes registrades en el període seleccionat",
+  "Metrics are computed live by the marketplace backend from seller orders, real product-detail views, return/warranty status changes and catalog SKUs. AI diagnostic demand metrics are restricted for your partner tier.": "Les mètriques es calculen en directe al backend del marketplace a partir de les comandes del venedor, les visualitzacions reals de productes, els canvis d'estat de devolució/garantia i els SKU del catàleg. Les mètriques de demanda de diagnòstic IA estan restringides per al teu nivell de partner.",
+  "Standard Placement, Inventory, Add Product & Orders Access, Basic Analytics (AI Diagnostic Demand Restricted).": "Col·locació estàndard, accés a inventari, afegir producte i comandes, analítica bàsica (demanda de diagnòstic IA restringida).",
+  "Base Placement, Inventory, Add Product & Orders Access Only (Overview, Analytics & AI Demand Restricted).": "Col·locació base, només accés a inventari, afegir producte i comandes (resum, analítica i demanda IA restringits).",
 };
 
 export default CA;

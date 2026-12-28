@@ -11,6 +11,7 @@ import {
   type SellerPerson,
 } from "../_components/SellerShell";
 import { useSellerT } from "@/app/_lib/seller-i18n";
+import { getTierPlan } from "@/app/_lib/seller-tier-access";
 
 function sellerAuthHeaders(): Record<string, string> {
   if (typeof window === "undefined") return {};
@@ -1709,7 +1710,7 @@ function AddProductWizardContent() {
                         {(() => {
                           const sym = currency === "USD" ? "$" : "€";
                           const priceNum = Number(price) || 0;
-                          const feeRate = company.partner_tier === 1 ? 0.08 : 0.1;
+                          const feeRate = getTierPlan(company.partner_tier).commissionRate;
                           const feeAmt = priceNum * feeRate;
                           const netAmt = Math.max(0, priceNum - feeAmt);
                           return (
