@@ -38,8 +38,20 @@ export async function GET(req: NextRequest) {
 
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
+        const errorPayload = (await response
+          .json()
+          .catch(() => null)) as { detail?: unknown } | null;
+        const detail =
+          typeof errorPayload?.detail === "string"
+            ? errorPayload.detail
+            : response.status === 403
+              ? "Analytics access is restricted for your partner tier."
+              : "Seller authentication required.";
         return NextResponse.json(
-          { error: "Seller authentication required." },
+          {
+            error: detail,
+            ...(response.status === 403 ? { code: "tier_restricted" } : {}),
+          },
           { status: response.status }
         );
       }

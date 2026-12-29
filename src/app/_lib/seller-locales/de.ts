@@ -641,6 +641,15 @@ const DE: Record<string, string> = {
   "e.g. Tomorrow, 12:00": "z. B. morgen, 12:00",
   "Listing {sku} paused.": "Angebot {sku} pausiert.",
   "Listing {sku} reactivated.": "Angebot {sku} reaktiviert.",
+  "Restricted in Tier {tier}": "In Stufe {tier} eingeschränkt",
+  "Restricted in Tier 2": "In Stufe 2 eingeschränkt",
+  "AI Diagnostic Demand restricted": "KI-Diagnosebedarf eingeschränkt",
+  "AI Diagnostic Demand is restricted for Tier 2 Partner sellers ($79/mo). Upgrade to Tier 1 ($199/mo) to unlock AI demand insights.": "Der KI-Diagnosebedarf ist für Verkäufer der Stufe 2 Partner ($79/Monat) eingeschränkt. Wechsle zu Stufe 1 ($199/Monat), um KI-Nachfrageeinblicke freizuschalten.",
+  "{revenue} revenue, {views} product views": "{revenue} Umsatz, {views} Produktaufrufe",
+  "Ranked by revenue, product views and orders recorded in the selected period": "Sortiert nach Umsatz, Produktaufrufen und Bestellungen im ausgewählten Zeitraum",
+  "Metrics are computed live by the marketplace backend from seller orders, real product-detail views, return/warranty status changes and catalog SKUs. AI diagnostic demand metrics are restricted for your partner tier.": "Die Kennzahlen werden live vom Marketplace-Backend aus Verkäuferbestellungen, echten Produktaufrufen, Retouren-/Garantiestatusänderungen und Katalog-SKUs berechnet. KI-Diagnosebedarfskennzahlen sind für deine Partnerstufe eingeschränkt.",
+  "Standard Placement, Inventory, Add Product & Orders Access, Basic Analytics (AI Diagnostic Demand Restricted).": "Standardplatzierung, Zugriff auf Inventar, Produkt hinzufügen und Bestellungen, Basisanalysen (KI-Diagnosebedarf eingeschränkt).",
+  "Base Placement, Inventory, Add Product & Orders Access Only (Overview, Analytics & AI Demand Restricted).": "Basisplatzierung, nur Zugriff auf Inventar, Produkt hinzufügen und Bestellungen (Übersicht, Analysen und KI-Bedarf eingeschränkt).",
 };
 
 export default DE;

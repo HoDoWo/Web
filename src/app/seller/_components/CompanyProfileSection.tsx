@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { SellerCompany, SellerPerson } from "./SellerShell";
 import { ProfileCard, ProfileField, ProfileHeader } from "./ProfileComponents";
 import { useSellerT } from "@/app/_lib/seller-i18n";
@@ -46,9 +46,13 @@ export function CompanyProfileSection({
   const [warehouseLocation, setWarehouseLocation] = useState(
     company.warehouse_location || "Munich Central Depot #1"
   );
-  const [currentTier, setCurrentTier] = useState<number>(company.partner_tier || 1);
+  const [currentTier, setCurrentTier] = useState<number>(company.partner_tier || 3);
   const [isSaving, setIsSaving] = useState(false);
   const [isUpdatingTier, setIsUpdatingTier] = useState(false);
+
+  useEffect(() => {
+    setCurrentTier(company.partner_tier || 3);
+  }, [company.partner_tier]);
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -78,8 +82,11 @@ export function CompanyProfileSection({
       if (onUpdateTier) {
         await onUpdateTier(tier);
       } else {
+        const raw = window.localStorage.getItem("hodowo_seller_session");
+        const token = raw ? (JSON.parse(raw) as { token?: string }).token : undefined;
         const res = await fetch(`/api/sellers/companies/${company.id}/tier?tier=${tier}`, {
           method: "PATCH",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         if (!res.ok) throw new Error("Tier update failed");
       }
@@ -257,7 +264,7 @@ export function CompanyProfileSection({
                     <span className="text-sm font-bold text-on-surface">{tr("$79 / mo")}</span>
                   </div>
                   <p className="text-xs text-on-surface-variant mt-2">
-                    {tr("Standard Placement, Inventory & Orders Access, Basic Analytics (AI Diagnostic Demand Restricted).")}
+                    {tr("Standard Placement, Inventory, Add Product & Orders Access, Basic Analytics (AI Diagnostic Demand Restricted).")}
                   </p>
                 </div>
                 <button
@@ -300,7 +307,7 @@ export function CompanyProfileSection({
                     <span className="text-sm font-bold text-on-surface">{tr("$29 / mo")}</span>
                   </div>
                   <p className="text-xs text-on-surface-variant mt-2">
-                    {tr("Base Placement, Inventory & Orders Access Only (Overview, Analytics & AI Demand Restricted).")}
+                    {tr("Base Placement, Inventory, Add Product & Orders Access Only (Overview, Analytics & AI Demand Restricted).")}
                   </p>
                 </div>
                 <button

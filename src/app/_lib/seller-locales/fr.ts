@@ -643,6 +643,15 @@ const FR: Record<string, string> = {
   "e.g. Tomorrow, 12:00": "p. ex. demain, 12:00",
   "Listing {sku} paused.": "Annonce {sku} en pause.",
   "Listing {sku} reactivated.": "Annonce {sku} réactivée.",
+  "Restricted in Tier {tier}": "Restreint au niveau {tier}",
+  "Restricted in Tier 2": "Restreint au niveau 2",
+  "AI Diagnostic Demand restricted": "Demande de diagnostic IA restreinte",
+  "AI Diagnostic Demand is restricted for Tier 2 Partner sellers ($79/mo). Upgrade to Tier 1 ($199/mo) to unlock AI demand insights.": "La demande de diagnostic IA est restreinte pour les vendeurs de niveau 2 Partner ($79/mois). Passez au niveau 1 ($199/mois) pour débloquer les informations sur la demande IA.",
+  "{revenue} revenue, {views} product views": "{revenue} de revenus, {views} vues produit",
+  "Ranked by revenue, product views and orders recorded in the selected period": "Classés par revenus, vues produit et commandes enregistrées sur la période sélectionnée",
+  "Metrics are computed live by the marketplace backend from seller orders, real product-detail views, return/warranty status changes and catalog SKUs. AI diagnostic demand metrics are restricted for your partner tier.": "Les métriques sont calculées en direct par le backend de la marketplace à partir des commandes du vendeur, des vues produit réelles, des changements de statut retour/garantie et des SKU du catalogue. Les métriques de demande de diagnostic IA sont restreintes pour votre niveau de partenaire.",
+  "Standard Placement, Inventory, Add Product & Orders Access, Basic Analytics (AI Diagnostic Demand Restricted).": "Positionnement standard, accès à l'inventaire, à l'ajout de produit et aux commandes, analyses de base (demande de diagnostic IA restreinte).",
+  "Base Placement, Inventory, Add Product & Orders Access Only (Overview, Analytics & AI Demand Restricted).": "Positionnement de base, accès uniquement à l'inventaire, à l'ajout de produit et aux commandes (synthèse, analyses et demande IA restreintes).",
 };
 
 export default FR;
